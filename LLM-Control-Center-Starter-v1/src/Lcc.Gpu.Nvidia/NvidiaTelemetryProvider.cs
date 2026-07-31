@@ -104,6 +104,14 @@ public class NvidiaTelemetryProvider : ITelemetryProvider
             },
             new()
             {
+                MetricKey = "vram_used_mib",
+                Value = memUsed,
+                Timestamp = timestamp,
+                DeviceIdentity = device,
+                Confidence = 1.0
+            },
+            new()
+            {
                 MetricKey = "gpu_temperature",
                 Value = temp,
                 Timestamp = timestamp,

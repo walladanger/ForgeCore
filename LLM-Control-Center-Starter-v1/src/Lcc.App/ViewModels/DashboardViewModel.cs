@@ -118,7 +118,7 @@ public partial class DashboardViewModel : ViewModelBase
         Dispatcher.UIThread.Post(() =>
         {
             var list = samples.ToList();
-            double? cpu = null, ram = null, gpu = null, vram = null, temp = null, power = null, coreClock = null, memClock = null;
+            double? cpu = null, ram = null, gpu = null, vram = null, temp = null, power = null, coreClock = null, memClock = null, vramUsed = null;
 
             foreach (var sample in list)
             {
@@ -128,6 +128,7 @@ public partial class DashboardViewModel : ViewModelBase
                     case "ram_utilization": ram = sample.Value; break;
                     case "gpu_utilization": gpu = sample.Value; break;
                     case "vram_utilization": vram = sample.Value; break;
+                    case "vram_used_mib": vramUsed = sample.Value; break;
                     case "gpu_temperature": temp = sample.Value; break;
                     case "gpu_power_watts": power = sample.Value; break;
                     case "gpu_core_clock_mhz": coreClock = sample.Value; break;
@@ -139,6 +140,11 @@ public partial class DashboardViewModel : ViewModelBase
             if (ram.HasValue) RamUtilization = ram.Value;
             if (gpu.HasValue) GpuUtilization = gpu.Value;
             if (vram.HasValue) VramUtilization = vram.Value;
+            if (vramUsed.HasValue && VramTotalMiB > 0)
+            {
+                VramUsedMiB = vramUsed.Value;
+                VramUsedText = $"{Math.Round(vramUsed.Value)} MiB / {Math.Round(VramTotalMiB)} MiB";
+            }
             if (temp.HasValue) GpuTemperature = temp.Value;
             if (power.HasValue) GpuPowerWatts = power.Value;
             if (coreClock.HasValue) GpuCoreClockMhz = coreClock.Value;

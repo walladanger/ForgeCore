@@ -108,10 +108,11 @@ public class TelemetryTests
         var samples = provider.ParseSmiLine(mockCsv, timestamp);
 
         Assert.NotNull(samples);
-        Assert.Equal(6, samples.Count);
+        Assert.Equal(7, samples.Count);
 
         var gpu = samples.First(s => s.MetricKey == "gpu_utilization");
         var vram = samples.First(s => s.MetricKey == "vram_utilization");
+        var vramUsed = samples.First(s => s.MetricKey == "vram_used_mib");
         var temp = samples.First(s => s.MetricKey == "gpu_temperature");
         var power = samples.First(s => s.MetricKey == "gpu_power_watts");
         var coreClock = samples.First(s => s.MetricKey == "gpu_core_clock_mhz");
@@ -119,6 +120,7 @@ public class TelemetryTests
 
         Assert.Equal(23.0, gpu.Value);
         Assert.Equal(8.0, vram.Value);
+        Assert.Equal(1959.0, vramUsed.Value);
         Assert.Equal(33.0, temp.Value);
         Assert.Equal(31.60, power.Value);
         Assert.Equal(210.0, coreClock.Value);

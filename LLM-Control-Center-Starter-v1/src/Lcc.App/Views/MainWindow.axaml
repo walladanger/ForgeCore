@@ -95,7 +95,8 @@
                                         <TextBlock Text="{Binding VramUtilization, StringFormat={}{0:0.0}}" FontSize="42" FontWeight="Light" Foreground="#FF8A00"/>
                                         <TextBlock Text=" %" FontSize="16" Foreground="#718096" VerticalAlignment="Bottom" Margin="0,0,0,8"/>
                                     </StackPanel>
-                                    <TextBlock Grid.Row="2" Text="{Binding VramName}" FontSize="11" Foreground="#4A5568" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Grid.Row="2" Text="{Binding VramUsedText}" FontSize="11" Foreground="#A0AEC0"/>
+                                    <TextBlock Grid.Row="2" Text="{Binding VramName}" FontSize="11" Foreground="#4A5568" TextTrimming="CharacterEllipsis" Margin="0,14,0,0"/>
                                 </Grid>
                             </Border>
                         </UniformGrid>
