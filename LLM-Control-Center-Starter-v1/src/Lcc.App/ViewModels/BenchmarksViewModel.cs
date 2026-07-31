@@ -42,6 +42,9 @@ public partial class BenchmarksViewModel : ViewModelBase
     private string _keepAlive = "5m";
 
     [ObservableProperty]
+    private bool _warmUpBeforeRun = true;
+
+    [ObservableProperty]
     private string _electricityRate = "0.15";
 
     [ObservableProperty]
@@ -197,6 +200,7 @@ public partial class BenchmarksViewModel : ViewModelBase
                 SelectedModel,
                 BuildOptions(),
                 Math.Max(1, RunsToExecute),
+                WarmUpBeforeRun,
                 _cts.Token);
 
             foreach (var run in runs)

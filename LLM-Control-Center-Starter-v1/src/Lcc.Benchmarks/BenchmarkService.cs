@@ -65,9 +65,30 @@ public class BenchmarkService
         string model,
         IReadOnlyDictionary<string, string>? options,
         int runs,
+        bool warmUp = false,
         CancellationToken cancellationToken = default)
     {
         var results = new List<BenchmarkRunResult>();
+
+        // Warm up: a discarded, tiny generation that forces the model into
+        // memory so timed runs reflect steady-state throughput instead of the
+        // one-time load cost.
+        if (warmUp && !cancellationToken.IsCancellationRequested)
+        {
+            var warmUpDef = new BenchmarkDefinition
+            {
+                Id = definition.Id,
+                Name = definition.Name,
+                Prompt = "Hello",
+                MaxTokens = 4,
+                Temperature = 0.0
+            };
+            var warmUpOptions = options != null
+                ? new Dictionary<string, string>(options) { ["num_predict"] = "4" }
+                : null;
+            await _runner.RunAsync(warmUpDef, model, warmUpOptions, cancellationToken);
+        }
+
         for (int i = 1; i <= runs; i++)
         {
             if (cancellationToken.IsCancellationRequested) break;

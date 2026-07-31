@@ -305,6 +305,7 @@
                             <TextBlock Text="RUNS" FontSize="10" Foreground="#718096"/>
                             <NumericUpDown Value="{Binding RunsToExecute}" Minimum="1" Maximum="10" HorizontalAlignment="Stretch"
                                            Background="#0D1117" Foreground="#E2E8F0"/>
+                            <CheckBox Content="Warm up first" IsChecked="{Binding WarmUpBeforeRun}" Foreground="#718096" FontSize="10"/>
                         </StackPanel>
                         <StackPanel Grid.Column="3" Spacing="4">
                             <TextBlock Text="CONTEXT" FontSize="10" Foreground="#718096"/>

@@ -183,6 +183,71 @@ public class BenchmarkComparisonTests
 
     private static readonly IBenchmarkRunner NullRunner = new NullBenchmarkRunner();
 
+    [Fact]
+    public async Task RunSeries_WarmUpRunsDiscardedGenerationBeforeTimedRuns()
+    {
+        var prompts = new List<string>();
+        var runner = new RecordingRunner(prompts);
+        var dataStore = new MemoryDataStore();
+        var service = new BenchmarkService(runner, dataStore, NullLogger<BenchmarkService>.Instance);
+
+        var def = new BenchmarkDefinition { Id = "std-short", Name = "Short", Prompt = "Real prompt", MaxTokens = 8 };
+        var results = await service.RunSeriesAsync(def, "m", null, 3, warmUp: true);
+
+        Assert.Equal(3, results.Count);
+        // Warm-up generation ran first with the tiny prompt, then the 3 timed runs.
+        Assert.Equal(4, prompts.Count);
+        Assert.Equal("Hello", prompts[0]);
+        Assert.Equal("Real prompt", prompts[1]);
+        Assert.Equal(3, results.Select(r => r.RunNumber).Distinct().Count());
+        Assert.DoesNotContain(0, results.Select(r => r.RunNumber));
+    }
+
+    private class RecordingRunner : IBenchmarkRunner
+    {
+        private readonly List<string> _prompts;
+        public RecordingRunner(List<string> prompts) => _prompts = prompts;
+        public string RuntimeName => "Recording";
+
+        public Task<BenchmarkRunResult> RunAsync(BenchmarkDefinition definition, string model,
+            IReadOnlyDictionary<string, string>? options, CancellationToken cancellationToken)
+        {
+            _prompts.Add(definition.Prompt);
+            return Task.FromResult(new BenchmarkRunResult
+            {
+                Status = BenchmarkRunStatus.Completed,
+                DefinitionId = definition.Id,
+                DefinitionName = definition.Name,
+                Model = model,
+                TokensPerSecond = 20.0,
+                TimeToFirstTokenMs = 100,
+                TotalDurationMs = 1000,
+                EnergyWattHours = 0.01,
+                EstimatedCostUsd = 0.0001
+            });
+        }
+    }
+
+    private class MemoryDataStore : IAppDataStore
+    {
+        private readonly List<BenchmarkRunResult> _runs = new();
+
+        public Task InitializeAsync(CancellationToken ct = default) => Task.CompletedTask;
+        public Task SaveBenchmarkRunAsync(BenchmarkRunResult run, CancellationToken ct = default) { _runs.Add(run); return Task.CompletedTask; }
+        public Task<List<BenchmarkRunResult>> GetBenchmarkRunsAsync(int limit = 100, CancellationToken ct = default) => Task.FromResult(_runs);
+        public Task SaveTransactionAsync(ConfigurationTransaction t, CancellationToken ct = default) => Task.CompletedTask;
+        public Task<List<ConfigurationTransaction>> GetTransactionsAsync(int limit = 50, CancellationToken ct = default) => Task.FromResult(new List<ConfigurationTransaction>());
+        public Task SaveProfileAsync(ProfileDefinition p, CancellationToken ct = default) => Task.CompletedTask;
+        public Task<List<ProfileDefinition>> GetProfilesAsync(CancellationToken ct = default) => Task.FromResult(new List<ProfileDefinition>());
+        public Task<ProfileDefinition?> GetActiveProfileAsync(CancellationToken ct = default) => Task.FromResult<ProfileDefinition?>(null);
+        public Task SetActiveProfileAsync(string profileId, CancellationToken ct = default) => Task.CompletedTask;
+        public Task DeleteProfileAsync(string profileId, CancellationToken ct = default) => Task.CompletedTask;
+        public Task SaveAuditEntryAsync(AuditLogEntry e, CancellationToken ct = default) => Task.CompletedTask;
+        public Task<List<AuditLogEntry>> GetAuditEntriesAsync(int limit = 200, CancellationToken ct = default) => Task.FromResult(new List<AuditLogEntry>());
+        public Task SaveElectricityRateAsync(ElectricityRateProfile r, CancellationToken ct = default) => Task.CompletedTask;
+        public Task<ElectricityRateProfile?> GetActiveElectricityRateAsync(CancellationToken ct = default) => Task.FromResult<ElectricityRateProfile?>(null);
+    }
+
     private class NullBenchmarkRunner : IBenchmarkRunner
     {
         public string RuntimeName => "Null";
