@@ -100,6 +100,38 @@ public class AppDataStore : IAppDataStore
             );
         ";
         await cmd.ExecuteNonQueryAsync(cancellationToken);
+
+        await EnsureBenchmarkRunColumnsAsync(connection);
+    }
+
+    private async Task EnsureBenchmarkRunColumnsAsync(SqliteConnection connection)
+    {
+        // Column-existence migration so existing databases gain the
+        // power-attribution fields without losing data.
+        using var checkCmd = connection.CreateCommand();
+        checkCmd.CommandText = "PRAGMA table_info(BenchmarkRuns);";
+        var existing = new List<string>();
+        using (var reader = await checkCmd.ExecuteReaderAsync(CancellationToken.None))
+        {
+            while (await reader.ReadAsync(CancellationToken.None))
+            {
+                existing.Add(reader.GetString(reader.GetOrdinal("name")));
+            }
+        }
+
+        if (!existing.Contains("IdleBaselineWatts"))
+        {
+            using var alterCmd = connection.CreateCommand();
+            alterCmd.CommandText = "ALTER TABLE BenchmarkRuns ADD COLUMN IdleBaselineWatts REAL;";
+            await alterCmd.ExecuteNonQueryAsync(CancellationToken.None);
+        }
+
+        if (!existing.Contains("AttributedEnergyWattHours"))
+        {
+            using var alterCmd = connection.CreateCommand();
+            alterCmd.CommandText = "ALTER TABLE BenchmarkRuns ADD COLUMN AttributedEnergyWattHours REAL NOT NULL DEFAULT 0;";
+            await alterCmd.ExecuteNonQueryAsync(CancellationToken.None);
+        }
     }
 
     public async Task SaveBenchmarkRunAsync(BenchmarkRunResult run, CancellationToken cancellationToken = default)
@@ -112,12 +144,14 @@ public class AppDataStore : IAppDataStore
             INSERT OR REPLACE INTO BenchmarkRuns (
                 Id, StartedAt, FinishedAt, Status, DefinitionId, DefinitionName, RuntimeName,
                 Model, RunNumber, PromptTokens, GeneratedTokens, TokensPerSecond, TimeToFirstTokenMs,
-                TotalDurationMs, AvgPowerWatts, PeakPowerWatts, EnergyWattHours, PowerSource,
+                TotalDurationMs, AvgPowerWatts, PeakPowerWatts, EnergyWattHours, IdleBaselineWatts,
+                AttributedEnergyWattHours, PowerSource,
                 EstimatedCostUsd, RatePerKwhUsd, SettingsSnapshotJson, Error
             ) VALUES (
                 $id, $started, $finished, $status, $defId, $defName, $runtime,
                 $model, $runNumber, $promptTokens, $generatedTokens, $tps, $ttft,
-                $duration, $avgPower, $peakPower, $energy, $powerSource,
+                $duration, $avgPower, $peakPower, $energy, $idleBaseline,
+                $attributedEnergy, $powerSource,
                 $cost, $rate, $snapshot, $error
             );
         ";
@@ -138,6 +172,8 @@ public class AppDataStore : IAppDataStore
         cmd.Parameters.AddWithValue("$avgPower", run.AvgPowerWatts);
         cmd.Parameters.AddWithValue("$peakPower", run.PeakPowerWatts);
         cmd.Parameters.AddWithValue("$energy", run.EnergyWattHours);
+        cmd.Parameters.AddWithValue("$idleBaseline", (object?)run.IdleBaselineWatts ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$attributedEnergy", run.AttributedEnergyWattHours);
         cmd.Parameters.AddWithValue("$powerSource", run.PowerSource);
         cmd.Parameters.AddWithValue("$cost", run.EstimatedCostUsd);
         cmd.Parameters.AddWithValue("$rate", run.RatePerKwhUsd);
@@ -181,11 +217,18 @@ public class AppDataStore : IAppDataStore
                 AvgPowerWatts = reader.GetDouble(reader.GetOrdinal("AvgPowerWatts")),
                 PeakPowerWatts = reader.GetDouble(reader.GetOrdinal("PeakPowerWatts")),
                 EnergyWattHours = reader.GetDouble(reader.GetOrdinal("EnergyWattHours")),
+                AttributedEnergyWattHours = reader.GetDouble(reader.GetOrdinal("AttributedEnergyWattHours")),
                 PowerSource = reader.GetString(reader.GetOrdinal("PowerSource")),
                 EstimatedCostUsd = reader.GetDouble(reader.GetOrdinal("EstimatedCostUsd")),
                 RatePerKwhUsd = reader.GetDouble(reader.GetOrdinal("RatePerKwhUsd")),
                 Error = reader.GetString(reader.GetOrdinal("Error"))
             };
+
+            var idleOrdinal = reader.GetOrdinal("IdleBaselineWatts");
+            if (!reader.IsDBNull(idleOrdinal))
+            {
+                run.IdleBaselineWatts = reader.GetDouble(idleOrdinal);
+            }
 
             var finishedOrdinal = reader.GetOrdinal("FinishedAt");
             if (!reader.IsDBNull(finishedOrdinal))

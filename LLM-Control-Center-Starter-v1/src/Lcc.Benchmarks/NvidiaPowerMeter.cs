@@ -12,20 +12,44 @@ namespace Lcc.Benchmarks;
 /// <summary>
 /// Samples GPU board power via nvidia-smi and produces averaged power, peak
 /// power and energy for an interval. Source is DeviceTelemetry (honest label).
+/// Energy can be attributed above an idle baseline so the cost reflects the
+/// workload rather than the whole-GPU idle draw.
 /// </summary>
 public class NvidiaPowerMeter
 {
+    private readonly Func<CancellationToken, Task<double?>> _powerSource;
+
     public string MeterName => "NvidiaPowerMeter";
+
+    public NvidiaPowerMeter()
+    {
+        _powerSource = ReadPowerAsync;
+    }
+
+    /// <summary>Constructor for tests: supplies a synthetic power reader.</summary>
+    public NvidiaPowerMeter(Func<CancellationToken, Task<double?>> powerSource)
+    {
+        _powerSource = powerSource;
+    }
 
     /// <summary>
     /// Samples power every <paramref name="interval"/> while the measurement
-    /// action runs and returns averaged/peak power plus energy in watt-hours.
+    /// action runs. If <paramref name="idleProbeDuration"/> is non-zero, an
+    /// idle baseline is captured first and the attributable energy is computed
+    /// as (avg - idle) over the elapsed time.
     /// </summary>
     public async Task<PowerSummary> MeasureWhileAsync(
         Func<CancellationToken, Task> action,
         TimeSpan interval,
+        TimeSpan idleProbeDuration,
         CancellationToken cancellationToken)
     {
+        double? idleBaseline = null;
+        if (idleProbeDuration > TimeSpan.Zero)
+        {
+            idleBaseline = await MeasureIdleBaselineAsync(interval, idleProbeDuration, cancellationToken);
+        }
+
         var readings = new List<PowerReading>();
         var started = DateTime.UtcNow;
 
@@ -34,7 +58,7 @@ public class NvidiaPowerMeter
         {
             while (!samplingCts.Token.IsCancellationRequested)
             {
-                var power = await ReadPowerAsync(samplingCts.Token);
+                var power = await _powerSource(samplingCts.Token);
                 if (power.HasValue)
                 {
                     readings.Add(new PowerReading
@@ -73,6 +97,12 @@ public class NvidiaPowerMeter
         double peak = readings.Count > 0 ? readings.Max(r => r.PowerWatts) : 0.0;
         double energyWh = avg * elapsed.TotalHours;
 
+        double attributedWh = 0.0;
+        if (idleBaseline.HasValue && avg > idleBaseline.Value)
+        {
+            attributedWh = (avg - idleBaseline.Value) * elapsed.TotalHours;
+        }
+
         return new PowerSummary
         {
             Readings = readings,
@@ -80,8 +110,42 @@ public class NvidiaPowerMeter
             AvgPowerWatts = Math.Round(avg, 1),
             PeakPowerWatts = Math.Round(peak, 1),
             EnergyWattHours = Math.Round(energyWh, 4),
+            IdleBaselineWatts = idleBaseline.HasValue ? Math.Round(idleBaseline.Value, 1) : null,
+            AttributedEnergyWattHours = Math.Round(attributedWh, 4),
             Source = readings.Count > 0 ? PowerSourceKind.DeviceTelemetry : PowerSourceKind.Unknown
         };
+    }
+
+    /// <summary>MeasureWhileAsync overload without idle baseline (back-compat).</summary>
+    public Task<PowerSummary> MeasureWhileAsync(
+        Func<CancellationToken, Task> action,
+        TimeSpan interval,
+        CancellationToken cancellationToken)
+        => MeasureWhileAsync(action, interval, TimeSpan.Zero, cancellationToken);
+
+    private async Task<double?> MeasureIdleBaselineAsync(
+        TimeSpan interval,
+        TimeSpan duration,
+        CancellationToken cancellationToken)
+    {
+        var readings = new List<double>();
+        var end = DateTime.UtcNow + duration;
+        while (DateTime.UtcNow < end)
+        {
+            var power = await _powerSource(cancellationToken);
+            if (power.HasValue) readings.Add(power.Value);
+
+            try
+            {
+                await Task.Delay(interval, cancellationToken);
+            }
+            catch (TaskCanceledException)
+            {
+                break;
+            }
+        }
+
+        return readings.Count > 0 ? readings.Average() : null;
     }
 
     public async Task<double?> ReadPowerAsync(CancellationToken cancellationToken)
@@ -120,5 +184,7 @@ public class PowerSummary
     public double AvgPowerWatts { get; set; }
     public double PeakPowerWatts { get; set; }
     public double EnergyWattHours { get; set; }
+    public double? IdleBaselineWatts { get; set; }
+    public double AttributedEnergyWattHours { get; set; }
     public PowerSourceKind Source { get; set; } = PowerSourceKind.Unknown;
 }

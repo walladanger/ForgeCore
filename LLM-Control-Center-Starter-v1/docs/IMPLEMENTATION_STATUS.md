@@ -43,15 +43,16 @@ Implemented in `Lcc.Benchmarks`:
 
 * `BenchmarkDefinitionCatalog`: `std-short` / `std-medium` / `std-long` definitions.
 * `OllamaBenchmarkRunner`: non-streaming `/api/generate` runs; measures tokens/s, TTFT, total duration; honest failure reporting.
-* `NvidiaPowerMeter`: samples `nvidia-smi` at ~250 ms during a run; reports avg/peak power and energy (Wh).
-* `BenchmarkService`: orchestrates runs, persists results (definition, model, settings snapshot, power source, cost).
+* `NvidiaPowerMeter`: samples `nvidia-smi` at ~250 ms during a run; captures an idle-baseline probe first and reports avg/peak power, raw energy (Wh) and **attributed energy** above the idle baseline so cost reflects the workload, not whole-GPU idle draw.
+* `BenchmarkService`: orchestrates runs, persists results (definition, model, settings snapshot, power source, cost), aggregates series stats (`Summarize`), and exports runs to CSV for cross-machine comparison (`ExportRunsToCsvAsync`).
 * `ElectricityRateService` + `ElectricityRateProfile`: per-kWh rate selection for cost estimation.
 * `BenchmarkComparisonService`: compares two runs of the same definition/model/settings; verdicts `Improved` / `Regressed` / `NoMaterialChange`, with `Invalid` when validity guards fail.
 * `NvidiaTelemetryProvider` extended to emit `gpu_temperature`, `gpu_power_watts`, `gpu_core_clock_mhz`, `gpu_memory_clock_mhz`.
+* `BenchmarkRunResult` extended with `IdleBaselineWatts` / `AttributedEnergyWattHours`; `AppDataStore` migrates legacy databases via column-existence `ALTER TABLE`.
 
 ## Demo UI (Lcc.App)
 
-* Three-tab main window: **MONITOR** (live CPU/RAM/GPU/VRAM/temp/power/clocks with sparkline histories), **SAFE CONFIGURATION** (settings editor, apply as transaction, profiles, audit log), **BENCHMARKS** (definitions, model, context length, runs to execute, active rate, run/results list, compare last two).
+* Three-tab main window: **MONITOR** (live CPU/RAM/GPU/VRAM/temp/power/clocks with sparkline histories), **SAFE CONFIGURATION** (settings editor, apply as transaction, profiles, audit log), **BENCHMARKS** (definitions, model, context length, runs to execute, active rate, run/results list, compare last two, series summary, CSV export).
 * `DashboardViewModel`, `ConfigurationViewModel`, `BenchmarksViewModel`, `MainViewModel` (tab host), `Sparkline` control.
 * Full DI wiring in `App.axaml.cs` (single-instance `OllamaConfigurationHandler` and `OllamaBenchmarkRunner` shared by interface + concrete registrations).
 
@@ -81,10 +82,13 @@ The following core interfaces and model entities were defined in [Lcc.Contracts]
 * **`TelemetryTests.Test_NvidiaTelemetryProvider_Parser`**: Parses a 10-column `nvidia-smi` CSV line into utilization/VRAM/temp/power/clock samples.
 * **`TelemetryTests.Test_OllamaRuntimeAdapter_OfflineTimeout`**: Verifies offline detection against an unreachable port (deterministic).
 * **`DatabaseTests.SQLite_RoundTrip_Works`**: Confirms that database migrations initialize and samples round-trip successfully.
+* **`DatabaseTests.AppDataStore_MigratesLegacyBenchmarkRunsSchema`**: Verifies legacy `BenchmarkRuns` tables gain the power-attribution columns and round-trip them.
 * **`ConfigurationTransactionServiceTests`**: Preflight rejects invalid values and fails the transaction; unreachable runtime rolls back; audit entries recorded; descriptor validation; supported settings exposed.
 * **`BenchmarkComparisonTests`**: Same-context improved speed → `Improved`; regression → `Regressed`; different models/settings → `Invalid`; small delta → `NoMaterialChange`; catalog returns 3 standard definitions.
+* **`NvidiaPowerMeterTests`**: Idle-baseline attribution yields energy below raw; no-probe keeps raw; no readings → `Unknown` source.
+* **`BenchmarkService` tests**: `Summarize` computes avg/median/min/max and skips failed runs; CSV export writes header + rows.
 
-All suites pass (19 tests total).
+All suites pass (26 tests total).
 
 ---
 

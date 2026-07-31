@@ -39,6 +39,8 @@ public class BenchmarkRunResult
     public double AvgPowerWatts { get; set; }
     public double PeakPowerWatts { get; set; }
     public double EnergyWattHours { get; set; }
+    public double? IdleBaselineWatts { get; set; }
+    public double AttributedEnergyWattHours { get; set; }
     public string PowerSource { get; set; } = "Unknown";
 
     // Cost

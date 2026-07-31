@@ -74,11 +74,14 @@ public class OllamaBenchmarkRunner : IBenchmarkRunner
                     await RunSingleGenerationAsync(result, definition, model, maxTokens, temperature, keepAlive, ct);
                 },
                 TimeSpan.FromMilliseconds(250),
+                TimeSpan.FromSeconds(1.5),
                 cancellationToken);
 
             result.AvgPowerWatts = power.AvgPowerWatts;
             result.PeakPowerWatts = power.PeakPowerWatts;
             result.EnergyWattHours = power.EnergyWattHours;
+            result.IdleBaselineWatts = power.IdleBaselineWatts;
+            result.AttributedEnergyWattHours = power.AttributedEnergyWattHours;
             result.PowerSource = power.Source == PowerSourceKind.DeviceTelemetry ? "DeviceTelemetry" : "Unknown";
             result.Status = BenchmarkRunStatus.Completed;
             result.FinishedAt = DateTime.UtcNow;

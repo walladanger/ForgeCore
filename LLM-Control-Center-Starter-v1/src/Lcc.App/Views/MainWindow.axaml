@@ -319,7 +319,11 @@
                                     <Button Grid.Column="1" Content="Refresh" Command="{Binding RefreshCommand}" Background="#232A36" Foreground="White" Padding="10,6" CornerRadius="7"/>
                                     <Button Grid.Column="2" Content="Compare last two" Command="{Binding CompareSelectedCommand}" Background="#232A36" Foreground="White" Padding="10,6" CornerRadius="7" Margin="8,0,0,0"/>
                                 </Grid>
-                                <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="#A0AEC0" TextWrapping="Wrap"/>
+                                <Grid ColumnDefinitions="Auto, Auto, Auto" ColumnSpacing="8">
+                                    <Button Content="Summarize" Command="{Binding SummarizeSelectedCommand}" Background="#232A36" Foreground="White" Padding="10,6" CornerRadius="7"/>
+                                    <Button Content="Export CSV" Command="{Binding ExportCsvCommand}" Background="#232A36" Foreground="White" Padding="10,6" CornerRadius="7"/>
+                                    <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="#A0AEC0" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                </Grid>
                                 <ScrollViewer MaxHeight="420">
                                     <ItemsControl ItemsSource="{Binding Results}">
                                         <ItemsControl.ItemTemplate>
@@ -344,8 +348,8 @@
                                                                 <TextBlock Text="{Binding TimeToFirstTokenMs, StringFormat={}{0:0}}" FontSize="13" FontWeight="Bold" Foreground="#00F0FF"/>
                                                             </StackPanel>
                                                             <StackPanel>
-                                                                <TextBlock Text="power W" FontSize="9" Foreground="#576070"/>
-                                                                <TextBlock Text="{Binding AvgPowerWatts, StringFormat={}{0:0.0}}" FontSize="13" FontWeight="Bold" Foreground="#F2B441"/>
+                                                                <TextBlock Text="energy Wh" FontSize="9" Foreground="#576070"/>
+                                                                <TextBlock Text="{Binding AttributedEnergyWattHours, StringFormat={}{0:0.0000}}" FontSize="13" FontWeight="Bold" Foreground="#F2B441"/>
                                                             </StackPanel>
                                                             <StackPanel>
                                                                 <TextBlock Text="cost USD" FontSize="9" Foreground="#576070"/>
@@ -366,6 +370,12 @@
                             <StackPanel Spacing="12">
                                 <TextBlock Text="COMPARISON" FontSize="12" FontWeight="Bold" Foreground="#E2E8F0"/>
                                 <TextBlock Text="{Binding ComparisonText}" FontSize="11.5" Foreground="#A0AEC0" TextWrapping="Wrap" FontFamily="Consolas"/>
+                                <Border Background="#0F131B" CornerRadius="10" BorderThickness="1" BorderBrush="#1E2530" Padding="12">
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Text="SERIES SUMMARY" FontSize="10" FontWeight="Bold" Foreground="#6E8BFF"/>
+                                        <TextBlock Text="{Binding SeriesText}" FontSize="11" Foreground="#A0AEC0" TextWrapping="Wrap" FontFamily="Consolas"/>
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
                         </Border>
                     </Grid>

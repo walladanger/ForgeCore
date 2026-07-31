@@ -1,5 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -53,6 +54,9 @@ public partial class BenchmarksViewModel : ViewModelBase
 
     [ObservableProperty]
     private string _comparisonText = "Select a baseline and a comparison run to compare.";
+
+    [ObservableProperty]
+    private string _seriesText = "Run a series of 2+ runs to see aggregate statistics.";
 
     public BenchmarksViewModel(
         IBenchmarkDefinitionCatalog catalog,
@@ -153,6 +157,19 @@ public partial class BenchmarksViewModel : ViewModelBase
             }
             SelectedResult = runs.LastOrDefault();
             StatusText = $"Completed {runs.Count} run(s). {SelectedDefinition.Name} @ {SelectedModel}";
+
+            var summary = _benchmarkService.Summarize(runs);
+            if (summary.HasData)
+            {
+                SeriesText =
+                    $"SERIES SUMMARY  {summary.DefinitionName} @ {summary.Model}  ({summary.CompletedCount} run(s))\n" +
+                    $"tok/s  avg {summary.AvgTokensPerSecond}  median {summary.MedianTokensPerSecond}  " +
+                    $"min {summary.MinTokensPerSecond}  max {summary.MaxTokensPerSecond}  σ {summary.StdDevTokensPerSecond}\n" +
+                    $"ttft avg {summary.AvgTimeToFirstTokenMs} ms   total avg {summary.AvgTotalDurationMs} ms\n" +
+                    $"avg power {summary.AvgPowerWatts} W   attributed energy {summary.AvgAttributedEnergyWh} Wh/run " +
+                    $"({summary.TotalAttributedEnergyWh} Wh total)\n" +
+                    $"cost avg {summary.AvgCostUsd:0.000000} USD   total {summary.TotalCostUsd:0.000000} USD";
+            }
         }
         catch (OperationCanceledException)
         {
@@ -203,6 +220,62 @@ public partial class BenchmarksViewModel : ViewModelBase
             $"Energy: {result.EnergyDeltaWh:+0.0000;-0.0000} Wh  →  {result.EnergyVerdict}\n" +
             $"Cost: {result.CostDeltaUsd:+0.000000;-0.000000} USD\n\n" +
             $"OVERALL: {result.OverallVerdict}";
+    }
+
+    [RelayCommand]
+    private void SummarizeSelected()
+    {
+        var completed = Results.Where(r => r.IsCompleted).ToList();
+        if (completed.Count == 0)
+        {
+            SeriesText = "No completed runs to summarize.";
+            return;
+        }
+
+        var anchor = SelectedResult ?? completed.FirstOrDefault();
+        if (anchor == null)
+        {
+            SeriesText = "No completed runs to summarize.";
+            return;
+        }
+
+        var group = completed
+            .Where(r => r.DefinitionId == anchor.DefinitionId && r.Model == anchor.Model)
+            .ToList();
+        var summary = _benchmarkService.Summarize(group);
+
+        SeriesText =
+            $"SERIES SUMMARY  {summary.DefinitionName} @ {summary.Model}  ({summary.CompletedCount} run(s))\n" +
+            $"tok/s  avg {summary.AvgTokensPerSecond}  median {summary.MedianTokensPerSecond}  " +
+            $"min {summary.MinTokensPerSecond}  max {summary.MaxTokensPerSecond}  σ {summary.StdDevTokensPerSecond}\n" +
+            $"ttft avg {summary.AvgTimeToFirstTokenMs} ms   total avg {summary.AvgTotalDurationMs} ms\n" +
+            $"avg power {summary.AvgPowerWatts} W   attributed energy {summary.AvgAttributedEnergyWh} Wh/run " +
+            $"({summary.TotalAttributedEnergyWh} Wh total)\n" +
+            $"cost avg {summary.AvgCostUsd:0.000000} USD   total {summary.TotalCostUsd:0.000000} USD";
+    }
+
+    [RelayCommand]
+    private async Task ExportCsvAsync()
+    {
+        var completed = Results.Where(r => r.IsCompleted).ToList();
+        if (completed.Count == 0)
+        {
+            StatusText = "No completed runs to export.";
+            return;
+        }
+
+        try
+        {
+            var filePath = Path.Combine(
+                AppContext.BaseDirectory,
+                $"benchmarks-export-{DateTime.Now:yyyyMMdd-HHmmss}.csv");
+            await _benchmarkService.ExportRunsToCsvAsync(filePath, completed);
+            StatusText = $"Exported {completed.Count} run(s) to {filePath}";
+        }
+        catch (Exception ex)
+        {
+            StatusText = $"Export failed: {ex.Message}";
+        }
     }
 
     public void Dispose()
