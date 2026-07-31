@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Lcc.Contracts;
 using Lcc.Benchmarks;
+using Lcc.Configuration;
 
 namespace Lcc.App.ViewModels;
 
@@ -91,7 +92,18 @@ public partial class BenchmarksViewModel : ViewModelBase
         {
             Models.Add(model);
         }
-        SelectedModel = Models.FirstOrDefault();
+
+        // Honor the default model and context length configured on the
+        // Safe Configuration tab, when set.
+        var defaultModel = OllamaConfigurationHandler.GetCurrentEffectiveValue(OllamaConfigurationHandler.SettingSelectedModel);
+        SelectedModel = Models.FirstOrDefault(m => string.Equals(m, defaultModel, StringComparison.OrdinalIgnoreCase))
+                        ?? Models.FirstOrDefault();
+
+        var defaultContext = OllamaConfigurationHandler.GetCurrentEffectiveValue(OllamaConfigurationHandler.SettingContextLength);
+        if (!string.IsNullOrWhiteSpace(defaultContext))
+        {
+            ContextLength = defaultContext;
+        }
 
         var rate = await _rateService.GetActiveRateAsync();
         if (rate != null)

@@ -82,6 +82,9 @@ public partial class DashboardViewModel : ViewModelBase
     private string _ollamaLoadedModel = "None";
 
     [ObservableProperty]
+    private string _ollamaMemory = "";
+
+    [ObservableProperty]
     private string _codexStatus = "Checking...";
 
     [ObservableProperty]
@@ -209,6 +212,23 @@ public partial class DashboardViewModel : ViewModelBase
             bool ollamaOnline = await _ollamaAdapter.CheckOnlineAsync(_cts.Token);
             var loadedModels = await _ollamaAdapter.GetLoadedModelsAsync(_cts.Token);
             bool codexInstalled = _codexAdapter.IsInstalled();
+            string ollamaMem = "";
+            if (ollamaOnline)
+            {
+                var pid = Lcc.Configuration.OllamaConfigurationHandler.FindOllamaProcessId();
+                if (pid.HasValue)
+                {
+                    try
+                    {
+                        using var p = System.Diagnostics.Process.GetProcessById(pid.Value);
+                        ollamaMem = $"  {Math.Round(p.WorkingSet64 / (1024.0 * 1024.0))} MB RSS";
+                    }
+                    catch
+                    {
+                        // Process may have exited between check and lookup.
+                    }
+                }
+            }
 
             Dispatcher.UIThread.Post(() =>
             {
@@ -216,6 +236,7 @@ public partial class DashboardViewModel : ViewModelBase
                 OllamaLoadedModel = ollamaOnline
                     ? (loadedModels.Any() ? string.Join(", ", loadedModels) : "None (Idle)")
                     : "N/A";
+                OllamaMemory = ollamaMem;
                 CodexStatus = codexInstalled ? "Installed" : "Not Found";
             });
 

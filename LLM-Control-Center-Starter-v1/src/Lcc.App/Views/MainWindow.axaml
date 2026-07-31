@@ -36,6 +36,7 @@
                                 <StackPanel Orientation="Horizontal" Spacing="20">
                                     <TextBlock Text="{Binding OllamaStatus, StringFormat='Ollama: {0}'}" FontSize="12" Foreground="#A0AEC0"/>
                                     <TextBlock Text="{Binding OllamaLoadedModel, StringFormat='Model: {0}'}" FontSize="12" Foreground="#A0AEC0"/>
+                                    <TextBlock Text="{Binding OllamaMemory}" FontSize="12" Foreground="#576070"/>
                                     <TextBlock Text="{Binding CodexStatus, StringFormat='Codex: {0}'}" FontSize="12" Foreground="#A0AEC0"/>
                                 </StackPanel>
                                 <Button Grid.Column="1" Content="{Binding ButtonText}" Command="{Binding ToggleSamplingCommand}"
