@@ -20,4 +20,13 @@ public partial class MainWindow : Window
             vm.Configuration.SelectedTransaction = transaction;
         }
     }
+
+    private void ResultBorder_PointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (sender is Control { Tag: BenchmarkRunResult result } &&
+            DataContext is MainViewModel vm)
+        {
+            vm.Benchmarks.SelectedResult = result;
+        }
+    }
 }

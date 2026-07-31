@@ -58,6 +58,9 @@ public partial class BenchmarksViewModel : ViewModelBase
     [ObservableProperty]
     private string _seriesText = "Run a series of 2+ runs to see aggregate statistics.";
 
+    [ObservableProperty]
+    private string _detailText = "Select a run to inspect its metrics.";
+
     public BenchmarksViewModel(
         IBenchmarkDefinitionCatalog catalog,
         BenchmarkService benchmarkService,
@@ -119,6 +122,39 @@ public partial class BenchmarksViewModel : ViewModelBase
             ["temperature"] = "0.7"
         };
         return options;
+    }
+
+    partial void OnSelectedResultChanged(BenchmarkRunResult? value)
+    {
+        if (value == null)
+        {
+            DetailText = "Select a run to inspect its metrics.";
+            return;
+        }
+
+        if (!value.IsCompleted)
+        {
+            DetailText = value.Status switch
+            {
+                BenchmarkRunStatus.Failed => $"Run {value.Id[..8]} FAILED: {value.Error}",
+                _ => $"Run {value.Id[..8]} is {value.Status}."
+            };
+            return;
+        }
+
+        var energyLabel = value.IdleBaselineWatts.HasValue
+            ? $"attributed {value.AttributedEnergyWattHours:0.0000} Wh (raw {value.EnergyWattHours:0.0000} Wh, idle baseline {value.IdleBaselineWatts:0.0} W)"
+            : $"raw {value.EnergyWattHours:0.0000} Wh (no idle baseline)";
+
+        DetailText =
+            $"RUN {value.Id[..8]}  {value.DefinitionName} @ {value.Model}  (run #{value.RunNumber})\n" +
+            $"{value.StartedAt:yyyy-MM-dd HH:mm:ss} UTC\n\n" +
+            $"throughput   {value.TokensPerSecond:0.00} tok/s\n" +
+            $"latency      {value.TimeToFirstTokenMs:0} ms ttft, {value.TotalDurationMs:0} ms total\n" +
+            $"tokens       {value.GeneratedTokens} generated ({value.PromptTokens} prompt)\n" +
+            $"power        avg {value.AvgPowerWatts:0.0} W, peak {value.PeakPowerWatts:0.0} W  [{value.PowerSource}]\n" +
+            $"energy       {energyLabel}\n" +
+            $"cost         {value.EstimatedCostUsd:0.000000} USD @ {value.RatePerKwhUsd:0.####} USD/kWh";
     }
 
     [RelayCommand]
