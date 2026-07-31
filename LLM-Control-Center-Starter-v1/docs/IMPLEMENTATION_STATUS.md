@@ -31,10 +31,10 @@ Implemented in `Lcc.Configuration` and `Lcc.Infrastructure`:
 * `ConfigurationSettingDescriptor` + `SettingValueType`: validated descriptors (integer ranges, enum values, model lists).
 * `IConfigurationTransactionHandler` (expanded): preflight → apply → restart → readback → health → smoke → commit/rollback, plus backup/restore.
 * `OllamaConfigurationHandler`: 7 settings (`num_parallel`, `keep_alive`, `models_path`, `host`, `visible_gpus`, `selected_model`, `context_length`). Runtime-affecting values are applied as **user-scope** environment variables; readback goes through the real process environment (PEB) where supported, falling back to user env. Health + smoke inference verified against the live Ollama API. Configurable base URL (used by hermetic tests).
-* `ConfigurationTransactionService`: full pipeline with per-setting reports, rollback on any failure, transaction persistence, `GetRecentTransactionsAsync`.
+* `ConfigurationTransactionService`: full pipeline with per-setting reports, rollback on any failure, transaction persistence, `GetRecentTransactionsAsync`, and `RollbackCommittedAsync` which re-applies a past committed transaction's recorded previous values through the full safety pipeline (persisted `PreviousValue` per report).
 * `WindowsProcessEnvironmentReader` (`Lcc.Platform.Windows`): reads another process's environment via NtQueryInformationProcess PEB walk (x64).
 * `ProfileService` + `ProfileDefinition` + `SettingSnapshot`: named profiles that capture/apply full setting snapshots.
-* `AuditLogService` + `IAuditLog`: append-only audit of all configuration actions.
+* `AuditLogService` + `IAuditLog`: append-only audit of all configuration actions, including `rollback_committed` events.
 * `AppDataStore` implements `IAppDataStore`: SQLite-backed persistence for transactions, profiles, audit entries, benchmark runs, and electricity rates.
 
 ## Phase 3 — Benchmarks, Power & Cost
@@ -84,11 +84,12 @@ The following core interfaces and model entities were defined in [Lcc.Contracts]
 * **`DatabaseTests.SQLite_RoundTrip_Works`**: Confirms that database migrations initialize and samples round-trip successfully.
 * **`DatabaseTests.AppDataStore_MigratesLegacyBenchmarkRunsSchema`**: Verifies legacy `BenchmarkRuns` tables gain the power-attribution columns and round-trip them.
 * **`ConfigurationTransactionServiceTests`**: Preflight rejects invalid values and fails the transaction; unreachable runtime rolls back; audit entries recorded; descriptor validation; supported settings exposed.
+* **`RollbackCommittedTests`**: previous values captured per apply; `RollbackCommittedAsync` restores immediately-prior values, rejects non-committed transactions, and persists the rollback transaction + audit event.
 * **`BenchmarkComparisonTests`**: Same-context improved speed → `Improved`; regression → `Regressed`; different models/settings → `Invalid`; small delta → `NoMaterialChange`; catalog returns 3 standard definitions.
 * **`NvidiaPowerMeterTests`**: Idle-baseline attribution yields energy below raw; no-probe keeps raw; no readings → `Unknown` source.
 * **`BenchmarkService` tests**: `Summarize` computes avg/median/min/max and skips failed runs; CSV export writes header + rows.
 
-All suites pass (26 tests total).
+All suites pass (30 tests total).
 
 ---
 

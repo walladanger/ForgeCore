@@ -159,10 +159,10 @@ public class OllamaConfigurationHandler : IConfigurationTransactionHandler
     {
         var report = new ConfigurationChangeReport(settingKey, requestedValue);
 
-        if (!_previousValues.ContainsKey(settingKey))
-        {
-            _previousValues[settingKey] = GetCurrentEffectiveValue(settingKey);
-        }
+        // Capture the value that was effective before this apply so a rollback
+        // restores the immediately-prior state, not an older baseline.
+        _previousValues[settingKey] = GetCurrentEffectiveValue(settingKey);
+        report.PreviousValue = _previousValues[settingKey];
 
         switch (settingKey)
         {

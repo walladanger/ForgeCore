@@ -239,11 +239,19 @@
                     <!-- Transactions -->
                     <Border Grid.Column="1" Background="#141821" CornerRadius="12" BorderThickness="1" BorderBrush="#232A36" Padding="16">
                         <StackPanel Spacing="10">
-                            <TextBlock Text="TRANSACTION HISTORY" FontSize="12" FontWeight="Bold" Foreground="#E2E8F0"/>
+                            <Grid ColumnDefinitions="*, Auto">
+                                <TextBlock Text="TRANSACTION HISTORY" FontSize="12" FontWeight="Bold" Foreground="#E2E8F0"/>
+                                <Button Grid.Column="1" Content="Rollback selected" Command="{Binding RollbackTransactionCommand}"
+                                        IsEnabled="{Binding !IsBusy}" Background="#F2B441" Foreground="#0D1117"
+                                        FontWeight="SemiBold" Padding="10,6" CornerRadius="7"/>
+                            </Grid>
+                            <TextBlock Text="Select a committed transaction to restore its previous values through the full safety pipeline."
+                                       FontSize="10" Foreground="#576070" TextWrapping="Wrap"/>
                             <ItemsControl ItemsSource="{Binding Transactions}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Background="#0F131B" CornerRadius="10" BorderThickness="1" BorderBrush="#1E2530" Padding="12" Margin="0,0,0,8">
+                                        <Border Background="#0F131B" CornerRadius="10" BorderThickness="1" BorderBrush="#1E2530" Padding="12" Margin="0,0,0,8"
+                                                PointerPressed="TransactionBorder_PointerPressed" Tag="{Binding}">
                                             <StackPanel Spacing="6">
                                                 <Grid ColumnDefinitions="*, Auto">
                                                     <TextBlock Text="{Binding Description}" FontSize="11.5" Foreground="#E2E8F0" FontWeight="SemiBold"/>

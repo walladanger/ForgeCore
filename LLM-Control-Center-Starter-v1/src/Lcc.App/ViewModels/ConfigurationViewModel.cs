@@ -103,6 +103,9 @@ public partial class ConfigurationViewModel : ViewModelBase
     private ProfileDefinition? _selectedProfile;
 
     [ObservableProperty]
+    private ConfigurationTransaction? _selectedTransaction;
+
+    [ObservableProperty]
     private string _newProfileName = string.Empty;
 
     [ObservableProperty]
@@ -161,6 +164,51 @@ public partial class ConfigurationViewModel : ViewModelBase
             Profiles.Add(profile);
         }
         SelectedProfile = Profiles.FirstOrDefault(p => p.IsActive) ?? Profiles.FirstOrDefault();
+    }
+
+    [RelayCommand]
+    private async Task RollbackTransactionAsync()
+    {
+        if (SelectedTransaction == null)
+        {
+            StatusText = "Select a committed transaction to roll back.";
+            return;
+        }
+
+        if (SelectedTransaction.Status != ConfigurationTransactionStatus.Committed)
+        {
+            StatusText = "Only committed transactions can be rolled back.";
+            return;
+        }
+
+        IsBusy = true;
+        StatusText = "Running rollback transaction...";
+        try
+        {
+            var rollback = await _transactionService.RollbackCommittedAsync(SelectedTransaction);
+            Transactions.Insert(0, rollback);
+            await ReloadHistoryAsync();
+
+            foreach (var setting in Settings)
+            {
+                var report = rollback.Reports.LastOrDefault(r => r.SettingKey == setting.Key);
+                if (report != null)
+                {
+                    setting.SetState(report.State, report.Message);
+                    setting.CurrentValue = report.EffectiveValue ?? report.SavedValue ?? setting.CurrentValue;
+                }
+            }
+
+            StatusText = $"Rollback {rollback.Status}: previous values re-applied.";
+        }
+        catch (Exception ex)
+        {
+            StatusText = $"Rollback failed: {ex.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     [RelayCommand]

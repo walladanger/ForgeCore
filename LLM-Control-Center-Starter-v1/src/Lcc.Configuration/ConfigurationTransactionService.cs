@@ -194,6 +194,50 @@ public class ConfigurationTransactionService
         }, cancellationToken);
     }
 
+    /// <summary>
+    /// Re-applies the previous values recorded by a past committed transaction,
+    /// running the full safe pipeline. Produces a new rollback transaction whose
+    /// outcome is audited like any other change.
+    /// </summary>
+    public async Task<ConfigurationTransaction> RollbackCommittedAsync(
+        ConfigurationTransaction transaction,
+        CancellationToken cancellationToken = default)
+    {
+        if (transaction.Status != ConfigurationTransactionStatus.Committed)
+        {
+            throw new InvalidOperationException("Only committed transactions can be rolled back.");
+        }
+
+        var changeSet = new ConfigurationChangeSet();
+        foreach (var report in transaction.Reports
+                     .Where(r => r.PreviousValue != null)
+                     .GroupBy(r => r.SettingKey))
+        {
+            changeSet.Settings[report.Key] = report.Last().PreviousValue!;
+        }
+
+        if (changeSet.Settings.Count == 0)
+        {
+            throw new InvalidOperationException("No previous values recorded for this transaction.");
+        }
+
+        var rollbackTransaction = await ApplyChangeSetAsync(changeSet, cancellationToken);
+        rollbackTransaction.Description = $"Rollback of {transaction.Description}";
+        await _dataStore.SaveTransactionAsync(rollbackTransaction, cancellationToken);
+
+        await _auditLog.RecordAsync(new AuditLogEntry
+        {
+            Category = "configuration",
+            Action = "rollback_committed",
+            Target = transaction.Description,
+            Actor = "user",
+            Result = rollbackTransaction.Status.ToString(),
+            Detail = $"Re-applied previous values: {string.Join(", ", changeSet.Settings.Select(kv => $"{kv.Key}={kv.Value}"))}"
+        }, cancellationToken);
+
+        return rollbackTransaction;
+    }
+
     private async Task FailAsync(ConfigurationTransaction transaction, string reason, CancellationToken cancellationToken)
     {
         transaction.Status = ConfigurationTransactionStatus.Failed;

@@ -8,6 +8,7 @@ public class ConfigurationChangeReport
     public string SettingKey { get; set; } = string.Empty;
     public string RequestedValue { get; set; } = string.Empty;
     public string? SavedValue { get; set; }
+    public string? PreviousValue { get; set; }
     public string? EffectiveValue { get; set; }
     public string? VerifiedValue { get; set; }
     public ConfigurationChangeState State { get; set; } = ConfigurationChangeState.Unknown;
