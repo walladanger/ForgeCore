@@ -334,9 +334,11 @@
                                     <Button Grid.Column="1" Content="Refresh" Command="{Binding RefreshCommand}" Background="#232A36" Foreground="White" Padding="10,6" CornerRadius="7"/>
                                     <Button Grid.Column="2" Content="Compare last two" Command="{Binding CompareSelectedCommand}" Background="#232A36" Foreground="White" Padding="10,6" CornerRadius="7" Margin="8,0,0,0"/>
                                 </Grid>
-                                <Grid ColumnDefinitions="Auto, Auto, Auto" ColumnSpacing="8">
+                                <Grid ColumnDefinitions="Auto, Auto, Auto, Auto, Auto" ColumnSpacing="8">
                                     <Button Content="Summarize" Command="{Binding SummarizeSelectedCommand}" Background="#232A36" Foreground="White" Padding="10,6" CornerRadius="7"/>
                                     <Button Content="Export CSV" Command="{Binding ExportCsvCommand}" Background="#232A36" Foreground="White" Padding="10,6" CornerRadius="7"/>
+                                    <Button Content="Export JSON" Command="{Binding ExportJsonCommand}" Background="#232A36" Foreground="White" Padding="10,6" CornerRadius="7"/>
+                                    <Button Content="Import JSON" Command="{Binding ImportJsonCommand}" Background="#232A36" Foreground="White" Padding="10,6" CornerRadius="7"/>
                                     <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="#A0AEC0" TextWrapping="Wrap" VerticalAlignment="Center"/>
                                 </Grid>
                                 <ScrollViewer MaxHeight="420">

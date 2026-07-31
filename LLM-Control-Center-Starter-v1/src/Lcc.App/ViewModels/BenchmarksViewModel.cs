@@ -4,6 +4,8 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia.Controls;
+using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -349,6 +351,71 @@ public partial class BenchmarksViewModel : ViewModelBase
         catch (Exception ex)
         {
             StatusText = $"Export failed: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private async Task ExportJsonAsync()
+    {
+        var completed = Results.Where(r => r.IsCompleted).ToList();
+        if (completed.Count == 0)
+        {
+            StatusText = "No completed runs to export.";
+            return;
+        }
+
+        try
+        {
+            var filePath = Path.Combine(
+                AppContext.BaseDirectory,
+                $"benchmarks-bundle-{DateTime.Now:yyyyMMdd-HHmmss}.json");
+            await _benchmarkService.ExportRunsToJsonAsync(filePath, completed);
+            StatusText = $"Exported {completed.Count} run(s) to JSON bundle: {filePath}";
+        }
+        catch (Exception ex)
+        {
+            StatusText = $"JSON export failed: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private async Task ImportJsonAsync()
+    {
+        try
+        {
+            var topLevel = TopLevel.GetTopLevel(App.Current?.ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop
+                ? desktop.MainWindow : null);
+            if (topLevel == null)
+            {
+                StatusText = "Import cancelled: no window available.";
+                return;
+            }
+
+            var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = "Import benchmark bundle",
+                AllowMultiple = false,
+                FileTypeFilter = new[]
+                {
+                    new FilePickerFileType("JSON bundle") { Patterns = new[] { "*.json" } },
+                    new FilePickerFileType("All files") { Patterns = new[] { "*.*" } }
+                }
+            });
+
+            if (files == null || files.Count == 0)
+            {
+                StatusText = "Import cancelled.";
+                return;
+            }
+
+            var filePath = files[0].Path.LocalPath;
+            var imported = await _benchmarkService.ImportRunsFromJsonAsync(filePath);
+            StatusText = $"Imported {imported} new run(s) from {Path.GetFileName(filePath)}";
+            await ReloadResultsAsync();
+        }
+        catch (Exception ex)
+        {
+            StatusText = $"Import failed: {ex.Message}";
         }
     }
 

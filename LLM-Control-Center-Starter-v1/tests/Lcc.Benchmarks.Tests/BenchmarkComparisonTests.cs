@@ -248,6 +248,101 @@ public class BenchmarkComparisonTests
         public Task<ElectricityRateProfile?> GetActiveElectricityRateAsync(CancellationToken ct = default) => Task.FromResult<ElectricityRateProfile?>(null);
     }
 
+    [Fact]
+    public async Task ExportRunsToJsonAsync_WritesValidBundle()
+    {
+        var runs = new List<BenchmarkRunResult>
+        {
+            Run("id1", "std-short", "qwen3:0.6b", 25.0, 120, 0.002, 0.00005),
+            Run("id2", "std-short", "qwen3:0.6b", 27.0, 110, 0.002, 0.00005),
+        };
+
+        var service = new BenchmarkService(NullRunner, null!, NullLogger<BenchmarkService>.Instance);
+        var path = Path.Combine(Path.GetTempPath(), $"lcc-bundle-{Guid.NewGuid()}.json");
+        try
+        {
+            await service.ExportRunsToJsonAsync(path, runs, "Test Machine");
+            var json = await File.ReadAllTextAsync(path);
+
+            Assert.Contains("id1", json);
+            Assert.Contains("id2", json);
+            Assert.Contains("Test Machine", json);
+            Assert.Contains("qwen3:0.6b", json);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task ImportRunsFromJsonAsync_LoadsNewRunsAndSkipsDuplicates()
+    {
+        var dataStore = new MemoryDataStore();
+        var service = new BenchmarkService(NullRunner, dataStore, NullLogger<BenchmarkService>.Instance);
+
+        // Pre-populate one existing run
+        var existing = Run("existing-id", "std-short", "qwen3:0.6b", 10.0, 500, 0.01, 0.001);
+        await dataStore.SaveBenchmarkRunAsync(existing);
+
+        // Create a bundle with the existing run + one new run
+        var bundle = new BenchmarkExportBundle
+        {
+            ExporterMachineName = "Other-PC",
+            Runs = new List<BenchmarkRunResult>
+            {
+                existing,  // duplicate
+                Run("new-id", "std-medium", "llama3:8b", 35.0, 200, 0.005, 0.0005)
+            }
+        };
+        var bundlePath = Path.Combine(Path.GetTempPath(), $"lcc-import-{Guid.NewGuid()}.json");
+        try
+        {
+            // Use the same CamelCase naming as the service's import deserializer
+            var json = System.Text.Json.JsonSerializer.Serialize(bundle, new System.Text.Json.JsonSerializerOptions
+            {
+                WriteIndented = true,
+                PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+            });
+            await File.WriteAllTextAsync(bundlePath, json);
+
+            var imported = await service.ImportRunsFromJsonAsync(bundlePath);
+
+            Assert.Equal(1, imported);  // only the new run
+            var allRuns = await dataStore.GetBenchmarkRunsAsync(100);
+            Assert.Equal(2, allRuns.Count);
+        }
+        finally
+        {
+            File.Delete(bundlePath);
+        }
+    }
+
+    [Fact]
+    public async Task ImportRunsFromJsonAsync_EmptyBundle_ReturnsZero()
+    {
+        var service = new BenchmarkService(NullRunner, new MemoryDataStore(), NullLogger<BenchmarkService>.Instance);
+        var bundlePath = Path.Combine(Path.GetTempPath(), $"lcc-empty-{Guid.NewGuid()}.json");
+        try
+        {
+            var bundle = new BenchmarkExportBundle { Runs = new List<BenchmarkRunResult>() };
+            var json = System.Text.Json.JsonSerializer.Serialize(bundle, new System.Text.Json.JsonSerializerOptions
+            {
+                WriteIndented = true,
+                PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+            });
+            await File.WriteAllTextAsync(bundlePath, json);
+
+            var imported = await service.ImportRunsFromJsonAsync(bundlePath);
+
+            Assert.Equal(0, imported);
+        }
+        finally
+        {
+            File.Delete(bundlePath);
+        }
+    }
+
     private class NullBenchmarkRunner : IBenchmarkRunner
     {
         public string RuntimeName => "Null";

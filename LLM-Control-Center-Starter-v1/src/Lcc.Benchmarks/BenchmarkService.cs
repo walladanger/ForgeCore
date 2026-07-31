@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -213,5 +214,76 @@ public class BenchmarkService
             return "\"" + value.Replace("\"", "\"\"") + "\"";
         }
         return value;
+    }
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };
+
+    /// <summary>
+    /// Exports runs as a self-describing JSON bundle with machine metadata
+    /// for cross-machine comparison. Returns the written file path.
+    /// </summary>
+    public async Task<string> ExportRunsToJsonAsync(
+        string filePath,
+        IEnumerable<BenchmarkRunResult> runs,
+        string? machineDescription = null,
+        CancellationToken cancellationToken = default)
+    {
+        var completed = runs.Where(r => r.IsCompleted).ToList();
+        var bundle = new BenchmarkExportBundle
+        {
+            ExportedAtUtc = DateTime.UtcNow,
+            ExporterMachineName = Environment.MachineName,
+            ExporterDescription = machineDescription ?? $"Exported from {Environment.MachineName}",
+            Runs = completed
+        };
+
+        var json = JsonSerializer.Serialize(bundle, JsonOptions);
+        var preamble = Encoding.UTF8.GetPreamble();
+        await using (var stream = File.Create(filePath))
+        {
+            await stream.WriteAsync(preamble.AsMemory(), cancellationToken);
+            var bytes = Encoding.UTF8.GetBytes(json);
+            await stream.WriteAsync(bytes.AsMemory(), cancellationToken);
+        }
+
+        _logger.LogInformation("Exported {Count} benchmark runs to JSON bundle at {Path}", completed.Count, filePath);
+        return filePath;
+    }
+
+    /// <summary>
+    /// Imports runs from a JSON export bundle. Runs whose IDs already exist
+    /// locally are skipped (idempotent). Returns the count of newly imported runs.
+    /// </summary>
+    public async Task<int> ImportRunsFromJsonAsync(
+        string filePath,
+        CancellationToken cancellationToken = default)
+    {
+        var json = await File.ReadAllTextAsync(filePath, cancellationToken);
+        var bundle = JsonSerializer.Deserialize<BenchmarkExportBundle>(json, JsonOptions);
+        if (bundle?.Runs == null || bundle.Runs.Count == 0)
+        {
+            _logger.LogWarning("Import file {Path} contained no runs", filePath);
+            return 0;
+        }
+
+        var existing = await _dataStore.GetBenchmarkRunsAsync(1000, cancellationToken);
+        var existingIds = existing.Select(r => r.Id).ToHashSet();
+
+        int imported = 0;
+        foreach (var run in bundle.Runs)
+        {
+            if (existingIds.Contains(run.Id)) continue;
+            await _dataStore.SaveBenchmarkRunAsync(run, cancellationToken);
+            imported++;
+        }
+
+        _logger.LogInformation(
+            "Imported {Imported}/{Total} runs from {Machine} (exported {ExportedAt})",
+            imported, bundle.Runs.Count, bundle.ExporterMachineName, bundle.ExportedAtUtc);
+        return imported;
     }
 }
