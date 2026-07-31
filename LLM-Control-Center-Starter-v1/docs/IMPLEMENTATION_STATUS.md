@@ -1,6 +1,6 @@
-# Implementation Status Report — Solution Scaffold & Mock Telemetry
+# Implementation Status Report — LLM Control Center
 
-This document details the completed project setup and mock vertical slice implementation for the **LLM Control Center** application.
+This document details the completed project setup, telemetry vertical slice, and the Phase 2/3 (safe configuration, profiles, audits, benchmarks, and power) implementations for the **LLM Control Center** application.
 
 ## Projects Created
 
@@ -18,8 +18,42 @@ The following projects have been structured and linked to [Lcc.sln](file:///d:/F
 The following test suites have been added inside the `tests/` directory:
 * **Lcc.Core.Tests**: Tests core models and configurations.
 * **Lcc.Telemetry.Tests**: Tests telemetry providers and background loops.
-* **Lcc.Configuration.Tests**: Tests configuration transaction handler logic.
+* **Lcc.Configuration.Tests**: Tests configuration transaction handler logic and transaction service behavior.
 * **Lcc.Infrastructure.Tests**: Tests SQLite schema initialization and data persistence.
+* **Lcc.Benchmarks.Tests**: Tests benchmark comparison validity/verdicts and the definition catalog.
+
+---
+
+## Phase 2 — Safe Configuration
+
+Implemented in `Lcc.Configuration` and `Lcc.Infrastructure`:
+
+* `ConfigurationSettingDescriptor` + `SettingValueType`: validated descriptors (integer ranges, enum values, model lists).
+* `IConfigurationTransactionHandler` (expanded): preflight → apply → restart → readback → health → smoke → commit/rollback, plus backup/restore.
+* `OllamaConfigurationHandler`: 7 settings (`num_parallel`, `keep_alive`, `models_path`, `host`, `visible_gpus`, `selected_model`, `context_length`). Runtime-affecting values are applied as **user-scope** environment variables; readback goes through the real process environment (PEB) where supported, falling back to user env. Health + smoke inference verified against the live Ollama API. Configurable base URL (used by hermetic tests).
+* `ConfigurationTransactionService`: full pipeline with per-setting reports, rollback on any failure, transaction persistence, `GetRecentTransactionsAsync`.
+* `WindowsProcessEnvironmentReader` (`Lcc.Platform.Windows`): reads another process's environment via NtQueryInformationProcess PEB walk (x64).
+* `ProfileService` + `ProfileDefinition` + `SettingSnapshot`: named profiles that capture/apply full setting snapshots.
+* `AuditLogService` + `IAuditLog`: append-only audit of all configuration actions.
+* `AppDataStore` implements `IAppDataStore`: SQLite-backed persistence for transactions, profiles, audit entries, benchmark runs, and electricity rates.
+
+## Phase 3 — Benchmarks, Power & Cost
+
+Implemented in `Lcc.Benchmarks`:
+
+* `BenchmarkDefinitionCatalog`: `std-short` / `std-medium` / `std-long` definitions.
+* `OllamaBenchmarkRunner`: non-streaming `/api/generate` runs; measures tokens/s, TTFT, total duration; honest failure reporting.
+* `NvidiaPowerMeter`: samples `nvidia-smi` at ~250 ms during a run; reports avg/peak power and energy (Wh).
+* `BenchmarkService`: orchestrates runs, persists results (definition, model, settings snapshot, power source, cost).
+* `ElectricityRateService` + `ElectricityRateProfile`: per-kWh rate selection for cost estimation.
+* `BenchmarkComparisonService`: compares two runs of the same definition/model/settings; verdicts `Improved` / `Regressed` / `NoMaterialChange`, with `Invalid` when validity guards fail.
+* `NvidiaTelemetryProvider` extended to emit `gpu_temperature`, `gpu_power_watts`, `gpu_core_clock_mhz`, `gpu_memory_clock_mhz`.
+
+## Demo UI (Lcc.App)
+
+* Three-tab main window: **MONITOR** (live CPU/RAM/GPU/VRAM/temp/power/clocks with sparkline histories), **SAFE CONFIGURATION** (settings editor, apply as transaction, profiles, audit log), **BENCHMARKS** (definitions, model, context length, runs to execute, active rate, run/results list, compare last two).
+* `DashboardViewModel`, `ConfigurationViewModel`, `BenchmarksViewModel`, `MainViewModel` (tab host), `Sparkline` control.
+* Full DI wiring in `App.axaml.cs` (single-instance `OllamaConfigurationHandler` and `OllamaBenchmarkRunner` shared by interface + concrete registrations).
 
 ---
 
@@ -44,8 +78,13 @@ The following core interfaces and model entities were defined in [Lcc.Contracts]
 * **`ConfigurationTests.TestConfigurationStatesExist`**: Assures that the change states list matches the requested enum.
 * **`TelemetryTests.MockTelemetryProvider_ReturnsValidMetrics`**: Checks that simulated CPU, RAM, GPU, and VRAM ranges are properly bounded and timestamped.
 * **`TelemetryTests.TelemetrySamplingService_Cancellation_StopsStreaming`**: Validates background loop cancellation stops callback streams.
+* **`TelemetryTests.Test_NvidiaTelemetryProvider_Parser`**: Parses a 10-column `nvidia-smi` CSV line into utilization/VRAM/temp/power/clock samples.
+* **`TelemetryTests.Test_OllamaRuntimeAdapter_OfflineTimeout`**: Verifies offline detection against an unreachable port (deterministic).
 * **`DatabaseTests.SQLite_RoundTrip_Works`**: Confirms that database migrations initialize and samples round-trip successfully.
-* **`ConfigurationPlaceholderTests.PlaceholderTest`**: Placeholder verifying test discovery.
+* **`ConfigurationTransactionServiceTests`**: Preflight rejects invalid values and fails the transaction; unreachable runtime rolls back; audit entries recorded; descriptor validation; supported settings exposed.
+* **`BenchmarkComparisonTests`**: Same-context improved speed → `Improved`; regression → `Regressed`; different models/settings → `Invalid`; small delta → `NoMaterialChange`; catalog returns 3 standard definitions.
+
+All suites pass (19 tests total).
 
 ---
 
@@ -82,4 +121,4 @@ dotnet test src/Lcc.sln
 
 ## Next Recommended Step
 
-Propose proceeding to **Phase 1: Real Telemetry Integration** (implementing real CPU, RAM, and NVIDIA GPU telemetry utilizing `nvidia-smi`/NVML, and starting Ollama process detection).
+Proceed with end-to-end demo hardening: profile a full configuration transaction and a benchmark run against the live Ollama + RTX 3090 environment, then pursue remaining Phase 3/4 items (persisted benchmark history UI, per-run power attribution isolation, multiple-run averages, and cross-machine cost comparison).

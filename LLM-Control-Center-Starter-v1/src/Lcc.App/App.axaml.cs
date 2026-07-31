@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Net.Http;
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -15,6 +16,8 @@ using Lcc.Platform.Windows;
 using Lcc.Gpu.Nvidia;
 using Lcc.Runtime.Ollama;
 using Lcc.Agent.Codex;
+using Lcc.Configuration;
+using Lcc.Benchmarks;
 
 namespace Lcc.App;
 
@@ -22,6 +25,7 @@ public partial class App : Application
 {
     private ServiceProvider? _serviceProvider;
     private TelemetrySamplingService? _samplingService;
+    private MainViewModel? _mainViewModel;
 
     public override void Initialize()
     {
@@ -41,9 +45,15 @@ public partial class App : Application
             });
 
             var dbPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "lcc.db");
-            services.AddSingleton(new DatabaseManager(dbPath));
+            services.AddSingleton<IAppDataStore>(new AppDataStore(dbPath));
+            services.AddSingleton<AppDataStore>();
+            services.AddSingleton<DatabaseManager>(new DatabaseManager(dbPath));
+
+            // HTTP clients
+            services.AddSingleton(new HttpClient { Timeout = TimeSpan.FromSeconds(120) });
 
             // Platform specific registrations
+            services.AddSingleton<IProcessEnvironmentReader, WindowsProcessEnvironmentReader>();
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             {
                 services.AddSingleton<ITelemetryProvider, WindowsTelemetryProvider>();
@@ -58,16 +68,37 @@ public partial class App : Application
             services.AddSingleton<OllamaRuntimeAdapter>();
             services.AddSingleton<CodexAgentAdapter>();
 
+            // Phase 2: Safe configuration
+            services.AddSingleton<OllamaConfigurationHandler>();
+            services.AddSingleton<IConfigurationTransactionHandler>(sp => sp.GetRequiredService<OllamaConfigurationHandler>());
+            services.AddSingleton<ConfigurationTransactionService>();
+            services.AddSingleton<AuditLogService>();
+            services.AddSingleton<IAuditLog>(sp => sp.GetRequiredService<AuditLogService>());
+            services.AddSingleton<ProfileService>();
+
+            // Phase 3: Benchmarks and power
+            services.AddSingleton<NvidiaPowerMeter>();
+            services.AddSingleton<OllamaBenchmarkRunner>();
+            services.AddSingleton<IBenchmarkRunner>(sp => sp.GetRequiredService<OllamaBenchmarkRunner>());
+            services.AddSingleton<IBenchmarkDefinitionCatalog, BenchmarkDefinitionCatalog>();
+            services.AddSingleton<BenchmarkService>();
+            services.AddSingleton<ElectricityRateService>();
+            services.AddSingleton<BenchmarkComparisonService>();
+
+            // Telemetry + view models
             services.AddSingleton<TelemetrySamplingService>();
+            services.AddSingleton<DashboardViewModel>();
+            services.AddSingleton<ConfigurationViewModel>();
+            services.AddSingleton<BenchmarksViewModel>();
             services.AddSingleton<MainViewModel>();
 
             _serviceProvider = services.BuildServiceProvider();
 
             // Initialize database
-            var dbManager = _serviceProvider.GetRequiredService<DatabaseManager>();
+            var dataStore = _serviceProvider.GetRequiredService<IAppDataStore>();
             try
             {
-                dbManager.InitializeAsync().GetAwaiter().GetResult();
+                dataStore.InitializeAsync().GetAwaiter().GetResult();
             }
             catch (Exception ex)
             {
@@ -78,10 +109,18 @@ public partial class App : Application
             _samplingService = _serviceProvider.GetRequiredService<TelemetrySamplingService>();
             _samplingService.Start();
 
-            var viewModel = _serviceProvider.GetRequiredService<MainViewModel>();
+            _mainViewModel = _serviceProvider.GetRequiredService<MainViewModel>();
+            _mainViewModel.InitializeAsync().ContinueWith(t =>
+            {
+                if (t.IsFaulted)
+                {
+                    Console.WriteLine($"ViewModel initialization failed: {t.Exception?.GetBaseException().Message}");
+                }
+            });
+
             desktop.MainWindow = new MainWindow
             {
-                DataContext = viewModel,
+                DataContext = _mainViewModel,
             };
 
             desktop.Exit += async (sender, args) =>
@@ -90,6 +129,8 @@ public partial class App : Application
                 {
                     await _samplingService.StopAsync();
                 }
+                _mainViewModel?.Dashboard.Dispose();
+                _mainViewModel?.Benchmarks.Dispose();
             };
         }
 

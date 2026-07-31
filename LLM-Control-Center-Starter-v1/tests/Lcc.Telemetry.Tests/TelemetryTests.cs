@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Lcc.Contracts;
 using Lcc.Telemetry;
 using Lcc.Infrastructure;
+using Lcc.Runtime.Ollama;
 
 namespace Lcc.Telemetry.Tests;
 
@@ -107,13 +108,21 @@ public class TelemetryTests
         var samples = provider.ParseSmiLine(mockCsv, timestamp);
 
         Assert.NotNull(samples);
-        Assert.Equal(2, samples.Count);
+        Assert.Equal(6, samples.Count);
 
         var gpu = samples.First(s => s.MetricKey == "gpu_utilization");
         var vram = samples.First(s => s.MetricKey == "vram_utilization");
+        var temp = samples.First(s => s.MetricKey == "gpu_temperature");
+        var power = samples.First(s => s.MetricKey == "gpu_power_watts");
+        var coreClock = samples.First(s => s.MetricKey == "gpu_core_clock_mhz");
+        var memClock = samples.First(s => s.MetricKey == "gpu_memory_clock_mhz");
 
         Assert.Equal(23.0, gpu.Value);
         Assert.Equal(8.0, vram.Value);
+        Assert.Equal(33.0, temp.Value);
+        Assert.Equal(31.60, power.Value);
+        Assert.Equal(210.0, coreClock.Value);
+        Assert.Equal(405.0, memClock.Value);
 
         Assert.NotNull(gpu.DeviceIdentity);
         Assert.Equal("NVIDIA", gpu.DeviceIdentity.VendorId);
@@ -124,8 +133,10 @@ public class TelemetryTests
     [Fact]
     public async Task Test_OllamaRuntimeAdapter_OfflineTimeout()
     {
-        var customClient = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromMilliseconds(200) };
-        var adapter = new Lcc.Runtime.Ollama.OllamaRuntimeAdapter(customClient);
+        // Use a port that is very unlikely to be serving anything so the test
+        // is deterministic regardless of whether Ollama is running locally.
+        var customClient = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromMilliseconds(300) };
+        var adapter = new OllamaRuntimeAdapter(customClient, "http://127.0.0.1:19999");
 
         bool online = await adapter.CheckOnlineAsync(CancellationToken.None);
         Assert.False(online);

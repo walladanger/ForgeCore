@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Lcc.Contracts\Lcc.Contracts.csproj" />
     <ProjectReference Include="..\Lcc.Core\Lcc.Core.csproj" />
+    <ProjectReference Include="..\Lcc.Infrastructure\Lcc.Infrastructure.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

@@ -33,6 +33,7 @@
     <ProjectReference Include="..\Lcc.Infrastructure\Lcc.Infrastructure.csproj" />
     <ProjectReference Include="..\Lcc.Telemetry\Lcc.Telemetry.csproj" />
     <ProjectReference Include="..\Lcc.Configuration\Lcc.Configuration.csproj" />
+    <ProjectReference Include="..\Lcc.Benchmarks\Lcc.Benchmarks.csproj" />
     <ProjectReference Include="..\Lcc.Platform.Windows\Lcc.Platform.Windows.csproj" />
     <ProjectReference Include="..\Lcc.Gpu.Nvidia\Lcc.Gpu.Nvidia.csproj" />
     <ProjectReference Include="..\Lcc.Runtime.Ollama\Lcc.Runtime.Ollama.csproj" />

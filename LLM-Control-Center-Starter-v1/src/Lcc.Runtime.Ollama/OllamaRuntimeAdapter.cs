@@ -12,11 +12,13 @@ namespace Lcc.Runtime.Ollama;
 public class OllamaRuntimeAdapter : IRuntimeAdapter
 {
     private readonly HttpClient _httpClient;
+    private readonly string _baseUrl;
     public string RuntimeName => "Ollama";
 
-    public OllamaRuntimeAdapter(HttpClient httpClient)
+    public OllamaRuntimeAdapter(HttpClient httpClient, string baseUrl = "http://localhost:11434")
     {
         _httpClient = httpClient;
+        _baseUrl = baseUrl.TrimEnd('/');
     }
 
     public OllamaRuntimeAdapter() : this(new HttpClient { Timeout = TimeSpan.FromSeconds(2) })
@@ -27,7 +29,7 @@ public class OllamaRuntimeAdapter : IRuntimeAdapter
     {
         try
         {
-            var response = await _httpClient.GetAsync("http://localhost:11434/api/tags", cancellationToken);
+            var response = await _httpClient.GetAsync($"{_baseUrl}/api/tags", cancellationToken);
             return response.IsSuccessStatusCode;
         }
         catch
@@ -41,7 +43,7 @@ public class OllamaRuntimeAdapter : IRuntimeAdapter
         var models = new List<string>();
         try
         {
-            var response = await _httpClient.GetStringAsync("http://localhost:11434/api/ps", cancellationToken);
+            var response = await _httpClient.GetStringAsync($"{_baseUrl}/api/ps", cancellationToken);
             var json = JsonSerializer.Deserialize<JsonNode>(response);
             var modelsNode = json?["models"]?.AsArray();
             if (modelsNode != null)

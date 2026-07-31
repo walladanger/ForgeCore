@@ -1,150 +1,376 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Lcc.App.ViewModels"
+        xmlns:ctrls="using:Lcc.App.Controls"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="850" d:DesignHeight="570"
-        Width="850" Height="570"
+        mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="720"
+        Width="1100" Height="720"
         WindowStartupLocation="CenterScreen"
         x:Class="Lcc.App.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Icon="/Assets/avalonia-logo.ico"
-        Title="LLM Control Center — Telemetry Dashboard"
-        Background="#121214">
+        Title="LLM Control Center"
+        Background="#0D1017">
 
-    <Design.DataContext>
-        <vm:MainViewModel />
-    </Design.DataContext>
-
-    <Grid RowDefinitions="Auto, *, Auto" Margin="30">
+    <Grid RowDefinitions="Auto, Auto, *">
         <!-- Header -->
-        <Grid Grid.Row="0" ColumnDefinitions="*, Auto" Margin="0,0,0,20">
-            <StackPanel Grid.Column="0" Orientation="Vertical" Spacing="4">
-                <TextBlock Text="LLM CONTROL CENTER" 
-                           FontSize="24" 
-                           FontWeight="Black" 
-                           LetterSpacing="2"
-                           Foreground="#E2E8F0"/>
-                <TextBlock Text="Local Runtime &amp; Telemetry Hub" 
-                           FontSize="12" 
-                           Foreground="#718096"/>
-            </StackPanel>
-            
-            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="10">
-                <TextBlock Text="{Binding StatusText}" 
-                           FontSize="13" 
-                           FontWeight="Medium"
-                           VerticalAlignment="Center"
-                           Foreground="#E2E8F0"/>
-            </StackPanel>
-        </Grid>
-
-        <!-- Main Dashboard Cards Grid -->
-        <UniformGrid Grid.Row="1" Columns="2" Rows="2" Margin="-10">
-            <!-- CPU Card -->
-            <Border Margin="10" Background="#1E1E24" CornerRadius="12" BorderThickness="1" BorderBrush="#2D2D35">
-                <Grid RowDefinitions="Auto, *, Auto" Margin="20">
-                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10">
-                        <Border Width="4" Height="16" Background="#00F0FF" CornerRadius="2"/>
-                        <TextBlock Text="CPU UTILIZATION" FontSize="12" FontWeight="Bold" Foreground="#718096" VerticalAlignment="Center"/>
-                    </StackPanel>
-                    <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Orientation="Horizontal">
-                        <TextBlock Text="{Binding CpuUtilization, StringFormat={}{0:0.0}}" FontSize="48" FontWeight="Light" Foreground="#00F0FF"/>
-                        <TextBlock Text=" %" FontSize="20" FontWeight="Light" Foreground="#718096" VerticalAlignment="Bottom" Margin="0,0,0,10"/>
-                    </StackPanel>
-                    <TextBlock Grid.Row="2" Text="{Binding CpuName}" FontSize="11" Foreground="#4A5568" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis"/>
-                </Grid>
-            </Border>
-
-            <!-- RAM Card -->
-            <Border Margin="10" Background="#1E1E24" CornerRadius="12" BorderThickness="1" BorderBrush="#2D2D35">
-                <Grid RowDefinitions="Auto, *, Auto" Margin="20">
-                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10">
-                        <Border Width="4" Height="16" Background="#D800FF" CornerRadius="2"/>
-                        <TextBlock Text="RAM UTILIZATION" FontSize="12" FontWeight="Bold" Foreground="#718096" VerticalAlignment="Center"/>
-                    </StackPanel>
-                    <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Orientation="Horizontal">
-                        <TextBlock Text="{Binding RamUtilization, StringFormat={}{0:0.0}}" FontSize="48" FontWeight="Light" Foreground="#D800FF"/>
-                        <TextBlock Text=" %" FontSize="20" FontWeight="Light" Foreground="#718096" VerticalAlignment="Bottom" Margin="0,0,0,10"/>
-                    </StackPanel>
-                    <TextBlock Grid.Row="2" Text="{Binding RamName}" FontSize="11" Foreground="#4A5568" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis"/>
-                </Grid>
-            </Border>
-
-            <!-- GPU Card -->
-            <Border Margin="10" Background="#1E1E24" CornerRadius="12" BorderThickness="1" BorderBrush="#2D2D35">
-                <Grid RowDefinitions="Auto, *, Auto" Margin="20">
-                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10">
-                        <Border Width="4" Height="16" Background="#00FF66" CornerRadius="2"/>
-                        <TextBlock Text="GPU UTILIZATION" FontSize="12" FontWeight="Bold" Foreground="#718096" VerticalAlignment="Center"/>
-                    </StackPanel>
-                    <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Orientation="Horizontal">
-                        <TextBlock Text="{Binding GpuUtilization, StringFormat={}{0:0.0}}" FontSize="48" FontWeight="Light" Foreground="#00FF66"/>
-                        <TextBlock Text=" %" FontSize="20" FontWeight="Light" Foreground="#718096" VerticalAlignment="Bottom" Margin="0,0,0,10"/>
-                    </StackPanel>
-                    <TextBlock Grid.Row="2" Text="{Binding GpuName}" FontSize="11" Foreground="#4A5568" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis"/>
-                </Grid>
-            </Border>
-
-            <!-- VRAM Card -->
-            <Border Margin="10" Background="#1E1E24" CornerRadius="12" BorderThickness="1" BorderBrush="#2D2D35">
-                <Grid RowDefinitions="Auto, *, Auto" Margin="20">
-                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10">
-                        <Border Width="4" Height="16" Background="#FF8A00" CornerRadius="2"/>
-                        <TextBlock Text="VRAM UTILIZATION" FontSize="12" FontWeight="Bold" Foreground="#718096" VerticalAlignment="Center"/>
-                    </StackPanel>
-                    <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Orientation="Horizontal">
-                        <TextBlock Text="{Binding VramUtilization, StringFormat={}{0:0.0}}" FontSize="48" FontWeight="Light" Foreground="#FF8A00"/>
-                        <TextBlock Text=" %" FontSize="20" FontWeight="Light" Foreground="#718096" VerticalAlignment="Bottom" Margin="0,0,0,10"/>
-                    </StackPanel>
-                    <TextBlock Grid.Row="2" Text="{Binding VramName}" FontSize="11" Foreground="#4A5568" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis"/>
-                </Grid>
-            </Border>
-        </UniformGrid>
-
-        <!-- Footer / Control Bar -->
-        <Border Grid.Row="2" Margin="0,20,0,0" Padding="15" Background="#1E1E24" CornerRadius="10" BorderThickness="1" BorderBrush="#2D2D35">
-            <Grid RowDefinitions="Auto, Auto" ColumnDefinitions="*, Auto">
-                <!-- Status Row -->
-                <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Spacing="25" Margin="0,0,0,8">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock Text="Ollama:" FontSize="12" FontWeight="Bold" Foreground="#718096"/>
-                        <TextBlock Text="{Binding OllamaStatus}" FontSize="12" Foreground="#E2E8F0"/>
-                        <TextBlock Text="|" FontSize="12" Foreground="#2D2D35" Margin="8,0"/>
-                        <TextBlock Text="Model:" FontSize="12" FontWeight="Bold" Foreground="#718096"/>
-                        <TextBlock Text="{Binding OllamaLoadedModel}" FontSize="12" Foreground="#E2E8F0"/>
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock Text="Codex:" FontSize="12" FontWeight="Bold" Foreground="#718096"/>
-                        <TextBlock Text="{Binding CodexStatus}" FontSize="12" Foreground="#E2E8F0"/>
-                    </StackPanel>
+        <StackPanel Grid.Row="0" Margin="24,20,24,0">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <Border Width="10" Height="10" CornerRadius="3" Background="#6E8BFF" VerticalAlignment="Center"/>
+                <StackPanel>
+                    <TextBlock Text="LLM CONTROL CENTER" FontSize="20" FontWeight="Black" LetterSpacing="2" Foreground="#E2E8F0"/>
+                    <TextBlock Text="Local Runtime &amp; Telemetry Hub" FontSize="11" Foreground="#718096" Margin="0,2,0,0"/>
                 </StackPanel>
+            </StackPanel>
+        </StackPanel>
 
-                <!-- Connection Row -->
-                <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Vertical" VerticalAlignment="Center">
-                    <TextBlock Text="Target Host: Local System (Windows 11)" FontSize="11" Foreground="#4A5568"/>
-                </StackPanel>
-                
-                <!-- Action Button -->
-                <Button Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" 
-                        Content="{Binding ButtonText}"
-                        Command="{Binding ToggleSamplingCommand}"
-                        Padding="20,8" 
-                        CornerRadius="6"
-                        FontWeight="SemiBold"
-                        Cursor="Hand">
-                    <Button.Styles>
-                        <Style Selector="Button">
-                            <Setter Property="Background" Value="#3E3E4A" />
-                            <Setter Property="Foreground" Value="White" />
-                        </Style>
-                        <Style Selector="Button:pointerover">
-                            <Setter Property="Background" Value="#4E4E5A" />
-                        </Style>
-                    </Button.Styles>
-                </Button>
-            </Grid>
-        </Border>
+        <!-- Tabs -->
+        <TabControl Grid.Row="2" Margin="24,16,24,24" Background="Transparent">
+            <TabItem Header="MONITOR">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="16" Margin="0,14,0,0" DataContext="{Binding Dashboard}">
+                        <!-- Status row -->
+                        <Border Background="#141821" CornerRadius="12" BorderThickness="1" BorderBrush="#232A36" Padding="16">
+                            <Grid ColumnDefinitions="*, Auto">
+                                <StackPanel Orientation="Horizontal" Spacing="20">
+                                    <TextBlock Text="{Binding OllamaStatus, StringFormat='Ollama: {0}'}" FontSize="12" Foreground="#A0AEC0"/>
+                                    <TextBlock Text="{Binding OllamaLoadedModel, StringFormat='Model: {0}'}" FontSize="12" Foreground="#A0AEC0"/>
+                                    <TextBlock Text="{Binding CodexStatus, StringFormat='Codex: {0}'}" FontSize="12" Foreground="#A0AEC0"/>
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="{Binding ButtonText}" Command="{Binding ToggleSamplingCommand}"
+                                        Padding="16,8" CornerRadius="8" FontWeight="SemiBold"
+                                        Background="#232A36" Foreground="White"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- Four main cards -->
+                        <UniformGrid Columns="2" Rows="2" HorizontalAlignment="Stretch">
+                            <Border Margin="0,0,8,8" Background="#141821" CornerRadius="12" BorderThickness="1" BorderBrush="#232A36">
+                                <Grid RowDefinitions="Auto, *, Auto" Margin="18">
+                                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">
+                                        <Border Width="4" Height="14" Background="#00F0FF" CornerRadius="2" VerticalAlignment="Center"/>
+                                        <TextBlock Text="CPU" FontSize="11" FontWeight="Bold" Foreground="#718096" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="1" VerticalAlignment="Center" Orientation="Horizontal">
+                                        <TextBlock Text="{Binding CpuUtilization, StringFormat={}{0:0.0}}" FontSize="42" FontWeight="Light" Foreground="#00F0FF"/>
+                                        <TextBlock Text=" %" FontSize="16" Foreground="#718096" VerticalAlignment="Bottom" Margin="0,0,0,8"/>
+                                    </StackPanel>
+                                    <TextBlock Grid.Row="2" Text="{Binding CpuName}" FontSize="11" Foreground="#4A5568" TextTrimming="CharacterEllipsis"/>
+                                </Grid>
+                            </Border>
+                            <Border Margin="8,0,0,8" Background="#141821" CornerRadius="12" BorderThickness="1" BorderBrush="#232A36">
+                                <Grid RowDefinitions="Auto, *, Auto" Margin="18">
+                                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">
+                                        <Border Width="4" Height="14" Background="#D800FF" CornerRadius="2" VerticalAlignment="Center"/>
+                                        <TextBlock Text="RAM" FontSize="11" FontWeight="Bold" Foreground="#718096" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="1" VerticalAlignment="Center" Orientation="Horizontal">
+                                        <TextBlock Text="{Binding RamUtilization, StringFormat={}{0:0.0}}" FontSize="42" FontWeight="Light" Foreground="#D800FF"/>
+                                        <TextBlock Text=" %" FontSize="16" Foreground="#718096" VerticalAlignment="Bottom" Margin="0,0,0,8"/>
+                                    </StackPanel>
+                                    <TextBlock Grid.Row="2" Text="{Binding RamName}" FontSize="11" Foreground="#4A5568" TextTrimming="CharacterEllipsis"/>
+                                </Grid>
+                            </Border>
+                            <Border Margin="0,8,8,0" Background="#141821" CornerRadius="12" BorderThickness="1" BorderBrush="#232A36">
+                                <Grid RowDefinitions="Auto, *, Auto" Margin="18">
+                                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">
+                                        <Border Width="4" Height="14" Background="#00FF66" CornerRadius="2" VerticalAlignment="Center"/>
+                                        <TextBlock Text="GPU" FontSize="11" FontWeight="Bold" Foreground="#718096" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="1" VerticalAlignment="Center" Orientation="Horizontal">
+                                        <TextBlock Text="{Binding GpuUtilization, StringFormat={}{0:0.0}}" FontSize="42" FontWeight="Light" Foreground="#00FF66"/>
+                                        <TextBlock Text=" %" FontSize="16" Foreground="#718096" VerticalAlignment="Bottom" Margin="0,0,0,8"/>
+                                    </StackPanel>
+                                    <TextBlock Grid.Row="2" Text="{Binding GpuName}" FontSize="11" Foreground="#4A5568" TextTrimming="CharacterEllipsis"/>
+                                </Grid>
+                            </Border>
+                            <Border Margin="8,8,0,0" Background="#141821" CornerRadius="12" BorderThickness="1" BorderBrush="#232A36">
+                                <Grid RowDefinitions="Auto, *, Auto" Margin="18">
+                                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">
+                                        <Border Width="4" Height="14" Background="#FF8A00" CornerRadius="2" VerticalAlignment="Center"/>
+                                        <TextBlock Text="VRAM" FontSize="11" FontWeight="Bold" Foreground="#718096" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="1" VerticalAlignment="Center" Orientation="Horizontal">
+                                        <TextBlock Text="{Binding VramUtilization, StringFormat={}{0:0.0}}" FontSize="42" FontWeight="Light" Foreground="#FF8A00"/>
+                                        <TextBlock Text=" %" FontSize="16" Foreground="#718096" VerticalAlignment="Bottom" Margin="0,0,0,8"/>
+                                    </StackPanel>
+                                    <TextBlock Grid.Row="2" Text="{Binding VramName}" FontSize="11" Foreground="#4A5568" TextTrimming="CharacterEllipsis"/>
+                                </Grid>
+                            </Border>
+                        </UniformGrid>
+
+                        <!-- GPU detail strip -->
+                        <Border Background="#141821" CornerRadius="12" BorderThickness="1" BorderBrush="#232A36" Padding="16">
+                            <UniformGrid Columns="4">
+                                <StackPanel Spacing="3">
+                                    <TextBlock Text="GPU TEMP" FontSize="10" Foreground="#718096"/>
+                                    <TextBlock Text="{Binding GpuTemperature, StringFormat={}{0:0} °C}" FontSize="20" FontWeight="SemiBold" Foreground="#F2B441"/>
+                                </StackPanel>
+                                <StackPanel Spacing="3">
+                                    <TextBlock Text="GPU POWER" FontSize="10" Foreground="#718096"/>
+                                    <TextBlock Text="{Binding GpuPowerWatts, StringFormat={}{0:0.0} W}" FontSize="20" FontWeight="SemiBold" Foreground="#00F0FF"/>
+                                </StackPanel>
+                                <StackPanel Spacing="3">
+                                    <TextBlock Text="CORE CLOCK" FontSize="10" Foreground="#718096"/>
+                                    <TextBlock Text="{Binding GpuCoreClockMhz, StringFormat={}{0:0} MHz}" FontSize="20" FontWeight="SemiBold" Foreground="#00FF66"/>
+                                </StackPanel>
+                                <StackPanel Spacing="3">
+                                    <TextBlock Text="MEMORY CLOCK" FontSize="10" Foreground="#718096"/>
+                                    <TextBlock Text="{Binding GpuMemoryClockMhz, StringFormat={}{0:0} MHz}" FontSize="20" FontWeight="SemiBold" Foreground="#D800FF"/>
+                                </StackPanel>
+                            </UniformGrid>
+                        </Border>
+
+                        <!-- Sparklines -->
+                        <UniformGrid Columns="2">
+                            <Border Margin="0,0,8,0" Background="#141821" CornerRadius="12" BorderThickness="1" BorderBrush="#232A36" Padding="16">
+                                <StackPanel Spacing="10">
+                                    <TextBlock Text="CPU / GPU / VRAM HISTORY" FontSize="10" Foreground="#718096"/>
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="CPU" FontSize="10" Foreground="#00F0FF"/>
+                                        <ctrls:Sparkline Height="40" Values="{Binding CpuHistory}" LineBrush="#00F0FF"/>
+                                        <TextBlock Text="GPU" FontSize="10" Foreground="#00FF66" Margin="0,8,0,0"/>
+                                        <ctrls:Sparkline Height="40" Values="{Binding GpuHistory}" LineBrush="#00FF66"/>
+                                        <TextBlock Text="VRAM" FontSize="10" Foreground="#FF8A00" Margin="0,8,0,0"/>
+                                        <ctrls:Sparkline Height="40" Values="{Binding VramHistory}" LineBrush="#FF8A00"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                            <Border Margin="8,0,0,0" Background="#141821" CornerRadius="12" BorderThickness="1" BorderBrush="#232A36" Padding="16">
+                                <StackPanel Spacing="10">
+                                    <TextBlock Text="GPU POWER WATTS" FontSize="10" Foreground="#718096"/>
+                                    <ctrls:Sparkline Height="140" Values="{Binding PowerHistory}" LineBrush="#00F0FF"/>
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="SAFE CONFIGURATION">
+                <Grid ColumnDefinitions="1.4*, 1*" Margin="0,14,0,0" DataContext="{Binding Configuration}">
+                    <StackPanel Grid.Column="0" Spacing="14" Margin="0,0,12,0">
+                        <Border Background="#141821" CornerRadius="12" BorderThickness="1" BorderBrush="#232A36" Padding="16">
+                            <StackPanel Spacing="12">
+                                <TextBlock Text="OLLAMA SETTINGS" FontSize="12" FontWeight="Bold" Foreground="#E2E8F0"/>
+                                <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="#A0AEC0" TextWrapping="Wrap"/>
+                                <ItemsControl ItemsSource="{Binding Settings}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="#0F131B" CornerRadius="10" BorderThickness="1" BorderBrush="#1E2530" Padding="12" Margin="0,0,0,8">
+                                                <Grid RowDefinitions="Auto, Auto, Auto">
+                                                    <Grid ColumnDefinitions="*, Auto">
+                                                        <StackPanel Spacing="2">
+                                                            <TextBlock Text="{Binding DisplayName}" FontSize="13" FontWeight="SemiBold" Foreground="#E2E8F0"/>
+                                                            <TextBlock Text="{Binding Description}" FontSize="10.5" Foreground="#718096" TextWrapping="Wrap"/>
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                                            <TextBlock Text="{Binding StateText}" FontSize="10" Foreground="{Binding StateColor}" FontWeight="Bold"/>
+                                                            <TextBlock Text="{Binding Message}" FontSize="9.5" Foreground="#576070" MaxWidth="260" TextWrapping="Wrap"/>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                    <Grid Grid.Row="1" ColumnDefinitions="Auto, *, Auto" Margin="0,8,0,0">
+                                                        <TextBlock Text="current:" FontSize="10" Foreground="#576070" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                        <TextBlock Grid.Column="1" Text="{Binding CurrentValue}" FontSize="11" Foreground="#A0AEC0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Grid.Column="2" Text="restart" FontSize="9" Foreground="#F2B441" IsVisible="{Binding RequiresRestart}"/>
+                                                    </Grid>
+                                                    <TextBox Grid.Row="2" Text="{Binding RequestedValue}" Margin="0,8,0,0"
+                                                             Background="#0D1117" Foreground="#E2E8F0" BorderBrush="#2A3340"
+                                                             FontSize="12" CornerRadius="6" Padding="8,6"/>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <Button Content="Apply Changes (transaction)" Command="{Binding ApplyCommand}" IsEnabled="{Binding !IsBusy}"
+                                            Background="#6E8BFF" Foreground="White" FontWeight="SemiBold" Padding="16,9" CornerRadius="8"/>
+                                    <Button Content="Refresh" Command="{Binding RefreshCommand}" IsEnabled="{Binding !IsBusy}"
+                                            Background="#232A36" Foreground="White" Padding="14,9" CornerRadius="8"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Profile management -->
+                        <Border Background="#141821" CornerRadius="12" BorderThickness="1" BorderBrush="#232A36" Padding="16">
+                            <StackPanel Spacing="10">
+                                <TextBlock Text="PROFILES" FontSize="12" FontWeight="Bold" Foreground="#E2E8F0"/>
+                                <ComboBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}" HorizontalAlignment="Stretch">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding IsActive, StringFormat='(active v{0})'}" Foreground="#3DD6A8" IsVisible="{Binding IsActive}"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <Grid ColumnDefinitions="*, Auto, Auto, Auto" ColumnSpacing="8">
+                                    <TextBox Grid.Column="0" Text="{Binding NewProfileName}" PlaceholderText="New profile name" Background="#0D1117" Foreground="#E2E8F0"/>
+                                    <Button Grid.Column="1" Content="Save" Command="{Binding SaveProfileCommand}" Background="#232A36" Foreground="White"/>
+                                    <Button Grid.Column="2" Content="Activate" Command="{Binding ActivateProfileCommand}" Background="#232A36" Foreground="White"/>
+                                    <Button Grid.Column="3" Content="Delete" Command="{Binding DeleteProfileCommand}" Background="#232A36" Foreground="White"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Audit log -->
+                        <Border Background="#141821" CornerRadius="12" BorderThickness="1" BorderBrush="#232A36" Padding="16">
+                            <StackPanel Spacing="10">
+                                <TextBlock Text="AUDIT LOG" FontSize="12" FontWeight="Bold" Foreground="#E2E8F0"/>
+                                <ItemsControl ItemsSource="{Binding AuditEntries}" MaxHeight="220">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid ColumnDefinitions="Auto, Auto, *, Auto" Margin="0,0,0,5">
+                                                <TextBlock Grid.Column="0" Text="{Binding Timestamp, StringFormat={}{0:HH:mm:ss}}" FontSize="10" Foreground="#576070" Margin="0,0,10,0"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding Category}" FontSize="10" Foreground="#6E8BFF" Margin="0,0,10,0"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding Detail}" FontSize="10.5" Foreground="#A0AEC0" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Grid.Column="3" Text="{Binding Result}" FontSize="10" Foreground="#718096"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Transactions -->
+                    <Border Grid.Column="1" Background="#141821" CornerRadius="12" BorderThickness="1" BorderBrush="#232A36" Padding="16">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="TRANSACTION HISTORY" FontSize="12" FontWeight="Bold" Foreground="#E2E8F0"/>
+                            <ItemsControl ItemsSource="{Binding Transactions}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="#0F131B" CornerRadius="10" BorderThickness="1" BorderBrush="#1E2530" Padding="12" Margin="0,0,0,8">
+                                            <StackPanel Spacing="6">
+                                                <Grid ColumnDefinitions="*, Auto">
+                                                    <TextBlock Text="{Binding Description}" FontSize="11.5" Foreground="#E2E8F0" FontWeight="SemiBold"/>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Status}" FontSize="10" FontWeight="Bold" Foreground="#6E8BFF"/>
+                                                </Grid>
+                                                <TextBlock Text="{Binding StartedAt, StringFormat={}{0:yyyy-MM-dd HH:mm:ss} UTC}" FontSize="10" Foreground="#576070"/>
+                                                <ItemsControl ItemsSource="{Binding Reports}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Grid ColumnDefinitions="Auto, Auto, *">
+                                                                <TextBlock Grid.Column="0" Text="{Binding SettingKey}" FontSize="10" Foreground="#718096" Margin="0,0,10,0"/>
+                                                                <TextBlock Grid.Column="1" Text="{Binding State}" FontSize="10" FontWeight="Bold" Margin="0,0,10,0"
+                                                                           Foreground="#A0AEC0"/>
+                                                                <TextBlock Grid.Column="2" Text="{Binding Message}" FontSize="9.5" Foreground="#576070" TextTrimming="CharacterEllipsis"/>
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="BENCHMARKS">
+                <Grid RowDefinitions="Auto, 1.2*, Auto" Margin="0,14,0,0" DataContext="{Binding Benchmarks}">
+                    <Grid Grid.Row="0" ColumnDefinitions="*, *, *, *, *" ColumnSpacing="10" Margin="0,0,0,12">
+                        <StackPanel Grid.Column="0" Spacing="4">
+                            <TextBlock Text="DEFINITION" FontSize="10" Foreground="#718096"/>
+                            <ComboBox ItemsSource="{Binding Definitions}" SelectedItem="{Binding SelectedDefinition}" HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding Description}" FontSize="9.5" Foreground="#718096"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="4">
+                            <TextBlock Text="MODEL" FontSize="10" Foreground="#718096"/>
+                            <ComboBox ItemsSource="{Binding Models}" SelectedItem="{Binding SelectedModel}" HorizontalAlignment="Stretch"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Spacing="4">
+                            <TextBlock Text="RUNS" FontSize="10" Foreground="#718096"/>
+                            <NumericUpDown Value="{Binding RunsToExecute}" Minimum="1" Maximum="10" HorizontalAlignment="Stretch"
+                                           Background="#0D1117" Foreground="#E2E8F0"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="3" Spacing="4">
+                            <TextBlock Text="CONTEXT" FontSize="10" Foreground="#718096"/>
+                            <TextBox Text="{Binding ContextLength}" Background="#0D1117" Foreground="#E2E8F0"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="4" Spacing="4">
+                            <TextBlock Text="RATE $/kWh" FontSize="10" Foreground="#718096"/>
+                            <Grid ColumnDefinitions="*, Auto" ColumnSpacing="6">
+                                <TextBox Grid.Column="0" Text="{Binding ElectricityRate}" Background="#0D1117" Foreground="#E2E8F0"/>
+                                <Button Grid.Column="1" Content="Run" Command="{Binding RunBenchmarkCommand}" IsEnabled="{Binding !IsRunning}"
+                                        Background="#6E8BFF" Foreground="White" FontWeight="SemiBold" Padding="14,6" CornerRadius="8"/>
+                            </Grid>
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Grid.Row="1" ColumnDefinitions="1.3*, 1*">
+                        <!-- Results -->
+                        <Border Grid.Column="0" Background="#141821" CornerRadius="12" BorderThickness="1" BorderBrush="#232A36" Padding="16" Margin="0,0,8,0">
+                            <StackPanel Spacing="10">
+                                <Grid ColumnDefinitions="*, Auto, Auto">
+                                    <TextBlock Text="BENCHMARK RESULTS" FontSize="12" FontWeight="Bold" Foreground="#E2E8F0"/>
+                                    <Button Grid.Column="1" Content="Refresh" Command="{Binding RefreshCommand}" Background="#232A36" Foreground="White" Padding="10,6" CornerRadius="7"/>
+                                    <Button Grid.Column="2" Content="Compare last two" Command="{Binding CompareSelectedCommand}" Background="#232A36" Foreground="White" Padding="10,6" CornerRadius="7" Margin="8,0,0,0"/>
+                                </Grid>
+                                <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="#A0AEC0" TextWrapping="Wrap"/>
+                                <ScrollViewer MaxHeight="420">
+                                    <ItemsControl ItemsSource="{Binding Results}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="#0F131B" CornerRadius="10" BorderThickness="1" BorderBrush="#1E2530" Padding="12" Margin="0,0,0,8">
+                                                    <Grid RowDefinitions="Auto, Auto" ColumnDefinitions="*, Auto">
+                                                        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="2">
+                                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                                <TextBlock Text="{Binding DefinitionName}" FontSize="12" FontWeight="SemiBold" Foreground="#E2E8F0"/>
+                                                                <TextBlock Text="{Binding Model}" FontSize="10.5" Foreground="#6E8BFF"/>
+                                                            </StackPanel>
+                                                            <TextBlock Text="{Binding StartedAt, StringFormat={}{0:yyyy-MM-dd HH:mm:ss}}" FontSize="9.5" Foreground="#576070"/>
+                                                        </StackPanel>
+                                                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Status}" FontSize="10" FontWeight="Bold" Foreground="#A0AEC0"/>
+                                                        <UniformGrid Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Columns="4" Margin="0,8,0,0">
+                                                            <StackPanel>
+                                                                <TextBlock Text="tok/s" FontSize="9" Foreground="#576070"/>
+                                                                <TextBlock Text="{Binding TokensPerSecond, StringFormat={}{0:0.00}}" FontSize="13" FontWeight="Bold" Foreground="#00FF66"/>
+                                                            </StackPanel>
+                                                            <StackPanel>
+                                                                <TextBlock Text="ttft ms" FontSize="9" Foreground="#576070"/>
+                                                                <TextBlock Text="{Binding TimeToFirstTokenMs, StringFormat={}{0:0}}" FontSize="13" FontWeight="Bold" Foreground="#00F0FF"/>
+                                                            </StackPanel>
+                                                            <StackPanel>
+                                                                <TextBlock Text="power W" FontSize="9" Foreground="#576070"/>
+                                                                <TextBlock Text="{Binding AvgPowerWatts, StringFormat={}{0:0.0}}" FontSize="13" FontWeight="Bold" Foreground="#F2B441"/>
+                                                            </StackPanel>
+                                                            <StackPanel>
+                                                                <TextBlock Text="cost USD" FontSize="9" Foreground="#576070"/>
+                                                                <TextBlock Text="{Binding EstimatedCostUsd, StringFormat={}{0:0.000000}}" FontSize="13" FontWeight="Bold" Foreground="#D800FF"/>
+                                                            </StackPanel>
+                                                        </UniformGrid>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Comparison -->
+                        <Border Grid.Column="1" Background="#141821" CornerRadius="12" BorderThickness="1" BorderBrush="#232A36" Padding="16" Margin="8,0,0,0">
+                            <StackPanel Spacing="12">
+                                <TextBlock Text="COMPARISON" FontSize="12" FontWeight="Bold" Foreground="#E2E8F0"/>
+                                <TextBlock Text="{Binding ComparisonText}" FontSize="11.5" Foreground="#A0AEC0" TextWrapping="Wrap" FontFamily="Consolas"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </TabItem>
+        </TabControl>
     </Grid>
-
 </Window>

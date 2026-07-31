@@ -47,6 +47,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Lcc.Infrastructure.Tests", 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Lcc.Telemetry.Tests", "..\tests\Lcc.Telemetry.Tests\Lcc.Telemetry.Tests.csproj", "{FF82FBB2-3284-4F7C-B7EB-2019621CD012}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Lcc.Benchmarks.Tests", "..\tests\Lcc.Benchmarks.Tests\Lcc.Benchmarks.Tests.csproj", "{73F900BF-4055-4BCD-A8E1-C08DE190A4A3}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -321,6 +323,18 @@ Global
 		{FF82FBB2-3284-4F7C-B7EB-2019621CD012}.Release|x64.Build.0 = Release|Any CPU
 		{FF82FBB2-3284-4F7C-B7EB-2019621CD012}.Release|x86.ActiveCfg = Release|Any CPU
 		{FF82FBB2-3284-4F7C-B7EB-2019621CD012}.Release|x86.Build.0 = Release|Any CPU
+		{73F900BF-4055-4BCD-A8E1-C08DE190A4A3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{73F900BF-4055-4BCD-A8E1-C08DE190A4A3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{73F900BF-4055-4BCD-A8E1-C08DE190A4A3}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{73F900BF-4055-4BCD-A8E1-C08DE190A4A3}.Debug|x64.Build.0 = Debug|Any CPU
+		{73F900BF-4055-4BCD-A8E1-C08DE190A4A3}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{73F900BF-4055-4BCD-A8E1-C08DE190A4A3}.Debug|x86.Build.0 = Debug|Any CPU
+		{73F900BF-4055-4BCD-A8E1-C08DE190A4A3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{73F900BF-4055-4BCD-A8E1-C08DE190A4A3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{73F900BF-4055-4BCD-A8E1-C08DE190A4A3}.Release|x64.ActiveCfg = Release|Any CPU
+		{73F900BF-4055-4BCD-A8E1-C08DE190A4A3}.Release|x64.Build.0 = Release|Any CPU
+		{73F900BF-4055-4BCD-A8E1-C08DE190A4A3}.Release|x86.ActiveCfg = Release|Any CPU
+		{73F900BF-4055-4BCD-A8E1-C08DE190A4A3}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

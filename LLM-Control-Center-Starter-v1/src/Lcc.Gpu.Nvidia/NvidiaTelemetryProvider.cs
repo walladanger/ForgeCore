@@ -62,12 +62,16 @@ public class NvidiaTelemetryProvider : ITelemetryProvider
         var memTotalRaw = parts[5].Replace("MiB", "").Trim();
         var tempRaw = parts[6].Trim();
         var powerRaw = parts[7].Replace("W", "").Trim();
+        var coreClockRaw = parts.Length > 8 ? parts[8].Replace("MHz", "").Trim() : "";
+        var memClockRaw = parts.Length > 9 ? parts[9].Replace("MHz", "").Trim() : "";
         
         double.TryParse(gpuUtilRaw, NumberStyles.Float, CultureInfo.InvariantCulture, out double gpuUtil);
         double.TryParse(memUsedRaw, NumberStyles.Float, CultureInfo.InvariantCulture, out double memUsed);
         double.TryParse(memTotalRaw, NumberStyles.Float, CultureInfo.InvariantCulture, out double memTotal);
         double.TryParse(tempRaw, NumberStyles.Float, CultureInfo.InvariantCulture, out double temp);
         double.TryParse(powerRaw, NumberStyles.Float, CultureInfo.InvariantCulture, out double power);
+        double.TryParse(coreClockRaw, NumberStyles.Float, CultureInfo.InvariantCulture, out double coreClock);
+        double.TryParse(memClockRaw, NumberStyles.Float, CultureInfo.InvariantCulture, out double memClock);
 
         double vramUtil = memTotal > 0 ? (memUsed / memTotal) * 100.0 : 0.0;
         vramUtil = Math.Round(vramUtil, 1);
@@ -80,7 +84,7 @@ public class NvidiaTelemetryProvider : ITelemetryProvider
             SerialNumber = $"SN-GPU-{index}-{uuid.Substring(Math.Max(0, uuid.Length - 8))}"
         };
 
-        return new List<MetricSample>
+        var samples = new List<MetricSample>
         {
             new()
             {
@@ -97,8 +101,42 @@ public class NvidiaTelemetryProvider : ITelemetryProvider
                 Timestamp = timestamp,
                 DeviceIdentity = device,
                 Confidence = 1.0
+            },
+            new()
+            {
+                MetricKey = "gpu_temperature",
+                Value = temp,
+                Timestamp = timestamp,
+                DeviceIdentity = device,
+                Confidence = 1.0
+            },
+            new()
+            {
+                MetricKey = "gpu_power_watts",
+                Value = power,
+                Timestamp = timestamp,
+                DeviceIdentity = device,
+                Confidence = 1.0
+            },
+            new()
+            {
+                MetricKey = "gpu_core_clock_mhz",
+                Value = coreClock,
+                Timestamp = timestamp,
+                DeviceIdentity = device,
+                Confidence = 1.0
+            },
+            new()
+            {
+                MetricKey = "gpu_memory_clock_mhz",
+                Value = memClock,
+                Timestamp = timestamp,
+                DeviceIdentity = device,
+                Confidence = 1.0
             }
         };
+
+        return samples;
     }
 
     private async Task<string> ExecuteNvidiaSmiAsync(CancellationToken cancellationToken)
