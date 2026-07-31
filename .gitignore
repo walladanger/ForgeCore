@@ -1,0 +1,53 @@
+# .NET build output
+[Bb]in/
+[Oo]bj/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vscode/
+
+# Avalonia / design-time
+*.userprefs
+*.pidb
+*.userprefs
+*.tmp
+
+# Test results
+[Tt]est[Rr]esult*/
+[Tt]est[Rr]esults/
+*.trx
+*.coverage
+coverage/
+
+# NuGet
+*.nupkg
+*.snupkg
+packages/
+*.nuget.props
+*.nuget.targets
+!**/obj/project.assets.json
+
+# SQLite local databases
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+
+# Local application data
+artifacts/
+logs/
+*.log
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# User-specific environment
+.env
+.env.local
+appsettings.local.json

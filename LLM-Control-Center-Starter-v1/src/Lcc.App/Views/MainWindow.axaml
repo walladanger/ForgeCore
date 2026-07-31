@@ -1,0 +1,150 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Lcc.App.ViewModels"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="850" d:DesignHeight="570"
+        Width="850" Height="570"
+        WindowStartupLocation="CenterScreen"
+        x:Class="Lcc.App.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Icon="/Assets/avalonia-logo.ico"
+        Title="LLM Control Center — Telemetry Dashboard"
+        Background="#121214">
+
+    <Design.DataContext>
+        <vm:MainViewModel />
+    </Design.DataContext>
+
+    <Grid RowDefinitions="Auto, *, Auto" Margin="30">
+        <!-- Header -->
+        <Grid Grid.Row="0" ColumnDefinitions="*, Auto" Margin="0,0,0,20">
+            <StackPanel Grid.Column="0" Orientation="Vertical" Spacing="4">
+                <TextBlock Text="LLM CONTROL CENTER" 
+                           FontSize="24" 
+                           FontWeight="Black" 
+                           LetterSpacing="2"
+                           Foreground="#E2E8F0"/>
+                <TextBlock Text="Local Runtime &amp; Telemetry Hub" 
+                           FontSize="12" 
+                           Foreground="#718096"/>
+            </StackPanel>
+            
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="10">
+                <TextBlock Text="{Binding StatusText}" 
+                           FontSize="13" 
+                           FontWeight="Medium"
+                           VerticalAlignment="Center"
+                           Foreground="#E2E8F0"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- Main Dashboard Cards Grid -->
+        <UniformGrid Grid.Row="1" Columns="2" Rows="2" Margin="-10">
+            <!-- CPU Card -->
+            <Border Margin="10" Background="#1E1E24" CornerRadius="12" BorderThickness="1" BorderBrush="#2D2D35">
+                <Grid RowDefinitions="Auto, *, Auto" Margin="20">
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10">
+                        <Border Width="4" Height="16" Background="#00F0FF" CornerRadius="2"/>
+                        <TextBlock Text="CPU UTILIZATION" FontSize="12" FontWeight="Bold" Foreground="#718096" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Orientation="Horizontal">
+                        <TextBlock Text="{Binding CpuUtilization, StringFormat={}{0:0.0}}" FontSize="48" FontWeight="Light" Foreground="#00F0FF"/>
+                        <TextBlock Text=" %" FontSize="20" FontWeight="Light" Foreground="#718096" VerticalAlignment="Bottom" Margin="0,0,0,10"/>
+                    </StackPanel>
+                    <TextBlock Grid.Row="2" Text="{Binding CpuName}" FontSize="11" Foreground="#4A5568" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis"/>
+                </Grid>
+            </Border>
+
+            <!-- RAM Card -->
+            <Border Margin="10" Background="#1E1E24" CornerRadius="12" BorderThickness="1" BorderBrush="#2D2D35">
+                <Grid RowDefinitions="Auto, *, Auto" Margin="20">
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10">
+                        <Border Width="4" Height="16" Background="#D800FF" CornerRadius="2"/>
+                        <TextBlock Text="RAM UTILIZATION" FontSize="12" FontWeight="Bold" Foreground="#718096" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Orientation="Horizontal">
+                        <TextBlock Text="{Binding RamUtilization, StringFormat={}{0:0.0}}" FontSize="48" FontWeight="Light" Foreground="#D800FF"/>
+                        <TextBlock Text=" %" FontSize="20" FontWeight="Light" Foreground="#718096" VerticalAlignment="Bottom" Margin="0,0,0,10"/>
+                    </StackPanel>
+                    <TextBlock Grid.Row="2" Text="{Binding RamName}" FontSize="11" Foreground="#4A5568" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis"/>
+                </Grid>
+            </Border>
+
+            <!-- GPU Card -->
+            <Border Margin="10" Background="#1E1E24" CornerRadius="12" BorderThickness="1" BorderBrush="#2D2D35">
+                <Grid RowDefinitions="Auto, *, Auto" Margin="20">
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10">
+                        <Border Width="4" Height="16" Background="#00FF66" CornerRadius="2"/>
+                        <TextBlock Text="GPU UTILIZATION" FontSize="12" FontWeight="Bold" Foreground="#718096" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Orientation="Horizontal">
+                        <TextBlock Text="{Binding GpuUtilization, StringFormat={}{0:0.0}}" FontSize="48" FontWeight="Light" Foreground="#00FF66"/>
+                        <TextBlock Text=" %" FontSize="20" FontWeight="Light" Foreground="#718096" VerticalAlignment="Bottom" Margin="0,0,0,10"/>
+                    </StackPanel>
+                    <TextBlock Grid.Row="2" Text="{Binding GpuName}" FontSize="11" Foreground="#4A5568" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis"/>
+                </Grid>
+            </Border>
+
+            <!-- VRAM Card -->
+            <Border Margin="10" Background="#1E1E24" CornerRadius="12" BorderThickness="1" BorderBrush="#2D2D35">
+                <Grid RowDefinitions="Auto, *, Auto" Margin="20">
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10">
+                        <Border Width="4" Height="16" Background="#FF8A00" CornerRadius="2"/>
+                        <TextBlock Text="VRAM UTILIZATION" FontSize="12" FontWeight="Bold" Foreground="#718096" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Orientation="Horizontal">
+                        <TextBlock Text="{Binding VramUtilization, StringFormat={}{0:0.0}}" FontSize="48" FontWeight="Light" Foreground="#FF8A00"/>
+                        <TextBlock Text=" %" FontSize="20" FontWeight="Light" Foreground="#718096" VerticalAlignment="Bottom" Margin="0,0,0,10"/>
+                    </StackPanel>
+                    <TextBlock Grid.Row="2" Text="{Binding VramName}" FontSize="11" Foreground="#4A5568" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis"/>
+                </Grid>
+            </Border>
+        </UniformGrid>
+
+        <!-- Footer / Control Bar -->
+        <Border Grid.Row="2" Margin="0,20,0,0" Padding="15" Background="#1E1E24" CornerRadius="10" BorderThickness="1" BorderBrush="#2D2D35">
+            <Grid RowDefinitions="Auto, Auto" ColumnDefinitions="*, Auto">
+                <!-- Status Row -->
+                <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Spacing="25" Margin="0,0,0,8">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="Ollama:" FontSize="12" FontWeight="Bold" Foreground="#718096"/>
+                        <TextBlock Text="{Binding OllamaStatus}" FontSize="12" Foreground="#E2E8F0"/>
+                        <TextBlock Text="|" FontSize="12" Foreground="#2D2D35" Margin="8,0"/>
+                        <TextBlock Text="Model:" FontSize="12" FontWeight="Bold" Foreground="#718096"/>
+                        <TextBlock Text="{Binding OllamaLoadedModel}" FontSize="12" Foreground="#E2E8F0"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="Codex:" FontSize="12" FontWeight="Bold" Foreground="#718096"/>
+                        <TextBlock Text="{Binding CodexStatus}" FontSize="12" Foreground="#E2E8F0"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Connection Row -->
+                <StackPanel Grid.Row="1" Grid.Column="0" Orientation="Vertical" VerticalAlignment="Center">
+                    <TextBlock Text="Target Host: Local System (Windows 11)" FontSize="11" Foreground="#4A5568"/>
+                </StackPanel>
+                
+                <!-- Action Button -->
+                <Button Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" 
+                        Content="{Binding ButtonText}"
+                        Command="{Binding ToggleSamplingCommand}"
+                        Padding="20,8" 
+                        CornerRadius="6"
+                        FontWeight="SemiBold"
+                        Cursor="Hand">
+                    <Button.Styles>
+                        <Style Selector="Button">
+                            <Setter Property="Background" Value="#3E3E4A" />
+                            <Setter Property="Foreground" Value="White" />
+                        </Style>
+                        <Style Selector="Button:pointerover">
+                            <Setter Property="Background" Value="#4E4E5A" />
+                        </Style>
+                    </Button.Styles>
+                </Button>
+            </Grid>
+        </Border>
+    </Grid>
+
+</Window>
