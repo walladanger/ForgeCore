@@ -44,7 +44,7 @@ Implemented in `Lcc.Benchmarks`:
 * `BenchmarkDefinitionCatalog`: `std-short` / `std-medium` / `std-long` definitions.
 * `OllamaBenchmarkRunner`: non-streaming `/api/generate` runs; measures tokens/s, TTFT, total duration; honest failure reporting.
 * `NvidiaPowerMeter`: samples `nvidia-smi` at ~250 ms during a run; captures an idle-baseline probe first and reports avg/peak power, raw energy (Wh) and **attributed energy** above the idle baseline so cost reflects the workload, not whole-GPU idle draw.
-* `BenchmarkService`: orchestrates runs, persists results (definition, model, settings snapshot, power source, cost), aggregates series stats (`Summarize`), and exports runs to CSV for cross-machine comparison (`ExportRunsToCsvAsync`).
+* `BenchmarkService`: orchestrates runs, persists results (definition, model, settings snapshot, power source, cost), aggregates series stats (`Summarize`), and exports runs to CSV for cross-machine comparison (`ExportRunsToCsvAsync`). `RunSeriesAsync` supports an optional warm-up pass: a discarded tiny generation ("Hello", max 4 tokens, no power measurement) runs first so timed runs reflect steady-state throughput instead of the one-time model-load cost.
 * `ElectricityRateService` + `ElectricityRateProfile`: per-kWh rate selection for cost estimation.
 * `BenchmarkComparisonService`: compares two runs of the same definition/model/settings; verdicts `Improved` / `Regressed` / `NoMaterialChange`, with `Invalid` when validity guards fail.
 * `NvidiaTelemetryProvider` extended to emit `gpu_temperature`, `gpu_power_watts`, `gpu_core_clock_mhz`, `gpu_memory_clock_mhz`.
@@ -52,7 +52,7 @@ Implemented in `Lcc.Benchmarks`:
 
 ## Demo UI (Lcc.App)
 
-* Three-tab main window: **MONITOR** (live CPU/RAM/GPU/VRAM/temp/power/clocks with sparkline histories), **SAFE CONFIGURATION** (settings editor, apply as transaction, profiles, audit log), **BENCHMARKS** (definitions, model, context length, runs to execute, active rate, run/results list, compare last two, series summary, CSV export).
+* Three-tab main window: **MONITOR** (live CPU/RAM/GPU/VRAM/temp/power/clocks with sparkline histories), **SAFE CONFIGURATION** (settings editor, apply as transaction, profiles, audit log, clickable transaction history with durable rollback), **BENCHMARKS** (definitions, model, context length, keep-alive, runs to execute, warm-up toggle, active rate, run/results list with selectable run detail, compare last two, series summary, CSV export, lifetime totals).
 * `DashboardViewModel`, `ConfigurationViewModel`, `BenchmarksViewModel`, `MainViewModel` (tab host), `Sparkline` control.
 * Full DI wiring in `App.axaml.cs` (single-instance `OllamaConfigurationHandler` and `OllamaBenchmarkRunner` shared by interface + concrete registrations).
 
@@ -87,9 +87,9 @@ The following core interfaces and model entities were defined in [Lcc.Contracts]
 * **`RollbackCommittedTests`**: previous values captured per apply; `RollbackCommittedAsync` restores immediately-prior values, rejects non-committed transactions, and persists the rollback transaction + audit event.
 * **`BenchmarkComparisonTests`**: Same-context improved speed → `Improved`; regression → `Regressed`; different models/settings → `Invalid`; small delta → `NoMaterialChange`; catalog returns 3 standard definitions.
 * **`NvidiaPowerMeterTests`**: Idle-baseline attribution yields energy below raw; no-probe keeps raw; no readings → `Unknown` source.
-* **`BenchmarkService` tests**: `Summarize` computes avg/median/min/max and skips failed runs; CSV export writes header + rows.
+* **`BenchmarkService` tests**: `Summarize` computes avg/median/min/max and skips failed runs; CSV export writes header + rows; series warm-up fires a discarded tiny generation before timed runs.
 
-All suites pass (30 tests total).
+All suites pass (31 tests total).
 
 ---
 

@@ -65,6 +65,9 @@ public partial class BenchmarksViewModel : ViewModelBase
     [ObservableProperty]
     private string _detailText = "Select a run to inspect its metrics.";
 
+    [ObservableProperty]
+    private string _totalsText = "";
+
     public BenchmarksViewModel(
         IBenchmarkDefinitionCatalog catalog,
         BenchmarkService benchmarkService,
@@ -126,6 +129,24 @@ public partial class BenchmarksViewModel : ViewModelBase
             Results.Add(result);
         }
         SelectedResult = Results.FirstOrDefault();
+        UpdateTotals();
+    }
+
+    private void UpdateTotals()
+    {
+        var completed = Results.Where(r => r.IsCompleted).ToList();
+        if (completed.Count == 0)
+        {
+            TotalsText = "No completed runs recorded yet.";
+            return;
+        }
+
+        double energy = completed.Sum(r => r.AttributedEnergyWattHours > 0 ? r.AttributedEnergyWattHours : r.EnergyWattHours);
+        TotalsText =
+            $"{completed.Count} completed run(s) · " +
+            $"{completed.Average(r => r.TokensPerSecond):0.0} avg tok/s · " +
+            $"{energy:0.0000} Wh attributed energy · " +
+            $"{completed.Sum(r => r.EstimatedCostUsd):0.000000} USD total cost";
     }
 
     private System.Collections.Generic.Dictionary<string, string> BuildOptions()
@@ -209,6 +230,7 @@ public partial class BenchmarksViewModel : ViewModelBase
             }
             SelectedResult = runs.LastOrDefault();
             StatusText = $"Completed {runs.Count} run(s). {SelectedDefinition.Name} @ {SelectedModel}";
+            UpdateTotals();
 
             var summary = _benchmarkService.Summarize(runs);
             if (summary.HasData)
