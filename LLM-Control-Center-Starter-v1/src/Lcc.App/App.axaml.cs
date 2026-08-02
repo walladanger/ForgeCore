@@ -110,6 +110,9 @@ public partial class App : Application
             _samplingService.Start();
 
             _mainViewModel = _serviceProvider.GetRequiredService<MainViewModel>();
+            // Ensure database tables are created before telemetry sampling starts
+            var dbManager = _serviceProvider.GetRequiredService<DatabaseManager>();
+            dbManager.InitializeAsync().GetAwaiter().GetResult();
             _mainViewModel.InitializeAsync().ContinueWith(t =>
             {
                 if (t.IsFaulted)

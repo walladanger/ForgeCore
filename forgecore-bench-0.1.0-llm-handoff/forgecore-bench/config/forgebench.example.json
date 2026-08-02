@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "output_dir": "forgebench-runs",
+  "llm": {
+    "endpoint": "http://127.0.0.1:8000/v1",
+    "model": "",
+    "api_key_env": "FORGEBENCH_API_KEY",
+    "timeout_seconds": 120,
+    "temperature": 0,
+    "max_output_tokens": 128
+  },
+  "external": {
+    "llama_cpp": {
+      "enabled": false,
+      "executable": "llama-bench",
+      "model_path": "",
+      "prompt_tokens": [128, 512, 2048],
+      "generation_tokens": [128],
+      "context_depth": [0, 4096],
+      "gpu_layers": [0, 99],
+      "repetitions": 3,
+      "extra_args": []
+    },
+    "blender": {
+      "enabled": false,
+      "executable": "blender",
+      "device": "GPU",
+      "samples": 64,
+      "resolution": 512,
+      "timeout_seconds": 900
+    },
+    "phoronix": {
+      "enabled": false,
+      "executable": "phoronix-test-suite",
+      "profiles": ["pts/openssl", "pts/compress-7zip", "pts/stream", "pts/ramspeed", "pts/askap"],
+      "timeout_seconds": 7200
+    },
+    "ollamadiffuser": {
+      "enabled": false,
+      "endpoint": "http://127.0.0.1:8000/api/generate",
+      "prompt": "A precision-machined copper robot on a neutral studio background",
+      "width": 512,
+      "height": 512,
+      "steps": 20,
+      "repetitions": 3,
+      "timeout_seconds": 900
+    }
+  },
+  "rules": [
+    {"test": "llm-serving", "metric": "success_rate", "op": ">=", "value": 0.99, "severity": "fail"},
+    {"test": "llm-serving", "metric": "ttft_ms_p95", "op": "<=", "value": 2000, "severity": "warn"},
+    {"test": "llm-tools", "metric": "tool_call_success_rate", "op": ">=", "value": 0.95, "severity": "warn"},
+    {"test": "stability", "metric": "error_count", "op": "==", "value": 0, "severity": "fail"}
+  ]
+}
+

@@ -1,0 +1,8 @@
+include README.md
+include INSTALL.md
+include HANDOFF_TO_LLM.md
+include THIRD_PARTY_NOTICES.md
+recursive-include src/forgecore_bench/resources *.py
+recursive-include src/forgecore_bench/schemas *.json
+recursive-include config *.json
+recursive-include docs *.md

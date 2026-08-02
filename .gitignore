@@ -51,3 +51,10 @@ Desktop.ini
 .env
 .env.local
 appsettings.local.json
+
+# Codex/local runtime artifacts
+.codex-remote-attachments/
+**/.venv/
+**/verification-runs/
+**/__pycache__/
+*.pyc
