@@ -10,6 +10,32 @@ namespace Lcc.Benchmarks.Tests;
 public class NvidiaPowerMeterTests
 {
     [Fact]
+    public void ParsePowerOutput_MultipleGpus_ReturnsCombinedBoardPower()
+    {
+        var watts = NvidiaPowerMeter.ParsePowerOutput("22.90\r\n5.50\r\n");
+
+        Assert.NotNull(watts);
+        Assert.Equal(28.40, watts!.Value, precision: 2);
+    }
+
+    [Fact]
+    public void ParsePowerOutput_UnavailableGpu_IgnoresInvalidRow()
+    {
+        var watts = NvidiaPowerMeter.ParsePowerOutput("31.25\n[N/A]\n");
+
+        Assert.NotNull(watts);
+        Assert.Equal(31.25, watts!.Value, precision: 2);
+    }
+
+    [Fact]
+    public void ParsePowerOutput_NoReportedCounters_ReturnsNull()
+    {
+        var watts = NvidiaPowerMeter.ParsePowerOutput("[N/A]\r\nnot supported\r\n");
+
+        Assert.Null(watts);
+    }
+
+    [Fact]
     public async Task MeasureWhileAsync_WithIdleBaseline_AttributesEnergyAboveIdle()
     {
         // Synthetic reader: idle baseline 30 W, during the action 130 W.

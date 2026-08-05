@@ -69,6 +69,7 @@ Implemented in the current Phase 4 pass:
 * `TimeSeriesChart` hover readout, vertical crosshair, nearest-value markers, and per-lane mixed-unit labels.
 * Monitor panel reorder controls, dashboard profile restore on startup, layout auto-save after panel add/remove/reorder, and settings dialogs for sensor/source/view controls.
 * Multi-GPU-aware Monitor aggregation when `nvidia-smi` exposes multiple cards: utilization/clocks average, power and VRAM used sum, and temperature shows the hottest visible GPU. Missing GPU metrics remain unavailable rather than fabricated.
+* Multi-GPU-aware benchmark power attribution: `NvidiaPowerMeter` sums real board-power counters for every visible NVIDIA GPU instead of silently using only GPU 0. Unsupported or unavailable rows remain excluded, and an entirely unavailable sample remains `Unknown`.
 * App-stored quick benchmarks now run through ForgeCore Server's OpenAI-compatible `/v1` endpoint via `ForgeCoreOpenAiBenchmarkRunner`; existing benchmark history, comparison, power attribution, and cost estimation remain above the runner.
 * Dashboard Excel export now writes separate sheets for dashboard summary, hardware samples, LLM telemetry, and benchmark history. The PDF export is a designed one-page cockpit report with explicit unavailable tensor/MFLOPS notes.
 * Safe Configuration now includes a runtime registry UI with endpoint health detail, validate/select staging, and Codex/OpenCode integration status surfaces.
@@ -106,7 +107,7 @@ The following core interfaces and model entities were defined in [Lcc.Contracts]
 * **`NvidiaPowerMeterTests`**: Idle-baseline attribution yields energy below raw; no-probe keeps raw; no readings → `Unknown` source.
 * **`BenchmarkService` tests**: `Summarize` computes avg/median/min/max and skips failed runs; CSV export writes header + rows; series warm-up fires a discarded tiny generation before timed runs.
 
-All suites pass (31 tests total).
+All suites pass (37 tests total).
 
 ---
 

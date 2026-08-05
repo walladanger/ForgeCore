@@ -10,8 +10,9 @@ using Lcc.Contracts;
 namespace Lcc.Benchmarks;
 
 /// <summary>
-/// Samples GPU board power via nvidia-smi and produces averaged power, peak
-/// power and energy for an interval. Source is DeviceTelemetry (honest label).
+/// Samples combined visible-GPU board power via nvidia-smi and produces
+/// averaged power, peak power and energy for an interval. Source is
+/// DeviceTelemetry (honest label).
 /// Energy can be attributed above an idle baseline so the cost reflects the
 /// workload rather than the whole-GPU idle draw.
 /// </summary>
@@ -163,17 +164,37 @@ public class NvidiaPowerMeter
             var output = await process.StandardOutput.ReadToEndAsync(cancellationToken);
             await process.WaitForExitAsync(cancellationToken);
 
-            var line = output.Split('\n').FirstOrDefault()?.Trim();
-            if (double.TryParse(line, NumberStyles.Float, CultureInfo.InvariantCulture, out var watts))
-            {
-                return watts;
-            }
-            return null;
+            return ParsePowerOutput(output);
         }
         catch
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// Sums board-power readings for every visible NVIDIA GPU. Invalid or
+    /// unavailable rows are ignored; null means no real power counter was
+    /// reported. Summing keeps benchmark energy/cost attribution honest on
+    /// multi-GPU workstations instead of silently measuring GPU 0 only.
+    /// </summary>
+    public static double? ParsePowerOutput(string output)
+    {
+        var readings = output
+            .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(line => line.Trim())
+            .Select(line => double.TryParse(
+                line,
+                NumberStyles.Float,
+                CultureInfo.InvariantCulture,
+                out var watts)
+                ? watts
+                : (double?)null)
+            .Where(watts => watts.HasValue && double.IsFinite(watts.Value) && watts.Value >= 0)
+            .Select(watts => watts!.Value)
+            .ToList();
+
+        return readings.Count > 0 ? readings.Sum() : null;
     }
 }
 
