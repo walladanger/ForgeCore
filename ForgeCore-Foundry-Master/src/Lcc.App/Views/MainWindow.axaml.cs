@@ -389,6 +389,17 @@ public partial class MainWindow : Window
         }
     }
 
+    private void RuntimeValidate_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { Tag: RuntimeStatusItemViewModel runtime } &&
+            DataContext is MainViewModel vm)
+        {
+            vm.Configuration.ValidateRuntimeCommand.Execute(runtime);
+        }
+
+        e.Handled = true;
+    }
+
     private void ResultBorder_PointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (sender is Control { Tag: BenchmarkRunResult result } &&
@@ -415,6 +426,61 @@ public partial class MainWindow : Window
             vm.Dashboard.SelectSensorPanel(panel);
             var window = new SensorPanelWindow(panel);
             window.Show(this);
+        }
+
+        e.Handled = true;
+    }
+
+    private async void DashboardSensorSettings_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { Tag: DashboardSensorPanel panel } &&
+            DataContext is MainViewModel vm)
+        {
+            vm.Dashboard.SelectSensorPanel(panel);
+            var dialog = new DashboardPanelSettingsWindow(panel, DashboardPanelSettingsMode.Settings);
+            await dialog.ShowDialog(this);
+            vm.Dashboard.NotifyPanelSettingsChanged(panel, "settings saved.");
+        }
+
+        e.Handled = true;
+    }
+
+    private async void DashboardSensorSource_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { Tag: DashboardSensorPanel panel } &&
+            DataContext is MainViewModel vm)
+        {
+            vm.Dashboard.SelectSensorPanel(panel);
+            var dialog = new DashboardPanelSettingsWindow(panel, DashboardPanelSettingsMode.SensorSource);
+            await dialog.ShowDialog(this);
+            vm.Dashboard.NotifyPanelSettingsChanged(panel, "sensor source saved.");
+        }
+
+        e.Handled = true;
+    }
+
+    private async void DashboardSensorView_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { Tag: DashboardSensorPanel panel } &&
+            DataContext is MainViewModel vm)
+        {
+            vm.Dashboard.SelectSensorPanel(panel);
+            var dialog = new DashboardPanelSettingsWindow(panel, DashboardPanelSettingsMode.View);
+            await dialog.ShowDialog(this);
+            vm.Dashboard.NotifyPanelSettingsChanged(panel, "view settings saved.");
+        }
+
+        e.Handled = true;
+    }
+
+    private async void DashboardChartSettings_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { Tag: DashboardChartPanel panel } &&
+            DataContext is MainViewModel vm)
+        {
+            vm.Dashboard.NotifyChartSettingsViewed(panel);
+            var dialog = new DashboardChartSettingsWindow(panel);
+            await dialog.ShowDialog(this);
         }
 
         e.Handled = true;
@@ -661,6 +727,246 @@ public class SensorPanelWindow : Window
             TextWrapping = TextWrapping.Wrap
         });
         return stack;
+    }
+}
+
+public enum DashboardPanelSettingsMode
+{
+    Settings,
+    SensorSource,
+    View
+}
+
+public class DashboardPanelSettingsWindow : Window
+{
+    public DashboardPanelSettingsWindow(DashboardSensorPanel panel, DashboardPanelSettingsMode mode)
+    {
+        Title = mode switch
+        {
+            DashboardPanelSettingsMode.SensorSource => $"{panel.Title} Sensor Source",
+            DashboardPanelSettingsMode.View => $"{panel.Title} View",
+            _ => $"{panel.Title} Settings"
+        };
+        Width = 520;
+        Height = 430;
+        MinWidth = 460;
+        MinHeight = 360;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        Background = new SolidColorBrush(Color.Parse("#0D1017"));
+
+        var sourceBox = new TextBox
+        {
+            Text = string.IsNullOrWhiteSpace(panel.SensorSourceOverride) ? panel.SensorLine : panel.SensorSourceOverride,
+            Background = new SolidColorBrush(Color.Parse("#0B0F16")),
+            Foreground = new SolidColorBrush(Color.Parse("#E2E8F0")),
+            BorderBrush = new SolidColorBrush(Color.Parse("#232A36")),
+            TextWrapping = TextWrapping.Wrap,
+            AcceptsReturn = true,
+            MinHeight = 64
+        };
+
+        var viewMode = new ComboBox
+        {
+            ItemsSource = new[] { "line", "shaded line", "progress readout", "gauge-ready" },
+            SelectedItem = panel.ViewMode,
+            Background = new SolidColorBrush(Color.Parse("#0B0F16")),
+            Foreground = new SolidColorBrush(Color.Parse("#E2E8F0"))
+        };
+
+        var alerts = new CheckBox
+        {
+            Content = "Enable local warning threshold",
+            IsChecked = panel.AlertsEnabled,
+            Foreground = new SolidColorBrush(Color.Parse("#A0AEC0"))
+        };
+
+        var threshold = new NumericUpDown
+        {
+            Value = (decimal)panel.WarningThreshold,
+            Minimum = 0,
+            Maximum = panel.Unit == "%" ? 100 : 10000,
+            Increment = panel.Unit is "W" or "MHz" ? 10 : 1,
+            Background = new SolidColorBrush(Color.Parse("#0B0F16")),
+            Foreground = new SolidColorBrush(Color.Parse("#E2E8F0"))
+        };
+
+        var body = new StackPanel
+        {
+            Spacing = 12,
+            Margin = new Avalonia.Thickness(18),
+            Children =
+            {
+                new TextBlock
+                {
+                    Text = panel.Title,
+                    FontSize = 20,
+                    FontWeight = FontWeight.Black,
+                    Foreground = panel.AccentBrush
+                },
+                new TextBlock
+                {
+                    Text = mode switch
+                    {
+                        DashboardPanelSettingsMode.SensorSource => "Choose the label/source shown on this panel. Sensor values still come from real telemetry; this field only documents what you intend to watch.",
+                        DashboardPanelSettingsMode.View => "Choose how this panel should present itself. The compact dashboard currently renders the stable line/readout view; the saved value is restored with the layout profile.",
+                        _ => "Set local display preferences for this panel. Thresholds are labels and warnings only; ForgeCore does not tune hardware from this dialog."
+                    },
+                    FontSize = 11,
+                    Foreground = new SolidColorBrush(Color.Parse("#A0AEC0")),
+                    TextWrapping = TextWrapping.Wrap
+                },
+                BuildDialogLabel("Sensor/source label"),
+                sourceBox,
+                BuildDialogLabel("View mode"),
+                viewMode,
+                alerts,
+                BuildDialogLabel($"Warning threshold ({panel.Unit})"),
+                threshold
+            }
+        };
+
+        var buttons = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Spacing = 8
+        };
+        var save = new Button
+        {
+            Content = "Save",
+            Padding = new Avalonia.Thickness(16, 8),
+            CornerRadius = new Avalonia.CornerRadius(8),
+            Background = new SolidColorBrush(Color.Parse("#6E8BFF")),
+            Foreground = Brushes.White,
+            FontWeight = FontWeight.SemiBold
+        };
+        var cancel = new Button
+        {
+            Content = "Cancel",
+            Padding = new Avalonia.Thickness(16, 8),
+            CornerRadius = new Avalonia.CornerRadius(8),
+            Background = new SolidColorBrush(Color.Parse("#232A36")),
+            Foreground = Brushes.White
+        };
+        save.Click += (_, _) =>
+        {
+            panel.SensorSourceOverride = sourceBox.Text ?? "";
+            panel.ViewMode = viewMode.SelectedItem?.ToString() ?? "line";
+            panel.AlertsEnabled = alerts.IsChecked ?? false;
+            panel.WarningThreshold = (double)(threshold.Value ?? 0);
+            Close();
+        };
+        cancel.Click += (_, _) => Close();
+        buttons.Children.Add(save);
+        buttons.Children.Add(cancel);
+        body.Children.Add(buttons);
+
+        Content = body;
+    }
+
+    private static TextBlock BuildDialogLabel(string text) => new()
+    {
+        Text = text.ToUpperInvariant(),
+        FontSize = 10,
+        FontWeight = FontWeight.Bold,
+        Foreground = new SolidColorBrush(Color.Parse("#718096"))
+    };
+}
+
+public class DashboardChartSettingsWindow : Window
+{
+    public DashboardChartSettingsWindow(DashboardChartPanel panel)
+    {
+        Title = $"{panel.Title} Chart Settings";
+        Width = 560;
+        Height = 430;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        Background = new SolidColorBrush(Color.Parse("#0D1017"));
+
+        var lanes = new StackPanel { Spacing = 6 };
+        foreach (var lane in panel.Lanes)
+        {
+            lanes.Children.Add(new Border
+            {
+                Background = new SolidColorBrush(Color.Parse("#141821")),
+                BorderBrush = new SolidColorBrush(Color.Parse("#232A36")),
+                BorderThickness = new Avalonia.Thickness(1),
+                CornerRadius = new Avalonia.CornerRadius(8),
+                Padding = new Avalonia.Thickness(10, 7),
+                Child = new Grid
+                {
+                    ColumnDefinitions = new ColumnDefinitions("*, Auto"),
+                    Children =
+                    {
+                        new TextBlock
+                        {
+                            Text = lane.Label,
+                            FontSize = 12,
+                            FontWeight = FontWeight.SemiBold,
+                            Foreground = lane.LineBrush
+                        },
+                        new TextBlock
+                        {
+                            Text = lane.Unit,
+                            FontSize = 11,
+                            Foreground = new SolidColorBrush(Color.Parse("#A0AEC0")),
+                            HorizontalAlignment = HorizontalAlignment.Right
+                        }
+                    }
+                }
+            });
+        }
+
+        var root = new Grid
+        {
+            RowDefinitions = new RowDefinitions("Auto, *, Auto"),
+            RowSpacing = 12,
+            Margin = new Avalonia.Thickness(18)
+        };
+        root.Children.Add(new StackPanel
+        {
+            Spacing = 6,
+            Children =
+            {
+                new TextBlock
+                {
+                    Text = panel.Title,
+                    FontSize = 20,
+                    FontWeight = FontWeight.Black,
+                    Foreground = new SolidColorBrush(Color.Parse("#E2E8F0"))
+                },
+                new TextBlock
+                {
+                    Text = panel.DetailText,
+                    FontSize = 11,
+                    Foreground = new SolidColorBrush(Color.Parse("#A0AEC0")),
+                    TextWrapping = TextWrapping.Wrap
+                },
+                new TextBlock
+                {
+                    Text = "Hover over the chart to see the nearest sampled value per lane. Mixed units stay separated; unavailable counters remain absent instead of estimated.",
+                    FontSize = 11,
+                    Foreground = new SolidColorBrush(Color.Parse("#FF8A00")),
+                    TextWrapping = TextWrapping.Wrap
+                }
+            }
+        });
+        Grid.SetRow(lanes, 1);
+        root.Children.Add(lanes);
+
+        var close = new Button
+        {
+            Content = "Close",
+            Padding = new Avalonia.Thickness(16, 8),
+            HorizontalAlignment = HorizontalAlignment.Right,
+            CornerRadius = new Avalonia.CornerRadius(8),
+            Background = new SolidColorBrush(Color.Parse("#232A36")),
+            Foreground = Brushes.White
+        };
+        close.Click += (_, _) => Close();
+        Grid.SetRow(close, 2);
+        root.Children.Add(close);
+        Content = root;
     }
 }
 

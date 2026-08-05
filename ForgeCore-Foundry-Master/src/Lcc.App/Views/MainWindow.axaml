@@ -107,6 +107,8 @@
                                     <WrapPanel>
                                         <Button Content="+" Command="{Binding AddPanelCommand}" Width="30" Height="28" Margin="0,0,5,5" ToolTip.Tip="Add another hardware or LLM panel."/>
                                         <Button Content="-" Command="{Binding RemoveSelectedPanelCommand}" Width="30" Height="28" Margin="0,0,5,5" ToolTip.Tip="Remove the selected panel."/>
+                                        <Button Content="↑" Command="{Binding MoveSelectedPanelUpCommand}" Width="30" Height="28" Margin="0,0,5,5" ToolTip.Tip="Move the selected panel earlier in the dashboard layout."/>
+                                        <Button Content="↓" Command="{Binding MoveSelectedPanelDownCommand}" Width="30" Height="28" Margin="0,0,5,5" ToolTip.Tip="Move the selected panel later in the dashboard layout."/>
                                         <Button Content="💾" Command="{Binding SaveProfileCommand}" Width="30" Height="28" Margin="0,0,5,5" ToolTip.Tip="Save this dashboard profile."/>
                                         <Button Content="PDF" Command="{Binding ExportPdfCommand}" Width="42" Height="28" Margin="0,0,5,5" FontSize="10" ToolTip.Tip="Export a dashboard PDF report."/>
                                         <Button Content="XLS" Command="{Binding ExportExcelCommand}" Width="42" Height="28" Margin="0,0,5,5" FontSize="10" ToolTip.Tip="Export a real Excel workbook."/>
@@ -149,9 +151,9 @@
                                                     <TextBlock Text="{Binding Subtitle}" FontSize="9.5" Foreground="{DynamicResource TextMuted}"/>
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="3">
-                                                    <Button Content="⚙" Padding="5,3" FontSize="10" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMuted}" ToolTip.Tip="{Binding GearTip}"/>
-                                                    <Button Content="ϟ" Padding="5,3" FontSize="10" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMuted}" ToolTip.Tip="{Binding SensorTip}"/>
-                                                    <Button Content="◒" Padding="5,3" FontSize="10" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMuted}" ToolTip.Tip="{Binding ViewTip}"/>
+                                                    <Button Content="⚙" Padding="5,3" FontSize="10" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMuted}" Click="DashboardSensorSettings_Click" Tag="{Binding}" ToolTip.Tip="{Binding GearTip}"/>
+                                                    <Button Content="ϟ" Padding="5,3" FontSize="10" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMuted}" Click="DashboardSensorSource_Click" Tag="{Binding}" ToolTip.Tip="{Binding SensorTip}"/>
+                                                    <Button Content="◒" Padding="5,3" FontSize="10" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMuted}" Click="DashboardSensorView_Click" Tag="{Binding}" ToolTip.Tip="{Binding ViewTip}"/>
                                                     <Button Content="⤢" Padding="5,3" FontSize="10" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMuted}" Click="SensorPanelExpandWindow_Click" Tag="{Binding}"
                                                             ToolTip.Tip="Open this sensor in a separate window with the same controls."/>
                                                 </StackPanel>
@@ -199,9 +201,9 @@
                                                     <TextBlock Text="{Binding Summary}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" MaxHeight="34"/>
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="3" VerticalAlignment="Top">
-                                                    <Button Content="⚙" Padding="5,3" FontSize="10" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMuted}" ToolTip.Tip="{Binding GearTip}"/>
-                                                    <Button Content="ϟ" Padding="5,3" FontSize="10" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMuted}" ToolTip.Tip="{Binding SensorTip}"/>
-                                                    <Button Content="◒" Padding="5,3" FontSize="10" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMuted}" ToolTip.Tip="{Binding ViewTip}"/>
+                                                    <Button Content="⚙" Padding="5,3" FontSize="10" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMuted}" Click="DashboardChartSettings_Click" Tag="{Binding}" ToolTip.Tip="{Binding GearTip}"/>
+                                                    <Button Content="ϟ" Padding="5,3" FontSize="10" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMuted}" Click="DashboardChartSettings_Click" Tag="{Binding}" ToolTip.Tip="{Binding SensorTip}"/>
+                                                    <Button Content="◒" Padding="5,3" FontSize="10" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMuted}" Click="DashboardChartSettings_Click" Tag="{Binding}" ToolTip.Tip="{Binding ViewTip}"/>
                                                 </StackPanel>
                                             </Grid>
                                             <TextBlock Grid.Row="1" Text="Bottom axis is time. Each stacked lane keeps its own y-axis and unit." FontSize="10" Foreground="{DynamicResource TextDim}"/>
@@ -226,7 +228,7 @@
                     <StackPanel Grid.Column="0" Spacing="14" Margin="0,0,12,0">
                         <Border Background="{DynamicResource PanelBg}" CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Padding="16">
                             <StackPanel Spacing="12">
-                                <TextBlock Text="OLLAMA SETTINGS" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+                                <TextBlock Text="FORGECORE RUNTIME SETTINGS" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
                                 <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
                                 <ItemsControl ItemsSource="{Binding Settings}">
                                     <ItemsControl.ItemTemplate>
@@ -263,6 +265,64 @@
                                             Background="{DynamicResource BorderBrush}" Foreground="White" Padding="14,9" CornerRadius="8"/>
                                 </StackPanel>
                             </StackPanel>
+                        </Border>
+
+                        <Border Background="{DynamicResource PanelBg}" CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Padding="16">
+                            <Grid RowDefinitions="Auto, Auto, Auto" RowSpacing="10">
+                                <StackPanel Spacing="3">
+                                    <TextBlock Text="RUNTIME REGISTRY" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+                                    <TextBlock Text="Validate a runtime endpoint before staging a switch. Apply Changes still records the safe configuration transaction." FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <ItemsControl Grid.Row="1" ItemsSource="{Binding RuntimeStatuses}" x:Name="runtimeRegistry">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{DynamicResource CardBg}" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Padding="10" Margin="0,0,0,8">
+                                                <Grid ColumnDefinitions="1.2*, 1.2*, Auto" RowDefinitions="Auto, Auto" ColumnSpacing="10" RowSpacing="4">
+                                                    <StackPanel Spacing="2">
+                                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                                            <TextBlock Text="{Binding DisplayName}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                                                            <TextBlock Text="{Binding SelectedText}" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}"/>
+                                                        </StackPanel>
+                                                        <TextBlock Text="{Binding BaseUrl}" FontSize="10" Foreground="{DynamicResource TextDim}" TextTrimming="CharacterEllipsis"/>
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1" Spacing="2">
+                                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                                            <TextBlock Text="{Binding RuntimeType}" FontSize="10" Foreground="{DynamicResource TextMuted}"/>
+                                                            <TextBlock Text="{Binding RestartText}" FontSize="10" Foreground="{DynamicResource AccentYellow}"/>
+                                                            <TextBlock Text="{Binding HealthText}" FontSize="10" FontWeight="Bold" Foreground="{Binding HealthBrush}"/>
+                                                        </StackPanel>
+                                                        <TextBlock Text="{Binding DetailText}" FontSize="9.5" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis"/>
+                                                    </StackPanel>
+                                                    <Button Grid.Column="2" Grid.RowSpan="2" Content="Validate / Select" Click="RuntimeValidate_Click" Tag="{Binding}"
+                                                            Background="{DynamicResource BorderBrush}" Foreground="White" Padding="10,6" CornerRadius="7"
+                                                            ToolTip.Tip="Checks the runtime endpoint. If reachable, it fills the Active runtime and Runtime endpoint settings above."/>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <ItemsControl Grid.Row="2" ItemsSource="{Binding AgentIntegrations}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Columns="2"/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{DynamicResource HeaderBg}" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Padding="10" Margin="0,0,8,0">
+                                                <StackPanel Spacing="4">
+                                                    <Grid ColumnDefinitions="*, Auto">
+                                                        <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+                                                        <TextBlock Grid.Column="1" Text="{Binding Status}" FontSize="10" FontWeight="Bold" Foreground="{Binding StatusBrush}"/>
+                                                    </Grid>
+                                                    <TextBlock Text="{Binding Surface}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                                                    <TextBlock Text="{Binding Detail}" FontSize="10" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Grid>
                         </Border>
 
                         <!-- Profile management -->
@@ -501,11 +561,11 @@
                         <Border Background="{DynamicResource PanelBg}" CornerRadius="12" BorderThickness="{Binding OllamaPanelBorderThickness}" BorderBrush="{Binding OllamaPanelBorderBrush}" Padding="14">
                             <StackPanel Spacing="12">
                                 <Grid ColumnDefinitions="*, Auto">
-                                    <TextBlock Text="OLLAMA QUICK BENCH" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"
-                                               ToolTip.Tip="Runs the app's built-in Ollama benchmark and saves results to the local LLM Control Center history."/>
+                                    <TextBlock Text="FORGECORE QUICK BENCH" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"
+                                               ToolTip.Tip="Runs the app's built-in benchmark through ForgeCore Server's OpenAI-compatible /v1 endpoint and saves results to local history."/>
                                     <Button Grid.Column="1" Content="Run" Command="{Binding RunBenchmarkCommand}" IsEnabled="{Binding !IsRunning}"
                                             Background="{DynamicResource AccentBlue}" Foreground="White" FontWeight="SemiBold" Padding="16,7" CornerRadius="8"
-                                            ToolTip.Tip="Starts the selected Ollama benchmark definition against the selected model, then stores the result in Benchmark Results."/>
+                                            ToolTip.Tip="Starts the selected benchmark definition against the selected /v1 model, then stores the result in Benchmark Results."/>
                                 </Grid>
                                 <TextBlock Text="{Binding SelectedDefinitionDetail}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
                                 <TextBlock Text="{Binding OllamaQuickBenchGuideText}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
@@ -527,9 +587,9 @@
                                     </StackPanel>
                                     <StackPanel Spacing="4" Margin="0,0,8,0">
                                         <TextBlock Text="MODEL" FontSize="10" Foreground="{DynamicResource TextMuted}"
-                                                   ToolTip.Tip="The Ollama model that will receive the benchmark prompt."/>
+                                                   ToolTip.Tip="The ForgeCore /v1 model that will receive the benchmark prompt."/>
                                         <ComboBox ItemsSource="{Binding Models}" SelectedItem="{Binding SelectedModel}" HorizontalAlignment="Stretch"
-                                                  ToolTip.Tip="Loaded from the local Ollama API. Empty means Ollama did not return a model list."/>
+                                                  ToolTip.Tip="Loaded from ForgeCore Server /v1/models. Empty means ForgeCore Server or its active runtime did not return a model list."/>
                                     </StackPanel>
                                     <StackPanel Spacing="4" Margin="0,0,8,0">
                                         <TextBlock Text="RUNS" FontSize="10" Foreground="{DynamicResource TextMuted}"
@@ -542,13 +602,13 @@
                                     </StackPanel>
                                     <StackPanel Spacing="4" Margin="0,0,8,0">
                                         <TextBlock Text="CONTEXT" FontSize="10" Foreground="{DynamicResource TextMuted}"
-                                                   ToolTip.Tip="Requested context length sent to Ollama for the run."/>
+                                                   ToolTip.Tip="Requested context length saved with the run for comparison; OpenAI-compatible runtimes may ignore it."/>
                                         <TextBox Text="{Binding ContextLength}" Background="{DynamicResource TextBoxBg}" Foreground="{DynamicResource TextPrimary}"
                                                  ToolTip.Tip="Higher context can increase memory pressure and prefill latency."/>
                                     </StackPanel>
                                     <StackPanel Spacing="4" Margin="0,0,8,0">
                                         <TextBlock Text="KEEP ALIVE" FontSize="10" Foreground="{DynamicResource TextMuted}"
-                                                   ToolTip.Tip="How long Ollama should keep the model resident after the request."/>
+                                                   ToolTip.Tip="Keep-alive label saved with the run for comparison. Backends behind ForgeCore may or may not honor it."/>
                                         <TextBox Text="{Binding KeepAlive}" Background="{DynamicResource TextBoxBg}" Foreground="{DynamicResource TextPrimary}"
                                                  ToolTip.Tip="Examples: 5m, 1h. Longer values reduce reloads but keep VRAM occupied."/>
                                     </StackPanel>
@@ -638,7 +698,7 @@
                             <Grid RowDefinitions="Auto, Auto, Auto, *" RowSpacing="10">
                                 <Grid Grid.Row="0" ColumnDefinitions="*, Auto">
                                     <TextBlock Text="BENCHMARK RESULTS" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"
-                                               ToolTip.Tip="History for app-stored Ollama quick benchmark runs."/>
+                                               ToolTip.Tip="History for app-stored ForgeCore Quick Bench runs."/>
                                     <Button Grid.Column="1" Content="Refresh" Command="{Binding RefreshCommand}" Background="{DynamicResource BorderBrush}" Foreground="White" Padding="10,6" CornerRadius="7"
                                             ToolTip.Tip="Reloads model choices, benchmark definitions, ForgeCore readiness, and saved results."/>
                                 </Grid>

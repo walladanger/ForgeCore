@@ -1,10 +1,13 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Net.Http;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Lcc.Agent.Codex;
+using Lcc.Agent.OpenCode;
 using Lcc.Contracts;
 using Lcc.Configuration;
 
@@ -87,9 +90,14 @@ public partial class ConfigurationViewModel : ViewModelBase
     private readonly ConfigurationTransactionService _transactionService;
     private readonly AuditLogService _auditLog;
     private readonly ProfileService _profileService;
+    private readonly HttpClient _httpClient;
+    private readonly CodexAgentAdapter _codexAdapter;
+    private readonly OpenCodeAgentAdapter _openCodeAdapter;
 
     public ObservableCollection<SettingItemViewModel> Settings { get; } = new();
     public ObservableCollection<RuntimeEndpointDescriptor> Runtimes { get; } = new();
+    public ObservableCollection<RuntimeStatusItemViewModel> RuntimeStatuses { get; } = new();
+    public ObservableCollection<AgentIntegrationItemViewModel> AgentIntegrations { get; } = new();
     public ObservableCollection<ConfigurationTransaction> Transactions { get; } = new();
     public ObservableCollection<AuditLogEntry> AuditEntries { get; } = new();
     public ObservableCollection<ProfileDefinition> Profiles { get; } = new();
@@ -119,12 +127,18 @@ public partial class ConfigurationViewModel : ViewModelBase
         ForgeCoreServerConfigurationHandler handler,
         ConfigurationTransactionService transactionService,
         AuditLogService auditLog,
-        ProfileService profileService)
+        ProfileService profileService,
+        HttpClient httpClient,
+        CodexAgentAdapter codexAdapter,
+        OpenCodeAgentAdapter openCodeAdapter)
     {
         _handler = handler;
         _transactionService = transactionService;
         _auditLog = auditLog;
         _profileService = profileService;
+        _httpClient = httpClient;
+        _codexAdapter = codexAdapter;
+        _openCodeAdapter = openCodeAdapter;
     }
 
     public async Task InitializeAsync()
@@ -140,8 +154,60 @@ public partial class ConfigurationViewModel : ViewModelBase
         {
             Runtimes.Add(runtime);
         }
+        await ReloadRuntimeStatusesAsync();
+        ReloadAgentIntegrations();
         await ReloadHistoryAsync();
         await ReloadProfilesAsync();
+    }
+
+    private async Task ReloadRuntimeStatusesAsync()
+    {
+        RuntimeStatuses.Clear();
+        var selected = _handler.GetSelectedRuntime();
+        foreach (var runtime in _handler.GetRuntimeInventory())
+        {
+            var status = await ProbeRuntimeAsync(runtime);
+            RuntimeStatuses.Add(new RuntimeStatusItemViewModel(runtime)
+            {
+                IsSelected = selected != null && string.Equals(selected.Id, runtime.Id, StringComparison.OrdinalIgnoreCase),
+                IsHealthy = status.Healthy,
+                HealthText = status.Healthy ? "Reachable" : "Unavailable",
+                DetailText = status.Detail
+            });
+        }
+    }
+
+    private void ReloadAgentIntegrations()
+    {
+        AgentIntegrations.Clear();
+        AgentIntegrations.Add(new AgentIntegrationItemViewModel(
+            "Codex",
+            _codexAdapter.IsInstalled(),
+            "Codex desktop/local workspace integration",
+            "Use ForgeCore's /v1 endpoint as the shared local model route for coding-agent work."));
+        AgentIntegrations.Add(new AgentIntegrationItemViewModel(
+            "OpenCode",
+            _openCodeAdapter.IsInstalled(),
+            "OpenCode CLI/workspace integration",
+            "Point OpenCode-compatible tooling at ForgeCore Server when you want the same runtime and telemetry surface."));
+    }
+
+    private async Task<(bool Healthy, string Detail)> ProbeRuntimeAsync(RuntimeEndpointDescriptor runtime)
+    {
+        try
+        {
+            var url = runtime.RuntimeType == "ollama"
+                ? runtime.BaseUrl.TrimEnd('/') + "/api/tags"
+                : runtime.BaseUrl.TrimEnd('/') + "/models";
+            using var response = await _httpClient.GetAsync(url);
+            return response.IsSuccessStatusCode
+                ? (true, $"{runtime.DisplayName} answered {(int)response.StatusCode} at {url}")
+                : (false, $"{runtime.DisplayName} returned {(int)response.StatusCode} at {url}");
+        }
+        catch (Exception ex)
+        {
+            return (false, $"{runtime.DisplayName} did not answer: {ex.Message}");
+        }
     }
 
     private async Task ReloadHistoryAsync()
@@ -222,6 +288,54 @@ public partial class ConfigurationViewModel : ViewModelBase
     {
         await InitializeAsync();
         StatusText = "Refreshed from runtime.";
+    }
+
+    [RelayCommand]
+    private async Task ValidateRuntimeAsync(RuntimeStatusItemViewModel? runtimeStatus)
+    {
+        if (runtimeStatus == null)
+        {
+            StatusText = "Select a runtime row first.";
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            var health = await ProbeRuntimeAsync(runtimeStatus.Runtime);
+            runtimeStatus.IsHealthy = health.Healthy;
+            runtimeStatus.HealthText = health.Healthy ? "Reachable" : "Unavailable";
+            runtimeStatus.DetailText = health.Detail;
+
+            if (!health.Healthy)
+            {
+                StatusText = $"Runtime switch blocked: {runtimeStatus.Runtime.DisplayName} is not reachable.";
+                return;
+            }
+
+            foreach (var setting in Settings)
+            {
+                if (setting.Key == ForgeCoreServerConfigurationHandler.SettingRuntimeType)
+                {
+                    setting.RequestedValue = runtimeStatus.Runtime.Id;
+                }
+                if (setting.Key == ForgeCoreServerConfigurationHandler.SettingRuntimeEndpoint)
+                {
+                    setting.RequestedValue = runtimeStatus.Runtime.BaseUrl;
+                }
+            }
+
+            foreach (var item in RuntimeStatuses)
+            {
+                item.IsSelected = ReferenceEquals(item, runtimeStatus);
+            }
+
+            StatusText = $"{runtimeStatus.Runtime.DisplayName} validated. Apply Changes to commit the runtime switch safely.";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     [RelayCommand]
@@ -351,4 +465,61 @@ public partial class ConfigurationViewModel : ViewModelBase
     public void Dispose()
     {
     }
+}
+
+public partial class RuntimeStatusItemViewModel : ObservableObject
+{
+    public RuntimeStatusItemViewModel(RuntimeEndpointDescriptor runtime)
+    {
+        Runtime = runtime;
+    }
+
+    public RuntimeEndpointDescriptor Runtime { get; }
+    public string DisplayName => Runtime.DisplayName;
+    public string RuntimeType => Runtime.RuntimeType;
+    public string BaseUrl => Runtime.BaseUrl;
+    public string RestartText => Runtime.RequiresRestart ? "restart applies" : "live switch";
+
+    [ObservableProperty]
+    private bool _isSelected;
+
+    [ObservableProperty]
+    private bool _isHealthy;
+
+    [ObservableProperty]
+    private string _healthText = "Checking";
+
+    [ObservableProperty]
+    private string _detailText = "";
+
+    public string SelectedText => IsSelected ? "ACTIVE" : "AVAILABLE";
+    public string HealthBrush => IsHealthy ? "#3DD6A8" : "#F2B441";
+
+    partial void OnIsSelectedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(SelectedText));
+    }
+
+    partial void OnIsHealthyChanged(bool value)
+    {
+        OnPropertyChanged(nameof(HealthBrush));
+    }
+}
+
+public sealed class AgentIntegrationItemViewModel
+{
+    public AgentIntegrationItemViewModel(string name, bool installed, string surface, string detail)
+    {
+        Name = name;
+        Installed = installed;
+        Surface = surface;
+        Detail = detail;
+    }
+
+    public string Name { get; }
+    public bool Installed { get; }
+    public string Status => Installed ? "Installed" : "Not found";
+    public string Surface { get; }
+    public string Detail { get; }
+    public string StatusBrush => Installed ? "#3DD6A8" : "#F2B441";
 }

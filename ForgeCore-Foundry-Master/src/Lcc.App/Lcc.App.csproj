@@ -38,5 +38,6 @@
     <ProjectReference Include="..\Lcc.Gpu.Nvidia\Lcc.Gpu.Nvidia.csproj" />
     <ProjectReference Include="..\Lcc.Runtime.Ollama\Lcc.Runtime.Ollama.csproj" />
     <ProjectReference Include="..\Lcc.Agent.Codex\Lcc.Agent.Codex.csproj" />
+    <ProjectReference Include="..\Lcc.Agent.OpenCode\Lcc.Agent.OpenCode.csproj" />
   </ItemGroup>
 </Project>

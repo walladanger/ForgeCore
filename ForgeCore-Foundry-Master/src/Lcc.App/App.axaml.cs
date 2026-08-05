@@ -16,6 +16,7 @@ using Lcc.Platform.Windows;
 using Lcc.Gpu.Nvidia;
 using Lcc.Runtime.Ollama;
 using Lcc.Agent.Codex;
+using Lcc.Agent.OpenCode;
 using Lcc.Configuration;
 using Lcc.Benchmarks;
 
@@ -67,6 +68,7 @@ public partial class App : Application
             // Runtime and Agent adapters
             services.AddSingleton<OllamaRuntimeAdapter>();
             services.AddSingleton<CodexAgentAdapter>();
+            services.AddSingleton<OpenCodeAgentAdapter>();
 
             // ForgeCore-owned configuration surface with optional backend adapters behind it.
             services.AddSingleton<ForgeCoreServerConfigurationHandler>();
@@ -78,8 +80,8 @@ public partial class App : Application
 
             // Phase 3: Benchmarks and power
             services.AddSingleton<NvidiaPowerMeter>();
-            services.AddSingleton<OllamaBenchmarkRunner>();
-            services.AddSingleton<IBenchmarkRunner>(sp => sp.GetRequiredService<OllamaBenchmarkRunner>());
+            services.AddSingleton<ForgeCoreOpenAiBenchmarkRunner>();
+            services.AddSingleton<IBenchmarkRunner>(sp => sp.GetRequiredService<ForgeCoreOpenAiBenchmarkRunner>());
             services.AddSingleton<IBenchmarkDefinitionCatalog, BenchmarkDefinitionCatalog>();
             services.AddSingleton<BenchmarkService>();
             services.AddSingleton<ElectricityRateService>();

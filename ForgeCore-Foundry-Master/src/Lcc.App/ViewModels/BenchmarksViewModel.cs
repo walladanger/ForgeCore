@@ -25,7 +25,7 @@ public partial class BenchmarksViewModel : ViewModelBase
 {
     private readonly IBenchmarkDefinitionCatalog _catalog;
     private readonly BenchmarkService _benchmarkService;
-    private readonly OllamaBenchmarkRunner _runner;
+    private readonly ForgeCoreOpenAiBenchmarkRunner _runner;
     private readonly ElectricityRateService _rateService;
     private readonly BenchmarkComparisonService _comparisonService;
     private readonly CancellationTokenSource _cts = new();
@@ -147,7 +147,7 @@ public partial class BenchmarksViewModel : ViewModelBase
 
     [ObservableProperty]
     private string _benchmarkPageGuide =
-        "Benchmarks answer two questions: how fast a local model responds, and how healthy the machine is while it runs. Ollama Quick Bench tests one local model and saves history here. ForgeCore Bench runs a broader system suite and writes run.json/report.html files.";
+        "Benchmarks answer two questions: how fast a local model responds, and how healthy the machine is while it runs. ForgeCore Quick Bench tests one local model through the ForgeCore Server /v1 endpoint and saves history here. ForgeCore Bench runs a broader system suite and writes run.json/report.html files.";
 
     [ObservableProperty]
     private string _distributionGuideText =
@@ -155,7 +155,7 @@ public partial class BenchmarksViewModel : ViewModelBase
 
     [ObservableProperty]
     private string _ollamaQuickBenchGuideText =
-        "Requires a reachable local Ollama API and a model that accepts generation requests. Results are stored in the app database and appear in Benchmark Results. A failed row means the button worked but the runtime rejected or failed the benchmark request.";
+        "Requires a reachable ForgeCore Server /v1 endpoint and a selected model that accepts chat completions. Results are stored in the app database and appear in Benchmark Results. A failed row means the button worked but the active runtime rejected or failed the benchmark request.";
 
     [ObservableProperty]
     private string _forgeCoreSetupGuideText =
@@ -163,7 +163,7 @@ public partial class BenchmarksViewModel : ViewModelBase
 
     [ObservableProperty]
     private string _resultsGuideText =
-        "This history is for Ollama Quick Bench runs only: speed, first-token delay, energy, and estimated cost. ForgeCore Bench results appear in the ForgeCore panel above and in its report window.";
+        "This history is for ForgeCore Quick Bench runs: speed, first-token delay, energy, and estimated cost through the local /v1 endpoint. ForgeCore Bench results appear in the ForgeCore panel above and in its report window.";
 
     [ObservableProperty]
     private bool _isForgeCoreRunning;
@@ -210,7 +210,7 @@ public partial class BenchmarksViewModel : ViewModelBase
     public BenchmarksViewModel(
         IBenchmarkDefinitionCatalog catalog,
         BenchmarkService benchmarkService,
-        OllamaBenchmarkRunner runner,
+        ForgeCoreOpenAiBenchmarkRunner runner,
         ElectricityRateService rateService,
         BenchmarkComparisonService comparisonService)
     {
@@ -241,11 +241,11 @@ public partial class BenchmarksViewModel : ViewModelBase
 
         // Honor the default model and context length configured on the
         // Safe Configuration tab, when set.
-        var defaultModel = OllamaConfigurationHandler.GetCurrentEffectiveValue(OllamaConfigurationHandler.SettingSelectedModel);
+        var defaultModel = ForgeCoreServerConfigurationHandler.GetCurrentEffectiveValue(ForgeCoreServerConfigurationHandler.SettingSelectedModel);
         SelectedModel = Models.FirstOrDefault(m => string.Equals(m, defaultModel, StringComparison.OrdinalIgnoreCase))
                         ?? Models.FirstOrDefault();
 
-        var defaultContext = OllamaConfigurationHandler.GetCurrentEffectiveValue(OllamaConfigurationHandler.SettingContextLength);
+        var defaultContext = ForgeCoreServerConfigurationHandler.GetCurrentEffectiveValue("context_length");
         if (!string.IsNullOrWhiteSpace(defaultContext))
         {
             ContextLength = defaultContext;
@@ -269,27 +269,27 @@ public partial class BenchmarksViewModel : ViewModelBase
         BenchmarkPanels.Add(new BenchmarkPanelItem(
             "ollama-short",
             "Short generation",
-            "Ollama Quick Bench",
+            "ForgeCore Quick Bench",
             "Fast model smoke test for basic generation speed and startup responsiveness.",
             "Tokens/sec, time to first token, total latency, generated tokens, GPU power, energy, and estimated cost.",
-            "Requires Ollama to be reachable and at least one model that accepts generation requests.",
+            "Requires ForgeCore Server to be reachable and at least one active runtime model that accepts /v1 chat completion requests.",
             "Stores immutable run rows in this app's local database. Exports CSV or JSON bundles for sharing.",
-            "Cloud or locked models can return authorization errors. Empty model lists usually mean Ollama is offline.",
+            "Cloud or locked models can return authorization errors. Empty model lists usually mean ForgeCore Server or its active runtime is offline.",
             "Run"));
         BenchmarkPanels.Add(new BenchmarkPanelItem(
             "ollama-medium",
             "Medium generation",
-            "Ollama Quick Bench",
+            "ForgeCore Quick Bench",
             "Balanced benchmark for comparing routine prompt/output behavior across models or settings.",
             "Throughput, latency, energy, cost, and repeated-run stability.",
-            "Requires the selected Ollama model and the context/keep-alive settings shown below.",
+            "Requires the selected /v1 model and the context/keep-alive settings shown below.",
             "Appears in Benchmark Results and can be compared against any compatible completed run.",
             "Different model, runtime, or settings snapshots make strict comparisons invalid.",
             "Run"));
         BenchmarkPanels.Add(new BenchmarkPanelItem(
             "ollama-long",
             "Long generation",
-            "Ollama Quick Bench",
+            "ForgeCore Quick Bench",
             "Heavier local generation test for sustained decode behavior and energy attribution.",
             "Longer-output tokens/sec, total duration, power draw, energy, and estimated cost.",
             "Requires enough VRAM/RAM for the selected model and context size.",
@@ -402,7 +402,7 @@ public partial class BenchmarksViewModel : ViewModelBase
         ForgeCorePanelBorderThickness = new Thickness(1);
         ResultsPanelBorderBrush = new SolidColorBrush(Color.Parse("#6E8BFF"));
         ResultsPanelBorderThickness = new Thickness(2.5);
-        ActiveLaneText = "Active lane: Ollama Quick Bench. The selected model will be tested and the app-stored result will appear in Benchmark Results.";
+        ActiveLaneText = "Active lane: ForgeCore Quick Bench. The selected model will be tested through ForgeCore Server /v1 and the app-stored result will appear in Benchmark Results.";
     }
 
     private void ActivateForgeCoreLane()
@@ -580,7 +580,7 @@ public partial class BenchmarksViewModel : ViewModelBase
         }
         if (string.IsNullOrWhiteSpace(SelectedModel))
         {
-            StatusText = "No model available. Is Ollama running?";
+            StatusText = "No model available. Is ForgeCore Server running and is its active runtime healthy?";
             return;
         }
 

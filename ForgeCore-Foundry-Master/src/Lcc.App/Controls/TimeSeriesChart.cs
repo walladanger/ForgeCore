@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Media;
 
 namespace Lcc.App.Controls;
@@ -32,6 +33,8 @@ public sealed class TimeSeriesChart : Control
 {
     private readonly List<IDisposable> _subscriptions = new();
     private IEnumerable<TimeSeriesChartLane> _lanes = Array.Empty<TimeSeriesChartLane>();
+    private Point _pointerPosition;
+    private bool _isPointerOverPlot;
 
     public static readonly DirectProperty<TimeSeriesChart, IEnumerable<TimeSeriesChartLane>> LanesProperty =
         AvaloniaProperty.RegisterDirect<TimeSeriesChart, IEnumerable<TimeSeriesChartLane>>(
@@ -85,6 +88,21 @@ public sealed class TimeSeriesChart : Control
         AffectsRender<TimeSeriesChart>(LanesProperty, WallClockLabelsProperty);
     }
 
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+        _pointerPosition = e.GetPosition(this);
+        _isPointerOverPlot = true;
+        InvalidateVisual();
+    }
+
+    protected override void OnPointerExited(PointerEventArgs e)
+    {
+        base.OnPointerExited(e);
+        _isPointerOverPlot = false;
+        InvalidateVisual();
+    }
+
     public override void Render(DrawingContext context)
     {
         base.Render(context);
@@ -101,6 +119,8 @@ public sealed class TimeSeriesChart : Control
         var gridBrush = new SolidColorBrush(Color.Parse("#243044"));
         var textBrush = new SolidColorBrush(Color.Parse("#A8B3C7"));
         var mutedBrush = new SolidColorBrush(Color.Parse("#728098"));
+        var hoverBrush = new SolidColorBrush(Color.Parse("#DCE7FF"));
+        var hoverBgBrush = new SolidColorBrush(Color.Parse("#D40A1018"));
 
         const double leftAxis = 58;
         const double rightPad = 14;
@@ -114,6 +134,7 @@ public sealed class TimeSeriesChart : Control
         var availableHeight = Math.Max(24, bounds.Height - topPad - bottomAxis - (laneGap * (lanes.Count - 1)));
         var laneHeight = availableHeight / lanes.Count;
         var maxCount = Math.Max(2, lanes.Max(lane => lane.Values.Count()));
+        var laneRects = new List<(TimeSeriesChartLane Lane, Rect Rect, List<double> Values, double Min, double Max)>();
 
         for (var laneIndex = 0; laneIndex < lanes.Count; laneIndex++)
         {
@@ -122,6 +143,7 @@ public sealed class TimeSeriesChart : Control
             var top = topPad + laneIndex * (laneHeight + laneGap);
             var rect = new Rect(plotLeft, top, plotWidth, laneHeight);
             var (min, max) = GetScale(lane.Unit, values);
+            laneRects.Add((lane, rect, values, min, max));
 
             context.DrawLine(new Pen(gridBrush, 1), new Point(rect.Left, rect.Top + rect.Height / 2), new Point(rect.Right, rect.Top + rect.Height / 2));
             context.DrawLine(new Pen(gridBrush, 1), new Point(rect.Left, rect.Bottom), new Point(rect.Right, rect.Bottom));
@@ -171,6 +193,88 @@ public sealed class TimeSeriesChart : Control
             context.DrawLine(new Pen(axisBrush, 1), new Point(x, axisY - 4), new Point(x, axisY + 4));
             DrawText(context, labels[i], textBrush, 9, new Point(x - 18, axisY + 7), 42);
         }
+
+        if (_isPointerOverPlot && _pointerPosition.X >= plotLeft && _pointerPosition.X <= plotRight &&
+            _pointerPosition.Y >= topPad && _pointerPosition.Y <= axisY)
+        {
+            DrawHoverReadout(context, laneRects, plotLeft, plotRight, plotWidth, maxCount, hoverBrush, hoverBgBrush, textBrush);
+        }
+    }
+
+    private void DrawHoverReadout(
+        DrawingContext context,
+        IReadOnlyList<(TimeSeriesChartLane Lane, Rect Rect, List<double> Values, double Min, double Max)> laneRects,
+        double plotLeft,
+        double plotRight,
+        double plotWidth,
+        int maxCount,
+        IBrush hoverBrush,
+        IBrush hoverBgBrush,
+        IBrush textBrush)
+    {
+        var relative = Math.Clamp((_pointerPosition.X - plotLeft) / Math.Max(1, plotWidth), 0, 1);
+        var globalIndex = (int)Math.Round(relative * (maxCount - 1));
+        var crosshairX = plotLeft + globalIndex * (plotWidth / Math.Max(1, maxCount - 1));
+
+        var top = laneRects.Min(item => item.Rect.Top);
+        var bottom = laneRects.Max(item => item.Rect.Bottom);
+        context.DrawLine(new Pen(hoverBrush, 1), new Point(crosshairX, top), new Point(crosshairX, bottom));
+
+        var labelX = crosshairX < (plotLeft + plotRight) / 2 ? crosshairX + 8 : crosshairX - 128;
+        var labelY = Math.Max(4, _pointerPosition.Y - 18);
+        var rowCount = laneRects.Count(item => TryGetNearestValue(item.Values, maxCount, globalIndex, out _));
+        var boxHeight = Math.Max(26, 18 + rowCount * 18);
+        context.DrawRectangle(hoverBgBrush, new Pen(new SolidColorBrush(Color.Parse("#5C6474")), 1), new Rect(labelX, labelY, 120, boxHeight), 5);
+        DrawText(context, BuildHoverTimeLabel(maxCount, globalIndex), hoverBrush, 9, new Point(labelX + 7, labelY + 5), 106);
+
+        var row = 0;
+        foreach (var item in laneRects)
+        {
+            if (!TryGetNearestValue(item.Values, maxCount, globalIndex, out var value))
+            {
+                continue;
+            }
+
+            var normalized = (value - item.Min) / Math.Max(0.0001, item.Max - item.Min);
+            var y = item.Rect.Bottom - Math.Clamp(normalized, 0, 1) * Math.Max(4, item.Rect.Height - 4) - 2;
+            context.DrawEllipse(item.Lane.LineBrush, null, new Point(crosshairX, y), 3.8, 3.8);
+
+            DrawText(
+                context,
+                $"{item.Lane.Label}: {FormatAxisValue(value, item.Lane.Unit)}",
+                textBrush,
+                9,
+                new Point(labelX + 7, labelY + 22 + row * 18),
+                106);
+            row++;
+        }
+    }
+
+    private static bool TryGetNearestValue(IReadOnlyList<double> values, int maxCount, int globalIndex, out double value)
+    {
+        var startIndex = maxCount - values.Count;
+        var localIndex = globalIndex - startIndex;
+        if (localIndex < 0 || localIndex >= values.Count)
+        {
+            value = 0;
+            return false;
+        }
+
+        value = values[localIndex];
+        return true;
+    }
+
+    private string BuildHoverTimeLabel(int pointCount, int globalIndex)
+    {
+        if (WallClockLabels)
+        {
+            var secondsAgo = Math.Max(0, pointCount - 1 - globalIndex);
+            return DateTime.Now.AddSeconds(-secondsAgo).ToString("HH:mm:ss", CultureInfo.CurrentCulture);
+        }
+
+        return globalIndex >= pointCount - 1
+            ? "now"
+            : $"-{pointCount - 1 - globalIndex}s";
     }
 
     private List<string> BuildTimeLabels(int pointCount)

@@ -37,6 +37,7 @@ public partial class DashboardViewModel : ViewModelBase
     private readonly CancellationTokenSource _cts = new();
     private readonly HttpClient _httpClient = new() { Timeout = TimeSpan.FromSeconds(2) };
     private int _optionalPanelCursor;
+    private bool _isRestoringProfile;
 
     public LoadedModelStatus LoadedModel { get; } = new();
 
@@ -216,6 +217,9 @@ public partial class DashboardViewModel : ViewModelBase
     public ObservableCollection<double> CoreClockHistory { get; } = new();
     public ObservableCollection<double> MemoryClockHistory { get; } = new();
     public ObservableCollection<DashboardSensorPanel> SensorPanels { get; } = new();
+    public ObservableCollection<MetricSample> HardwareSampleLog { get; } = new();
+    public ObservableCollection<InferenceTelemetrySnapshot> InferenceSampleLog { get; } = new();
+    public ObservableCollection<BenchmarkRunResult> BenchmarkHistorySnapshot { get; } = new();
 
     public DashboardViewModel(
         TelemetrySamplingService samplingService,
@@ -237,6 +241,7 @@ public partial class DashboardViewModel : ViewModelBase
         BuildSensorPanels();
         BuildChartPanels();
         LoadProfileNames();
+        RestoreProfile(ActiveProfileName);
         _samplingService.SamplesReceived += OnSamplesReceived;
 
         Task.Run(InitializeHardwareInfoAsync);
@@ -384,20 +389,37 @@ public partial class DashboardViewModel : ViewModelBase
         {
             var list = samples.ToList();
             double? cpu = null, ram = null, gpu = null, vram = null, temp = null, power = null, coreClock = null, memClock = null, vramUsed = null;
+            var gpuDeviceCount = list
+                .Where(sample => sample.MetricKey.StartsWith("gpu_", StringComparison.OrdinalIgnoreCase) ||
+                                 sample.MetricKey.StartsWith("vram_", StringComparison.OrdinalIgnoreCase))
+                .Select(sample => sample.DeviceIdentity?.DeviceId ?? sample.DeviceIdentity?.SerialNumber ?? "")
+                .Where(id => !string.IsNullOrWhiteSpace(id))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Count();
 
             foreach (var sample in list)
             {
-                switch (sample.MetricKey)
+                HardwareSampleLog.Add(sample);
+            }
+            while (HardwareSampleLog.Count > 600)
+            {
+                HardwareSampleLog.RemoveAt(0);
+            }
+
+            foreach (var group in list.GroupBy(sample => sample.MetricKey))
+            {
+                var value = AggregateMetric(group.Key, group.Select(sample => sample.Value));
+                switch (group.Key)
                 {
-                    case "cpu_utilization": cpu = sample.Value; break;
-                    case "ram_utilization": ram = sample.Value; break;
-                    case "gpu_utilization": gpu = sample.Value; break;
-                    case "vram_utilization": vram = sample.Value; break;
-                    case "vram_used_mib": vramUsed = sample.Value; break;
-                    case "gpu_temperature": temp = sample.Value; break;
-                    case "gpu_power_watts": power = sample.Value; break;
-                    case "gpu_core_clock_mhz": coreClock = sample.Value; break;
-                    case "gpu_memory_clock_mhz": memClock = sample.Value; break;
+                    case "cpu_utilization": cpu = value; break;
+                    case "ram_utilization": ram = value; break;
+                    case "gpu_utilization": gpu = value; break;
+                    case "vram_utilization": vram = value; break;
+                    case "vram_used_mib": vramUsed = value; break;
+                    case "gpu_temperature": temp = value; break;
+                    case "gpu_power_watts": power = value; break;
+                    case "gpu_core_clock_mhz": coreClock = value; break;
+                    case "gpu_memory_clock_mhz": memClock = value; break;
                 }
             }
 
@@ -424,8 +446,31 @@ public partial class DashboardViewModel : ViewModelBase
             if (coreClock.HasValue) PushHistory(CoreClockHistory, coreClock.Value);
             if (memClock.HasValue) PushHistory(MemoryClockHistory, memClock.Value);
 
+            if (gpuDeviceCount > 0 && !GpuName.Contains("visible", StringComparison.OrdinalIgnoreCase))
+            {
+                GpuName = gpuDeviceCount == 1
+                    ? $"{GpuName} (1 NVIDIA GPU visible)"
+                    : $"{gpuDeviceCount} NVIDIA GPUs visible";
+            }
+
             RefreshSensorPanels();
         });
+    }
+
+    private static double AggregateMetric(string metricKey, IEnumerable<double> values)
+    {
+        var list = values.ToList();
+        if (list.Count == 0)
+        {
+            return 0;
+        }
+
+        return metricKey switch
+        {
+            "gpu_power_watts" or "vram_used_mib" => list.Sum(),
+            "gpu_temperature" => list.Max(),
+            _ => list.Average()
+        };
     }
 
     private static void PushHistory(ObservableCollection<double> history, double value)
@@ -448,12 +493,12 @@ public partial class DashboardViewModel : ViewModelBase
     {
         UpdatePanel("cpu", CpuUtilization, CpuName, "Windows performance counter", $"Logical processors: {ExtractLogicalProcessorText(CpuName)}");
         UpdatePanel("ram", RamUtilization, RamName, "Windows memory status", $"Physical memory: {RamName}");
-        UpdatePanel("gpu", GpuUtilization, GpuName, "NVIDIA SMI utilization", $"Power {GpuPowerWatts:0.0} W | Temp {GpuTemperature:0} C | Core {GpuCoreClockMhz:0} MHz");
+        UpdatePanel("gpu", GpuUtilization, GpuName, "NVIDIA SMI utilization (averaged when multiple GPUs are visible)", $"Power {GpuPowerWatts:0.0} W | Temp {GpuTemperature:0} C | Core {GpuCoreClockMhz:0} MHz");
         UpdatePanel("vram", VramUtilization, VramName, VramUsedText, $"Used {VramUsedText} | Memory clock {GpuMemoryClockMhz:0} MHz");
-        UpdatePanel("gpu-temp", GpuTemperature, GpuName, "NVIDIA SMI temperature", $"Power {GpuPowerWatts:0.0} W | Core {GpuCoreClockMhz:0} MHz | Memory {GpuMemoryClockMhz:0} MHz");
-        UpdatePanel("gpu-power", GpuPowerWatts, GpuName, "NVIDIA SMI board power", $"Temp {GpuTemperature:0} C | GPU {GpuUtilization:0.0}% | VRAM {VramUtilization:0.0}%");
-        UpdatePanel("gpu-core-clock", GpuCoreClockMhz, GpuName, "NVIDIA SMI graphics clock", $"GPU {GpuUtilization:0.0}% | Power {GpuPowerWatts:0.0} W | Temp {GpuTemperature:0} C");
-        UpdatePanel("gpu-memory-clock", GpuMemoryClockMhz, VramName, "NVIDIA SMI memory clock", $"VRAM {VramUtilization:0.0}% | Used {VramUsedText}");
+        UpdatePanel("gpu-temp", GpuTemperature, GpuName, "NVIDIA SMI temperature (hottest visible GPU)", $"Power {GpuPowerWatts:0.0} W | Core {GpuCoreClockMhz:0} MHz | Memory {GpuMemoryClockMhz:0} MHz");
+        UpdatePanel("gpu-power", GpuPowerWatts, GpuName, "NVIDIA SMI board power (summed when multiple GPUs are visible)", $"Temp {GpuTemperature:0} C | GPU {GpuUtilization:0.0}% | VRAM {VramUtilization:0.0}%");
+        UpdatePanel("gpu-core-clock", GpuCoreClockMhz, GpuName, "NVIDIA SMI graphics clock (average visible GPU clock)", $"GPU {GpuUtilization:0.0}% | Power {GpuPowerWatts:0.0} W | Temp {GpuTemperature:0} C");
+        UpdatePanel("gpu-memory-clock", GpuMemoryClockMhz, VramName, "NVIDIA SMI memory clock (average visible GPU memory clock)", $"VRAM {VramUtilization:0.0}% | Used {VramUsedText}");
     }
 
     private void UpdatePanel(string id, double value, string componentLine, string sensorLine, string detailLine)
@@ -491,6 +536,7 @@ public partial class DashboardViewModel : ViewModelBase
             try
             {
                 var devices = await provider.GetDevicesAsync(CancellationToken.None);
+                var gpuDevices = devices.Where(device => device.DeviceType == "GPU").ToList();
                 foreach (var device in devices)
                 {
                     if (device.DeviceType == "CPU")
@@ -501,12 +547,23 @@ public partial class DashboardViewModel : ViewModelBase
                     {
                         RamName = $"{device.Identity.Name} ({Math.Round((double)device.TotalMemoryBytes / (1024 * 1024 * 1024), 0)} GB)";
                     }
-                    else if (device.DeviceType == "GPU")
-                    {
-                        GpuName = device.Identity.Name;
-                        VramName = $"Dedicated VRAM ({Math.Round((double)device.TotalMemoryBytes / (1024 * 1024 * 1024), 0)} GB)";
-                        UpdateVramText(0, device.TotalMemoryBytes / (1024.0 * 1024.0));
-                    }
+                }
+
+                if (gpuDevices.Count == 1)
+                {
+                    var device = gpuDevices[0];
+                    GpuName = $"{device.Identity.Name} (1 NVIDIA GPU visible)";
+                    VramName = $"Dedicated VRAM ({Math.Round((double)device.TotalMemoryBytes / (1024 * 1024 * 1024), 0)} GB)";
+                    UpdateVramText(0, device.TotalMemoryBytes / (1024.0 * 1024.0));
+                    DashboardStatusText = "Monitor sees 1 NVIDIA GPU through nvidia-smi.";
+                }
+                else if (gpuDevices.Count > 1)
+                {
+                    var totalVramBytes = gpuDevices.Sum(device => device.TotalMemoryBytes);
+                    GpuName = $"{gpuDevices.Count} NVIDIA GPUs visible";
+                    VramName = $"Combined dedicated VRAM ({Math.Round((double)totalVramBytes / (1024 * 1024 * 1024), 0)} GB)";
+                    UpdateVramText(0, totalVramBytes / (1024.0 * 1024.0));
+                    DashboardStatusText = $"Monitor sees {gpuDevices.Count} NVIDIA GPUs through nvidia-smi.";
                 }
                 RefreshSensorPanels();
             }
@@ -619,6 +676,11 @@ public partial class DashboardViewModel : ViewModelBase
         PromptTokens = snapshot.PromptTokens;
         CompletionTokens = snapshot.CompletionTokens;
         TotalTokens = snapshot.TotalTokens;
+        InferenceSampleLog.Add(snapshot);
+        while (InferenceSampleLog.Count > 300)
+        {
+            InferenceSampleLog.RemoveAt(0);
+        }
         StreamingState = snapshot.LastStreaming ? "streaming" : "non-streaming / idle";
         EstimatedRequestCostUsd = snapshot.EstimatedCostUsd;
         TokensPerWatt = GpuPowerWatts > 0 ? OutputTokensPerSecond / GpuPowerWatts : 0;
@@ -689,6 +751,11 @@ public partial class DashboardViewModel : ViewModelBase
             .Where(run => run.IsCompleted)
             .OrderBy(run => run.StartedAt)
             .ToList();
+        BenchmarkHistorySnapshot.Clear();
+        foreach (var run in completed.TakeLast(200))
+        {
+            BenchmarkHistorySnapshot.Add(run);
+        }
         if (completed.Count == 0)
         {
             BenchmarkSummaryText = "Benchmark history waiting for completed runs.";
@@ -757,6 +824,7 @@ public partial class DashboardViewModel : ViewModelBase
                 SelectSensorPanel(candidate);
                 _optionalPanelCursor++;
                 DashboardStatusText = $"Added panel: {candidate.Title}";
+                AutoSaveProfile();
                 return;
             }
         }
@@ -783,6 +851,42 @@ public partial class DashboardViewModel : ViewModelBase
         SensorPanels.Remove(selected);
         SelectSensorPanel(SensorPanels.First());
         DashboardStatusText = $"Removed panel: {selected.Title}";
+        AutoSaveProfile();
+    }
+
+    [RelayCommand]
+    private void MoveSelectedPanelUp()
+    {
+        MoveSelectedPanel(-1);
+    }
+
+    [RelayCommand]
+    private void MoveSelectedPanelDown()
+    {
+        MoveSelectedPanel(1);
+    }
+
+    private void MoveSelectedPanel(int offset)
+    {
+        var selected = SensorPanels.FirstOrDefault(panel => panel.IsSelected);
+        if (selected is null)
+        {
+            DashboardStatusText = "Select a panel before reordering.";
+            return;
+        }
+
+        var index = SensorPanels.IndexOf(selected);
+        var target = index + offset;
+        if (target < 0 || target >= SensorPanels.Count)
+        {
+            DashboardStatusText = offset < 0 ? "Selected panel is already first." : "Selected panel is already last.";
+            return;
+        }
+
+        SensorPanels.Move(index, target);
+        SelectSensorPanel(selected);
+        DashboardStatusText = $"Moved {selected.Title} to position {target + 1}.";
+        AutoSaveProfile();
     }
 
     [RelayCommand]
@@ -803,8 +907,18 @@ public partial class DashboardViewModel : ViewModelBase
     {
         IsLayoutEditing = !IsLayoutEditing;
         DashboardStatusText = IsLayoutEditing
-            ? "Layout edit mode enabled. Add, remove, and save panels."
+            ? "Layout edit mode enabled. Select a panel, move it up/down, add/remove panels, then save."
             : "Layout edit mode disabled.";
+    }
+
+    partial void OnActiveProfileNameChanged(string value)
+    {
+        if (_isRestoringProfile)
+        {
+            return;
+        }
+
+        RestoreProfile(value);
     }
 
     [RelayCommand]
@@ -883,6 +997,18 @@ public partial class DashboardViewModel : ViewModelBase
         SelectedPanelTitle = panel.Title;
     }
 
+    public void NotifyPanelSettingsChanged(DashboardSensorPanel panel, string change)
+    {
+        SelectSensorPanel(panel);
+        DashboardStatusText = $"{panel.Title} {change}";
+        AutoSaveProfile();
+    }
+
+    public void NotifyChartSettingsViewed(DashboardChartPanel panel)
+    {
+        DashboardStatusText = $"{panel.Title} settings opened. Chart hover/crosshair is active on pointer move.";
+    }
+
     private IReadOnlyList<DashboardSensorPanel> CreateOptionalPanels() =>
         new[]
         {
@@ -928,6 +1054,146 @@ public partial class DashboardViewModel : ViewModelBase
             }
         };
 
+    private DashboardSensorPanel? CreatePanelById(string id)
+    {
+        var defaultPanels = new Dictionary<string, Func<DashboardSensorPanel>>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["cpu"] = () => new DashboardSensorPanel("cpu", "CPU", "SYSTEM LOAD", "%", "AccentCyan", CpuHistory)
+            {
+                Purpose = "How busy the processor is right now.",
+                SensorLine = "Host processor scheduling pressure.",
+                ComponentLine = CpuName,
+                DetailLine = "Lower idle numbers mean the workstation has CPU room left for background agents, serving, and desktop work.",
+                HoverDetail = "CPU load is sampled from Windows performance counters. Watch this with GPU and RAM: high CPU with low GPU can mean the model/runtime is waiting on host-side work."
+            },
+            ["ram"] = () => new DashboardSensorPanel("ram", "RAM", "SYSTEM MEMORY", "%", "AccentPurple", RamHistory)
+            {
+                Purpose = "How much physical memory is occupied.",
+                SensorLine = "Physical memory utilization.",
+                ComponentLine = RamName,
+                DetailLine = "High RAM use can force paging and make every local model feel slower, even when the GPU looks calm.",
+                HoverDetail = "RAM utilization comes from Windows memory status. This panel should be read beside VRAM: RAM pressure often appears when models, browsers, and tools compete for host memory."
+            },
+            ["gpu"] = () => new DashboardSensorPanel("gpu", "GPU", "GRAPHICS LOAD", "%", "AccentGreen", GpuHistory)
+            {
+                Purpose = "How hard the graphics processor is working.",
+                SensorLine = "NVIDIA GPU utilization.",
+                ComponentLine = GpuName,
+                DetailLine = "Higher numbers mean more graphics, compute, or inference work is actively landing on the GPU.",
+                HoverDetail = "GPU utilization is collected through nvidia-smi when available. With multiple visible GPUs this panel reports the average utilization across sampled cards."
+            },
+            ["vram"] = () => new DashboardSensorPanel("vram", "VRAM", "GRAPHICS MEMORY", "%", "AccentOrange", VramHistory)
+            {
+                Purpose = "How much dedicated GPU memory is in use.",
+                SensorLine = VramUsedText,
+                ComponentLine = VramName,
+                DetailLine = "When VRAM fills up, larger models may spill into system RAM or fail to load.",
+                HoverDetail = "VRAM utilization and used MiB come from NVIDIA telemetry. With multiple visible GPUs, used memory is summed and percent is averaged."
+            },
+            ["gpu-temp"] = () => new DashboardSensorPanel("gpu-temp", "GPU TEMP", "THERMALS", "C", "AccentYellow", TemperatureHistory)
+            {
+                Purpose = "How hot the GPU is running.",
+                SensorLine = "Thermal headroom for sustained workloads.",
+                ComponentLine = GpuName,
+                DetailLine = "Rising temperature during long runs can explain sudden drops in speed or clock rate.",
+                HoverDetail = "Temperature is reported by NVIDIA telemetry. With multiple visible GPUs this panel shows the hottest sampled card."
+            },
+            ["gpu-power"] = () => new DashboardSensorPanel("gpu-power", "GPU POWER", "POWER DRAW", "W", "AccentCyan", PowerHistory)
+            {
+                Purpose = "How much electrical power the GPU is drawing.",
+                SensorLine = "Instantaneous board power.",
+                ComponentLine = GpuName,
+                DetailLine = "Power spikes usually line up with active generation, rendering, or compute bursts.",
+                HoverDetail = "Power is read from NVIDIA telemetry. With multiple visible GPUs this panel sums board power across sampled cards."
+            },
+            ["gpu-core-clock"] = () => new DashboardSensorPanel("gpu-core-clock", "CORE CLOCK", "GPU SPEED", "MHz", "AccentGreen", CoreClockHistory)
+            {
+                Purpose = "How fast the GPU core is clocking.",
+                SensorLine = "Graphics/compute core frequency.",
+                ComponentLine = GpuName,
+                DetailLine = "A low clock under high load can mean the card is waiting, throttling, or power constrained.",
+                HoverDetail = "Core clock is useful beside utilization, power, and temperature. Multiple visible GPUs are averaged."
+            },
+            ["gpu-memory-clock"] = () => new DashboardSensorPanel("gpu-memory-clock", "MEM CLOCK", "VRAM SPEED", "MHz", "AccentPurple", MemoryClockHistory)
+            {
+                Purpose = "How fast GPU memory is clocking.",
+                SensorLine = "Dedicated VRAM clock frequency.",
+                ComponentLine = VramName,
+                DetailLine = "Memory clock helps explain bandwidth-heavy graphics and long-context behavior.",
+                HoverDetail = "Memory clock is reported by NVIDIA telemetry. Multiple visible GPUs are averaged."
+            }
+        };
+
+        if (defaultPanels.TryGetValue(id, out var factory))
+        {
+            return factory();
+        }
+
+        return CreateOptionalPanels().FirstOrDefault(panel => string.Equals(panel.Id, id, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private void RestoreProfile(string profileName)
+    {
+        try
+        {
+            var path = Path.Combine(GetDashboardSettingsDirectory(), $"{SanitizeFileName(profileName)}.json");
+            if (!File.Exists(path))
+            {
+                return;
+            }
+
+            var profile = JsonSerializer.Deserialize<DashboardProfile>(File.ReadAllText(path), JsonOptions);
+            if (profile?.Panels.Count > 0)
+            {
+                _isRestoringProfile = true;
+                SensorPanels.Clear();
+                foreach (var definition in profile.Panels.OrderBy(panel => panel.GridRow).ThenBy(panel => panel.GridColumn))
+                {
+                    var panel = CreatePanelById(definition.Id);
+                    if (panel != null && SensorPanels.All(existing => existing.Id != panel.Id))
+                    {
+                        panel.ViewMode = string.IsNullOrWhiteSpace(definition.ViewMode) ? panel.ViewMode : definition.ViewMode;
+                        panel.SensorSourceOverride = definition.SensorSource;
+                        SensorPanels.Add(panel);
+                    }
+                }
+
+                if (SensorPanels.Count < 4)
+                {
+                    BuildSensorPanels();
+                }
+
+                SelectSensorPanel(SensorPanels.First());
+                ActiveProfileName = profile.Name;
+                DashboardStatusText = $"Restored dashboard layout from {path}";
+            }
+        }
+        catch (Exception ex)
+        {
+            DashboardStatusText = $"Could not restore dashboard profile: {ex.Message}";
+        }
+        finally
+        {
+            _isRestoringProfile = false;
+        }
+    }
+
+    private void AutoSaveProfile()
+    {
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                var path = Path.Combine(GetDashboardSettingsDirectory(), $"{SanitizeFileName(ActiveProfileName)}.json");
+                await File.WriteAllTextAsync(path, JsonSerializer.Serialize(CreateCurrentProfile(), JsonOptions), _cts.Token);
+            }
+            catch
+            {
+                // Layout auto-save is best effort; explicit Save Profile reports errors through the UI path.
+            }
+        });
+    }
+
     private void LoadProfileNames()
     {
         try
@@ -965,8 +1231,8 @@ public partial class DashboardViewModel : ViewModelBase
                 MetricKey = panel.Id,
                 Unit = panel.Unit,
                 PanelKind = panel.Id.StartsWith("llm-", StringComparison.OrdinalIgnoreCase) ? "llm" : "hardware",
-                ViewMode = "line",
-                SensorSource = panel.SensorLine,
+                ViewMode = panel.ViewMode,
+                SensorSource = string.IsNullOrWhiteSpace(panel.SensorSourceOverride) ? panel.SensorLine : panel.SensorSourceOverride,
                 GridColumn = index % 4,
                 GridRow = index / 4,
                 ColumnSpan = 1,
@@ -1030,6 +1296,13 @@ public partial class DashboardViewModel : ViewModelBase
         }
 
         using var archive = ZipFile.Open(path, ZipArchiveMode.Create);
+        var sheets = new[]
+        {
+            ("Dashboard Summary", BuildSummaryRows()),
+            ("Hardware Samples", BuildHardwareSampleRows()),
+            ("LLM Telemetry", BuildLlmTelemetryRows()),
+            ("Benchmark History", BuildBenchmarkHistoryRows())
+        };
         WriteEntry(archive, "[Content_Types].xml", """
             <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
             <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
@@ -1037,6 +1310,9 @@ public partial class DashboardViewModel : ViewModelBase
               <Default Extension="xml" ContentType="application/xml"/>
               <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
               <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+              <Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+              <Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+              <Override PartName="/xl/worksheets/sheet4.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
             </Types>
             """);
         WriteEntry(archive, "_rels/.rels", """
@@ -1045,22 +1321,15 @@ public partial class DashboardViewModel : ViewModelBase
               <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
             </Relationships>
             """);
-        WriteEntry(archive, "xl/workbook.xml", """
-            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-            <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-              <sheets><sheet name="Dashboard Summary" sheetId="1" r:id="rId1"/></sheets>
-            </workbook>
-            """);
-        WriteEntry(archive, "xl/_rels/workbook.xml.rels", """
-            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-            <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-              <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
-            </Relationships>
-            """);
-        WriteEntry(archive, "xl/worksheets/sheet1.xml", BuildWorksheetXml());
+        WriteEntry(archive, "xl/workbook.xml", BuildWorkbookXml(sheets.Select((sheet, index) => (sheet.Item1, index + 1))));
+        WriteEntry(archive, "xl/_rels/workbook.xml.rels", BuildWorkbookRelsXml(sheets.Length));
+        for (var i = 0; i < sheets.Length; i++)
+        {
+            WriteEntry(archive, $"xl/worksheets/sheet{i + 1}.xml", BuildWorksheetXml(sheets[i].Item2));
+        }
     }
 
-    private string BuildWorksheetXml()
+    private IEnumerable<string[]> BuildSummaryRows()
     {
         var rows = new List<string[]>
         {
@@ -1083,23 +1352,146 @@ public partial class DashboardViewModel : ViewModelBase
             panel.Unit,
             panel.DetailLine
         }));
+        rows.Add(new[] { "Unavailable", "Tensor core utilization", "Unavailable", "", "Not reported unless real NVIDIA/NVML/DCGM counters are integrated." });
+        rows.Add(new[] { "Unavailable", "MFLOPS/TOPS", "Unavailable", "", "ForgeCore does not fabricate these counters from utilization or clock speed." });
+        return rows;
+    }
 
+    private IEnumerable<string[]> BuildHardwareSampleRows()
+    {
+        yield return new[] { "TimestampUtc", "Metric", "Value", "Device", "Confidence" };
+        foreach (var sample in HardwareSampleLog.TakeLast(500))
+        {
+            yield return new[]
+            {
+                sample.Timestamp.ToString("o", CultureInfo.InvariantCulture),
+                sample.MetricKey,
+                sample.Value.ToString("0.###", CultureInfo.InvariantCulture),
+                sample.DeviceIdentity?.Name ?? "system",
+                sample.Confidence.ToString("0.###", CultureInfo.InvariantCulture)
+            };
+        }
+    }
+
+    private IEnumerable<string[]> BuildLlmTelemetryRows()
+    {
+        yield return new[] { "LastRequestUtc", "Runtime", "Model", "ActiveRequests", "RequestsPerMinute", "SuccessRate", "ErrorRate", "OutputTokensPerSecond", "TTFTMs", "LatencyMs", "PromptTokens", "CompletionTokens", "TotalTokens", "EstimatedCostUsd" };
+        foreach (var sample in InferenceSampleLog.TakeLast(250))
+        {
+            yield return new[]
+            {
+                sample.LastRequestUtc?.ToString("o", CultureInfo.InvariantCulture) ?? "",
+                sample.LastRuntime,
+                sample.LastModel,
+                sample.ActiveRequests.ToString(CultureInfo.InvariantCulture),
+                sample.RequestsPerMinute.ToString("0.###", CultureInfo.InvariantCulture),
+                sample.SuccessRate.ToString("0.###", CultureInfo.InvariantCulture),
+                sample.ErrorRate.ToString("0.###", CultureInfo.InvariantCulture),
+                sample.OutputTokensPerSecond.ToString("0.###", CultureInfo.InvariantCulture),
+                sample.AverageTimeToFirstTokenMs.ToString("0.###", CultureInfo.InvariantCulture),
+                sample.AverageLatencyMs.ToString("0.###", CultureInfo.InvariantCulture),
+                sample.PromptTokens.ToString("0.###", CultureInfo.InvariantCulture),
+                sample.CompletionTokens.ToString("0.###", CultureInfo.InvariantCulture),
+                sample.TotalTokens.ToString("0.###", CultureInfo.InvariantCulture),
+                sample.EstimatedCostUsd.ToString("0.######", CultureInfo.InvariantCulture)
+            };
+        }
+    }
+
+    private IEnumerable<string[]> BuildBenchmarkHistoryRows()
+    {
+        yield return new[] { "StartedAtUtc", "Definition", "Runtime", "Model", "TokensPerSecond", "TTFTMs", "TotalDurationMs", "GeneratedTokens", "PromptTokens", "AvgPowerW", "PeakPowerW", "AttributedEnergyWh", "EnergyWh", "EstimatedCostUsd", "PowerSource" };
+        foreach (var run in BenchmarkHistorySnapshot.TakeLast(200))
+        {
+            yield return new[]
+            {
+                run.StartedAt.ToString("o", CultureInfo.InvariantCulture),
+                run.DefinitionName,
+                run.RuntimeName,
+                run.Model,
+                run.TokensPerSecond.ToString("0.###", CultureInfo.InvariantCulture),
+                run.TimeToFirstTokenMs.ToString("0.###", CultureInfo.InvariantCulture),
+                run.TotalDurationMs.ToString("0.###", CultureInfo.InvariantCulture),
+                run.GeneratedTokens.ToString(CultureInfo.InvariantCulture),
+                run.PromptTokens.ToString(CultureInfo.InvariantCulture),
+                run.AvgPowerWatts.ToString("0.###", CultureInfo.InvariantCulture),
+                run.PeakPowerWatts.ToString("0.###", CultureInfo.InvariantCulture),
+                run.AttributedEnergyWattHours.ToString("0.######", CultureInfo.InvariantCulture),
+                run.EnergyWattHours.ToString("0.######", CultureInfo.InvariantCulture),
+                run.EstimatedCostUsd.ToString("0.######", CultureInfo.InvariantCulture),
+                run.PowerSource
+            };
+        }
+    }
+
+    private static string BuildWorkbookXml(IEnumerable<(string Name, int Index)> sheets)
+    {
+        var builder = new StringBuilder();
+        builder.AppendLine("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>""");
+        builder.AppendLine("""<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>""");
+        foreach (var sheet in sheets)
+        {
+            builder.Append("<sheet name=\"")
+                .Append(System.Security.SecurityElement.Escape(sheet.Name))
+                .Append("\" sheetId=\"")
+                .Append(sheet.Index)
+                .Append("\" r:id=\"rId")
+                .Append(sheet.Index)
+                .AppendLine("\"/>");
+        }
+        builder.AppendLine("</sheets></workbook>");
+        return builder.ToString();
+    }
+
+    private static string BuildWorkbookRelsXml(int sheetCount)
+    {
+        var builder = new StringBuilder();
+        builder.AppendLine("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>""");
+        builder.AppendLine("""<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">""");
+        for (var i = 1; i <= sheetCount; i++)
+        {
+            builder.Append("<Relationship Id=\"rId")
+                .Append(i)
+                .Append("\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet")
+                .Append(i)
+                .AppendLine(".xml\"/>");
+        }
+        builder.AppendLine("</Relationships>");
+        return builder.ToString();
+    }
+
+    private static string BuildWorksheetXml(IEnumerable<string[]> rows)
+    {
         var builder = new StringBuilder();
         builder.AppendLine("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>""");
         builder.AppendLine("""<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>""");
-        for (var rowIndex = 0; rowIndex < rows.Count; rowIndex++)
+        var materialized = rows.ToList();
+        for (var rowIndex = 0; rowIndex < materialized.Count; rowIndex++)
         {
             builder.Append("<row r=\"").Append(rowIndex + 1).Append("\">");
-            for (var columnIndex = 0; columnIndex < rows[rowIndex].Length; columnIndex++)
+            for (var columnIndex = 0; columnIndex < materialized[rowIndex].Length; columnIndex++)
             {
-                builder.Append("<c r=\"").Append((char)('A' + columnIndex)).Append(rowIndex + 1).Append("\" t=\"inlineStr\"><is><t>")
-                    .Append(System.Security.SecurityElement.Escape(rows[rowIndex][columnIndex]))
+                builder.Append("<c r=\"").Append(ToColumnName(columnIndex)).Append(rowIndex + 1).Append("\" t=\"inlineStr\"><is><t>")
+                    .Append(System.Security.SecurityElement.Escape(materialized[rowIndex][columnIndex]))
                     .Append("</t></is></c>");
             }
             builder.AppendLine("</row>");
         }
         builder.AppendLine("</sheetData></worksheet>");
         return builder.ToString();
+    }
+
+    private static string ToColumnName(int index)
+    {
+        var dividend = index + 1;
+        var columnName = "";
+        while (dividend > 0)
+        {
+            var modulo = (dividend - 1) % 26;
+            columnName = Convert.ToChar('A' + modulo) + columnName;
+            dividend = (dividend - modulo) / 26;
+        }
+        return columnName;
     }
 
     private static void WriteEntry(ZipArchive archive, string path, string content)
@@ -1111,31 +1503,37 @@ public partial class DashboardViewModel : ViewModelBase
 
     private byte[] BuildPdfReport()
     {
-        var lines = new[]
-        {
-            "ForgeCore Monitor Dashboard",
-            $"Profile: {ActiveProfileName}",
-            $"Runtime: {LoadedModel.RuntimeName} - {LoadedModel.HealthText}",
-            $"Model: {LoadedModel.ModelName} ({LoadedModel.ModelState})",
-            $"Endpoint: {LoadedModel.Endpoint}",
-            $"LLM: {LlmSummaryText}",
-            $"Benchmarks: {BenchmarkSummaryText}",
-            $"Efficiency: {TokensPerWatt:0.###} tok/W, {MillisecondsPerToken:0.#} ms/token",
-            $"Hardware: CPU {CpuUtilization:0.0}%, GPU {GpuUtilization:0.0}%, RAM {RamUtilization:0.0}%, VRAM {VramUtilization:0.0}%",
-            $"GPU behavior: {GpuPowerWatts:0.0} W, {GpuTemperature:0} C, core {GpuCoreClockMhz:0} MHz, memory {GpuMemoryClockMhz:0} MHz",
-            $"Generated: {DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss}"
-        };
-
         var content = new StringBuilder();
-        content.AppendLine("BT");
-        content.AppendLine("/F1 14 Tf");
-        content.AppendLine("50 760 Td");
-        foreach (var line in lines)
-        {
-            content.Append('(').Append(EscapePdf(line)).AppendLine(") Tj");
-            content.AppendLine("0 -24 Td");
-        }
-        content.AppendLine("ET");
+        content.AppendLine("0.050 0.065 0.090 rg 0 0 612 792 re f");
+        content.AppendLine("0.430 0.545 1.000 rg 0 742 612 50 re f");
+        content.AppendLine("0.000 0.659 0.471 rg 38 701 160 5 re f");
+        content.AppendLine("0.835 0.278 0.278 rg 214 701 160 5 re f");
+        content.AppendLine("0.831 0.000 1.000 rg 390 701 160 5 re f");
+        DrawPdfText(content, "ForgeCore Monitor Dashboard", 38, 758, 20, true, "1 1 1");
+        DrawPdfText(content, $"Generated {DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss}", 390, 762, 9, false, "1 1 1");
+        DrawPdfText(content, $"Profile: {ActiveProfileName}", 38, 720, 11, true, "0.88 0.93 1");
+        DrawPdfText(content, $"Runtime: {LoadedModel.RuntimeName} | {LoadedModel.HealthText}", 38, 684, 12, true, "0.88 0.93 1");
+        DrawPdfText(content, $"Model: {LoadedModel.ModelName} ({LoadedModel.ModelState})", 38, 666, 10, false, "0.66 0.72 0.80");
+        DrawPdfText(content, $"Endpoint: {LoadedModel.Endpoint}", 38, 650, 9, false, "0.45 0.50 0.60");
+
+        DrawPdfSection(content, "Hardware", 38, 608);
+        DrawPdfText(content, $"CPU {CpuUtilization:0.0}%   RAM {RamUtilization:0.0}%   GPU {GpuUtilization:0.0}%   VRAM {VramUtilization:0.0}%", 52, 582, 12, true, "0.88 0.93 1");
+        DrawPdfText(content, $"{GpuName} | {VramName}", 52, 564, 9, false, "0.66 0.72 0.80");
+        DrawPdfText(content, $"GPU power {GpuPowerWatts:0.0} W | hottest temp {GpuTemperature:0} C | core {GpuCoreClockMhz:0} MHz | memory {GpuMemoryClockMhz:0} MHz", 52, 548, 9, false, "0.66 0.72 0.80");
+
+        DrawPdfSection(content, "Live LLM Telemetry", 38, 506);
+        DrawPdfText(content, $"{RequestsPerMinute:0.0} req/min | {OutputTokensPerSecond:0.0} tok/s | TTFT {TimeToFirstTokenMs:0} ms | latency {TotalLatencyMs:0} ms | success {SuccessRate:0.#}%", 52, 480, 11, true, "0.88 0.93 1");
+        DrawPdfText(content, LlmSummaryText, 52, 463, 9, false, "0.66 0.72 0.80");
+        DrawPdfText(content, $"Derived efficiency: {TokensPerWatt:0.###} tok/W, {MillisecondsPerToken:0.#} ms/token. These are calculated labels, not GPU tensor-core counters.", 52, 447, 9, false, "1.00 0.65 0.20");
+
+        DrawPdfSection(content, "Benchmark History", 38, 405);
+        DrawPdfText(content, $"Latest speed {LatestBenchmarkTokensPerSecond:0.0} tok/s | TTFT {LatestBenchmarkTtftMs:0} ms | energy {LatestBenchmarkEnergyWh:0.####} Wh | cost ${LatestBenchmarkCostUsd:0.######}", 52, 379, 11, true, "0.88 0.93 1");
+        DrawPdfText(content, BenchmarkSummaryText, 52, 362, 9, false, "0.66 0.72 0.80");
+
+        DrawPdfSection(content, "Metric Honesty", 38, 320);
+        DrawPdfText(content, "Tensor-core utilization: unavailable until real NVIDIA/NVML/DCGM counters are integrated.", 52, 294, 10, false, "0.88 0.93 1");
+        DrawPdfText(content, "MFLOPS/TOPS-style values: unavailable; ForgeCore does not infer them from utilization, clocks, or power.", 52, 278, 10, false, "0.88 0.93 1");
+        DrawPdfText(content, $"Export includes {HardwareSampleLog.Count} recent hardware sample(s), {InferenceSampleLog.Count} LLM telemetry snapshot(s), and {BenchmarkHistorySnapshot.Count} benchmark row(s).", 52, 244, 9, false, "0.45 0.50 0.60");
 
         var contentBytes = Encoding.ASCII.GetBytes(content.ToString());
         using var stream = new MemoryStream();
@@ -1144,27 +1542,49 @@ public partial class DashboardViewModel : ViewModelBase
         writer.WriteLine("%PDF-1.4");
         offsets.Add(stream.Position); writer.WriteLine("1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj");
         offsets.Add(stream.Position); writer.WriteLine("2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj");
-        offsets.Add(stream.Position); writer.WriteLine("3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >> endobj");
+        offsets.Add(stream.Position); writer.WriteLine("3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 6 0 R >> >> /Contents 5 0 R >> endobj");
         offsets.Add(stream.Position); writer.WriteLine("4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj");
         offsets.Add(stream.Position); writer.WriteLine($"5 0 obj << /Length {contentBytes.Length} >> stream");
         writer.Flush();
         stream.Write(contentBytes, 0, contentBytes.Length);
         writer.WriteLine();
         writer.WriteLine("endstream endobj");
+        offsets.Add(stream.Position); writer.WriteLine("6 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj");
         var xref = stream.Position;
         writer.WriteLine("xref");
-        writer.WriteLine("0 6");
+        writer.WriteLine("0 7");
         writer.WriteLine("0000000000 65535 f ");
         foreach (var offset in offsets)
         {
             writer.WriteLine($"{offset:0000000000} 00000 n ");
         }
-        writer.WriteLine("trailer << /Size 6 /Root 1 0 R >>");
+        writer.WriteLine("trailer << /Size 7 /Root 1 0 R >>");
         writer.WriteLine("startxref");
         writer.WriteLine(xref);
         writer.WriteLine("%%EOF");
         writer.Flush();
         return stream.ToArray();
+    }
+
+    private static void DrawPdfSection(StringBuilder content, string title, double x, double y)
+    {
+        content.AppendLine("0.078 0.095 0.129 rg");
+        content.Append(CultureInfo.InvariantCulture, $"{x} {y - 13} 536 32 re f\n");
+        content.AppendLine("0.141 0.165 0.212 RG");
+        content.Append(CultureInfo.InvariantCulture, $"{x} {y - 13} 536 32 re S\n");
+        DrawPdfText(content, title, x + 14, y, 12, true, "0.86 0.91 1");
+    }
+
+    private static void DrawPdfText(StringBuilder content, string text, double x, double y, double size, bool bold, string rgb)
+    {
+        var trimmed = text.Length > 118 ? text[..115] + "..." : text;
+        content.Append(rgb).AppendLine(" rg");
+        content.AppendLine("BT");
+        content.Append(bold ? "/F2 " : "/F1 ").Append(size.ToString("0.#", CultureInfo.InvariantCulture)).AppendLine(" Tf");
+        content.Append(x.ToString("0.#", CultureInfo.InvariantCulture)).Append(' ')
+            .Append(y.ToString("0.#", CultureInfo.InvariantCulture)).AppendLine(" Td");
+        content.Append('(').Append(EscapePdf(trimmed)).AppendLine(") Tj");
+        content.AppendLine("ET");
     }
 
     private static string EscapePdf(string value) =>
@@ -1243,6 +1663,18 @@ public partial class DashboardSensorPanel : ObservableObject
 
     [ObservableProperty]
     private bool _isSelected;
+
+    [ObservableProperty]
+    private string _viewMode = "line";
+
+    [ObservableProperty]
+    private string _sensorSourceOverride = "";
+
+    [ObservableProperty]
+    private double _warningThreshold;
+
+    [ObservableProperty]
+    private bool _alertsEnabled;
 
     partial void OnIsSelectedChanged(bool value)
     {

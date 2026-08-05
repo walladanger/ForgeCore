@@ -60,7 +60,18 @@ Implemented in `Lcc.Benchmarks`:
 
 * Three-tab main window: **MONITOR** (live CPU/RAM/GPU/VRAM/temp/power/clocks with sparkline histories), **SAFE CONFIGURATION** (settings editor, apply as transaction, profiles, audit log, clickable transaction history with durable rollback), **BENCHMARKS** (definitions, model, context length, keep-alive, runs to execute, warm-up toggle, active rate, run/results list with selectable run detail, compare last two, series summary, CSV export, lifetime totals).
 * `DashboardViewModel`, `ConfigurationViewModel`, `BenchmarksViewModel`, `MainViewModel` (tab host), `Sparkline` control.
-* Full DI wiring in `App.axaml.cs` (single-instance `OllamaConfigurationHandler` and `OllamaBenchmarkRunner` shared by interface + concrete registrations).
+* Full DI wiring in `App.axaml.cs` (ForgeCore configuration handler, ForgeCore `/v1` benchmark runner, runtime/agent adapters, telemetry, persistence, and view models).
+
+## Phase 4 Kickoff — Cockpit Polish
+
+Implemented in the current Phase 4 pass:
+
+* `TimeSeriesChart` hover readout, vertical crosshair, nearest-value markers, and per-lane mixed-unit labels.
+* Monitor panel reorder controls, dashboard profile restore on startup, layout auto-save after panel add/remove/reorder, and settings dialogs for sensor/source/view controls.
+* Multi-GPU-aware Monitor aggregation when `nvidia-smi` exposes multiple cards: utilization/clocks average, power and VRAM used sum, and temperature shows the hottest visible GPU. Missing GPU metrics remain unavailable rather than fabricated.
+* App-stored quick benchmarks now run through ForgeCore Server's OpenAI-compatible `/v1` endpoint via `ForgeCoreOpenAiBenchmarkRunner`; existing benchmark history, comparison, power attribution, and cost estimation remain above the runner.
+* Dashboard Excel export now writes separate sheets for dashboard summary, hardware samples, LLM telemetry, and benchmark history. The PDF export is a designed one-page cockpit report with explicit unavailable tensor/MFLOPS notes.
+* Safe Configuration now includes a runtime registry UI with endpoint health detail, validate/select staging, and Codex/OpenCode integration status surfaces.
 
 ---
 
