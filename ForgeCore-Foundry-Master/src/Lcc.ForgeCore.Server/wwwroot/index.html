@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ForgeCore Foundry</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="masthead">
+      <div>
+        <p class="eyebrow">LOCAL INFERENCE CONTROL PLANE</p>
+        <h1>ForgeCore <span>Foundry</span></h1>
+        <p class="lede">One dependable endpoint in front of every local inference engine.</p>
+      </div>
+      <div class="server-card">
+        <span class="status-dot" id="server-dot"></span>
+        <div>
+          <strong id="server-status">Checking server</strong>
+          <small>http://127.0.0.1:5271/v1</small>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="summary-grid">
+        <article class="metric-card">
+          <span>Active runtime</span>
+          <strong id="active-runtime">-</strong>
+        </article>
+        <article class="metric-card">
+          <span>Backend state</span>
+          <strong id="backend-state">Checking</strong>
+        </article>
+        <article class="metric-card code-card">
+          <span>Client base URL</span>
+          <strong>http://127.0.0.1:5271/v1</strong>
+        </article>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">PROVIDER REGISTRY</p>
+            <h2>Inference runtimes</h2>
+            <p>Edit a row, save it, then select it as ForgeCore's active backend.</p>
+          </div>
+          <button class="button button-secondary" id="refresh-button" type="button">Refresh status</button>
+        </div>
+
+        <div class="table-frame">
+          <table>
+            <thead>
+              <tr>
+                <th>Runtime</th>
+                <th>Endpoint</th>
+                <th>Executable</th>
+                <th>State</th>
+                <th class="actions-column">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="runtime-rows">
+              <tr><td colspan="5" class="loading">Loading runtime registry...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="callout">
+        <div class="callout-mark">FC</div>
+        <div>
+          <h3>ForgeCore stays available when a backend fails.</h3>
+          <p>The health endpoint reports a degraded state and the public API returns a clear 503 error. Configure llama.cpp, Lemonade, LM Studio, or another OpenAI-compatible server without changing your clients.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="runtime-dialog">
+    <form method="dialog" id="runtime-form">
+      <div class="dialog-heading">
+        <div>
+          <p class="eyebrow">EDIT PROVIDER</p>
+          <h2 id="dialog-title">Runtime settings</h2>
+        </div>
+        <button class="icon-button" value="cancel" aria-label="Close">x</button>
+      </div>
+      <div class="form-grid">
+        <label>Display name<input name="displayName" required></label>
+        <label>Type<input name="type" required></label>
+        <label class="span-two">Base URL<input name="baseUrl" type="url" required></label>
+        <label class="span-two">Executable path<input name="executablePath" placeholder="Optional path to headless server executable"></label>
+        <label class="span-two">Arguments<textarea name="arguments" rows="3"></textarea></label>
+        <label>Health path<input name="healthPath" required></label>
+        <label>Working directory<input name="workingDirectory"></label>
+        <label class="span-two">Notes<textarea name="notes" rows="2"></textarea></label>
+        <label class="check"><input name="enabled" type="checkbox"> Enabled</label>
+        <label class="check"><input name="autoStart" type="checkbox"> Start with ForgeCore</label>
+      </div>
+      <div class="dialog-actions">
+        <button class="button button-secondary" value="cancel" type="button" id="cancel-button">Cancel</button>
+        <button class="button button-primary" value="default" type="submit">Save runtime</button>
+      </div>
+      <p class="form-message" id="form-message"></p>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

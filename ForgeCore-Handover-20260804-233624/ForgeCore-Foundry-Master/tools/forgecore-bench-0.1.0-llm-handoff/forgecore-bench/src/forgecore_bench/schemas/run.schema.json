@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://forgecore.local/schemas/forgebench-run-1.0.json",
+  "title": "ForgeCore Bench Run",
+  "type": "object",
+  "required": ["schema_version", "run_id", "profile", "started_at", "finished_at", "status", "host", "results"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "run_id": {"type": "string", "format": "uuid"},
+    "profile": {"type": "string"},
+    "package_version": {"type": "string"},
+    "started_at": {"type": "string", "format": "date-time"},
+    "finished_at": {"type": "string", "format": "date-time"},
+    "duration_seconds": {"type": "number", "minimum": 0},
+    "status": {"enum": ["pass", "warn", "fail", "skipped", "error"]},
+    "score": {"type": ["number", "null"], "minimum": 0, "maximum": 100},
+    "host": {"type": "object"},
+    "config": {"type": "object"},
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["test_id", "name", "status", "started_at", "duration_seconds", "metrics"],
+        "properties": {
+          "test_id": {"type": "string"},
+          "name": {"type": "string"},
+          "status": {"enum": ["pass", "warn", "fail", "skipped", "error"]},
+          "started_at": {"type": "string", "format": "date-time"},
+          "duration_seconds": {"type": "number", "minimum": 0},
+          "metrics": {"type": "object"},
+          "details": {"type": "object"},
+          "message": {"type": "string"},
+          "error": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "rule_outcomes": {"type": "array"}
+  }
+}

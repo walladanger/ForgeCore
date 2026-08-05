@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>0.2.0</Version>
+    <AssemblyVersion>0.2.0.0</AssemblyVersion>
+    <FileVersion>0.2.0.0</FileVersion>
+    <InformationalVersion>0.2.0</InformationalVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Folder Include="Models\" />
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.0" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.0" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.0" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.0" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.10" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.10" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Console" Version="10.0.10" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.10" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Lcc.Contracts\Lcc.Contracts.csproj" />
+    <ProjectReference Include="..\Lcc.Core\Lcc.Core.csproj" />
+    <ProjectReference Include="..\Lcc.Infrastructure\Lcc.Infrastructure.csproj" />
+    <ProjectReference Include="..\Lcc.Telemetry\Lcc.Telemetry.csproj" />
+    <ProjectReference Include="..\Lcc.Configuration\Lcc.Configuration.csproj" />
+    <ProjectReference Include="..\Lcc.Benchmarks\Lcc.Benchmarks.csproj" />
+    <ProjectReference Include="..\Lcc.Platform.Windows\Lcc.Platform.Windows.csproj" />
+    <ProjectReference Include="..\Lcc.Gpu.Nvidia\Lcc.Gpu.Nvidia.csproj" />
+    <ProjectReference Include="..\Lcc.Runtime.Ollama\Lcc.Runtime.Ollama.csproj" />
+    <ProjectReference Include="..\Lcc.Agent.Codex\Lcc.Agent.Codex.csproj" />
+  </ItemGroup>
+</Project>

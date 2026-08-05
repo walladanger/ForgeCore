@@ -1,0 +1,768 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Lcc.App.ViewModels"
+        xmlns:ctrls="using:Lcc.App.Controls"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="720"
+        Width="1100" Height="720"
+        WindowStartupLocation="CenterScreen"
+        x:Class="Lcc.App.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Icon="/Assets/avalonia-logo.ico"
+        Title="LLM Control Center v0.2.0"
+        Background="{DynamicResource WindowBg}">
+
+    <Window.Styles>
+        <Style Selector="Border.benchmark-test-card:pointerover">
+            <Setter Property="BoxShadow" Value="0 0 24 0 #806E8BFF"/>
+        </Style>
+        <Style Selector="Border.benchmark-detail-rail:pointerover">
+            <Setter Property="BoxShadow" Value="0 0 24 0 #5500FF66"/>
+        </Style>
+        <Style Selector="Border.sensor-panel:pointerover">
+            <Setter Property="BoxShadow" Value="0 0 24 0 #6650B7FF"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="Auto, *">
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Margin="24,20,24,0">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <Border Width="10" Height="10" CornerRadius="3" Background="{DynamicResource AccentBlue}" VerticalAlignment="Center"/>
+                <StackPanel>
+                    <TextBlock Text="LLM CONTROL CENTER" FontSize="20" FontWeight="Black" LetterSpacing="2" Foreground="{DynamicResource TextPrimary}"/>
+                    <TextBlock Text="Local Runtime &amp; Telemetry Hub" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,2,0,0"/>
+                </StackPanel>
+                <!-- Theme selector -->
+<Button Padding="8" CornerRadius="8" Background="Transparent" BorderThickness="0"
+                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-4,0,0"
+                        x:Name="SettingsButton" Click="SettingsButton_Click">
+                    <TextBlock Text="⚙️" FontSize="16"/>
+                </Button>
+
+<Button Padding="8" CornerRadius="8" Background="Transparent" BorderThickness="0"
+        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-4,0,0"
+        x:Name="ThemeButton" Click="ThemeButton_Click">
+    <TextBlock Text="🎨" FontSize="16"/>
+</Button>
+<StackPanel Orientation="Horizontal" Spacing="6">
+    <TextBlock Text="&#x1F3A8;" FontSize="16" VerticalAlignment="Center"/>
+    <TextBlock Text="Theme" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center"/>
+</StackPanel>
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Tabs -->
+        <TabControl Grid.Row="1" Margin="24,16,24,24" Background="Transparent" SelectedIndex="{Binding SelectedTab}">
+            <TabItem>
+                <TabItem.Header>
+                    <Border Background="#EEF2F7" BorderBrush="#CAD3E1" BorderThickness="1" CornerRadius="8" Padding="10,5">
+                        <TextBlock Text="MONITOR" FontSize="16" FontWeight="SemiBold" Foreground="#102033"/>
+                    </Border>
+                </TabItem.Header>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="16" Margin="0,14,0,0" DataContext="{Binding Dashboard}">
+                        <!-- Header zones -->
+                        <Grid ColumnDefinitions="3*, 6*, 3*" ColumnSpacing="10">
+                            <Border Background="{DynamicResource PanelBg}" CornerRadius="10" BorderThickness="2" BorderBrush="{DynamicResource AccentBlue}" Padding="14">
+                                <StackPanel Spacing="7">
+                                    <TextBlock Text="MODEL / RUNTIME" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}"/>
+                                    <Grid ColumnDefinitions="Auto, *" RowDefinitions="Auto, Auto, Auto, Auto" ColumnSpacing="10" RowSpacing="4">
+                                        <TextBlock Text="Runtime" FontSize="10" Foreground="{DynamicResource TextMuted}"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding LoadedModel.RuntimeName}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Row="1" Text="Model" FontSize="10" Foreground="{DynamicResource TextMuted}"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding LoadedModel.ModelName}" FontSize="11" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Row="2" Text="State" FontSize="10" Foreground="{DynamicResource TextMuted}"/>
+                                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding LoadedModel.ModelState}" FontSize="11" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Row="3" Text="Endpoint" FontSize="10" Foreground="{DynamicResource TextMuted}"/>
+                                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding LoadedModel.Endpoint}" FontSize="10.5" Foreground="{DynamicResource TextDim}" TextTrimming="CharacterEllipsis"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="1" Background="{DynamicResource PanelBg}" CornerRadius="10" BorderThickness="2" BorderBrush="{DynamicResource AccentGreen}" Padding="14">
+                                <Grid ColumnDefinitions="*, *" RowDefinitions="Auto, Auto, Auto, Auto" ColumnSpacing="16" RowSpacing="6">
+                                    <TextBlock Text="DASHBOARD PROFILE" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentGreen}"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding DashboardStatusText}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis"/>
+                                    <StackPanel Grid.Row="1" Spacing="2">
+                                        <TextBlock Text="{Binding ActiveProfileName}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding StatusText}" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
+                                    </StackPanel>
+                                    <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="Auto, *" RowDefinitions="Auto, Auto, Auto" ColumnSpacing="8" RowSpacing="2">
+                                        <TextBlock Text="Selected" FontSize="10" Foreground="{DynamicResource TextMuted}"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding SelectedPanelTitle}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Row="1" Text="Window" FontSize="10" Foreground="{DynamicResource TextMuted}"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding CurrentTimeWindow}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Grid.Row="2" Text="Charts" FontSize="10" Foreground="{DynamicResource TextMuted}"/>
+                                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding ActiveChartMode}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis"/>
+                                    </Grid>
+                                    <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding LlmSummaryText}" FontSize="10.5" Foreground="{DynamicResource AccentOrange}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding BenchmarkSummaryText}" FontSize="10.5" Foreground="{DynamicResource AccentBlue}" TextTrimming="CharacterEllipsis"/>
+                                </Grid>
+                            </Border>
+                            <Border Grid.Column="2" Background="{DynamicResource PanelBg}" CornerRadius="10" BorderThickness="2" BorderBrush="{DynamicResource AccentPurple}" Padding="12">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="DASHBOARD TOOLS" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentPurple}"/>
+                                    <ComboBox ItemsSource="{Binding DashboardProfileNames}" SelectedItem="{Binding ActiveProfileName}" MinWidth="190" FontSize="11"/>
+                                    <WrapPanel>
+                                        <Button Content="+" Command="{Binding AddPanelCommand}" Width="30" Height="28" Margin="0,0,5,5" ToolTip.Tip="Add another hardware or LLM panel."/>
+                                        <Button Content="-" Command="{Binding RemoveSelectedPanelCommand}" Width="30" Height="28" Margin="0,0,5,5" ToolTip.Tip="Remove the selected panel."/>
+                                        <Button Content="💾" Command="{Binding SaveProfileCommand}" Width="30" Height="28" Margin="0,0,5,5" ToolTip.Tip="Save this dashboard profile."/>
+                                        <Button Content="PDF" Command="{Binding ExportPdfCommand}" Width="42" Height="28" Margin="0,0,5,5" FontSize="10" ToolTip.Tip="Export a dashboard PDF report."/>
+                                        <Button Content="XLS" Command="{Binding ExportExcelCommand}" Width="42" Height="28" Margin="0,0,5,5" FontSize="10" ToolTip.Tip="Export a real Excel workbook."/>
+                                        <Button Content="CSV" Command="{Binding ExportCsvCommand}" Width="42" Height="28" Margin="0,0,5,5" FontSize="10" ToolTip.Tip="Export visible metrics as CSV."/>
+                                        <Button Content="JSON" Command="{Binding ExportJsonProfileCommand}" Width="48" Height="28" Margin="0,0,5,5" FontSize="10" ToolTip.Tip="Export profile JSON."/>
+                                        <Button Content="✎" Command="{Binding ToggleLayoutEditCommand}" Width="30" Height="28" Margin="0,0,5,5" ToolTip.Tip="Toggle layout edit mode."/>
+                                        <Button Content="⏯" Command="{Binding ToggleSamplingCommand}" Width="34" Height="28" Margin="0,0,5,5" ToolTip.Tip="{Binding ButtonText}"/>
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- Eight sensor cards -->
+                        <ItemsControl ItemsSource="{Binding SensorPanels}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="4"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Classes="sensor-panel" Margin="0,0,10,10" Background="{DynamicResource PanelBg}" CornerRadius="12"
+                                            BorderThickness="{Binding CardBorderThickness}" BorderBrush="{Binding CardBorderBrush}" Padding="14"
+                                            ClipToBounds="False" PointerPressed="DashboardSensorPanel_PointerPressed" Tag="{Binding}">
+                                        <ToolTip.Tip>
+                                            <Border Background="{DynamicResource HeaderBg}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12" MaxWidth="420">
+                                                <StackPanel Spacing="6">
+                                                    <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+                                                    <TextBlock Text="{Binding Purpose}" FontSize="11" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                                                    <TextBlock Text="{Binding HoverDetail}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                                                    <TextBlock Text="{Binding DetailLine}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </ToolTip.Tip>
+                                        <Grid RowDefinitions="Auto, Auto, Auto, *, Auto" RowSpacing="7">
+                                            <Grid ColumnDefinitions="Auto, *, Auto" ColumnSpacing="8">
+                                                <Border Width="4" Height="16" Background="{Binding AccentBrush}" CornerRadius="2" VerticalAlignment="Center"/>
+                                                <StackPanel Grid.Column="1" Spacing="1">
+                                                    <TextBlock Text="{Binding Title}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+                                                    <TextBlock Text="{Binding Subtitle}" FontSize="9.5" Foreground="{DynamicResource TextMuted}"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="3">
+                                                    <Button Content="⚙" Padding="5,3" FontSize="10" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMuted}" ToolTip.Tip="{Binding GearTip}"/>
+                                                    <Button Content="ϟ" Padding="5,3" FontSize="10" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMuted}" ToolTip.Tip="{Binding SensorTip}"/>
+                                                    <Button Content="◒" Padding="5,3" FontSize="10" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMuted}" ToolTip.Tip="{Binding ViewTip}"/>
+                                                    <Button Content="⤢" Padding="5,3" FontSize="10" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMuted}" Click="SensorPanelExpandWindow_Click" Tag="{Binding}"
+                                                            ToolTip.Tip="Open this sensor in a separate window with the same controls."/>
+                                                </StackPanel>
+                                            </Grid>
+                                            <StackPanel Grid.Row="1" Orientation="Horizontal">
+                                                <TextBlock Text="{Binding ValueText}" FontSize="34" FontWeight="Light" Foreground="{Binding AccentBrush}"/>
+                                                <TextBlock Text="{Binding Unit}" FontSize="13" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Bottom" Margin="4,0,0,7"/>
+                                            </StackPanel>
+                                            <TextBlock Grid.Row="2" Text="{Binding Purpose}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                                            <ctrls:Sparkline Grid.Row="3" Height="38" Values="{Binding History}" LineBrush="{Binding AccentBrush}" LineThickness="2"/>
+                                            <StackPanel Grid.Row="4" Spacing="2">
+                                                <TextBlock Text="{Binding SensorLine}" FontSize="10" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding ComponentLine}" FontSize="9.5" Foreground="{DynamicResource TextDim}" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding DetailLine}" FontSize="9.5" Foreground="{DynamicResource AccentOrange}" TextWrapping="Wrap" MaxHeight="30"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Axis-aware dashboard charts -->
+                        <ItemsControl ItemsSource="{Binding ChartPanels}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="2"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Margin="0,0,10,10" Background="{DynamicResource PanelBg}" CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Padding="14" MinHeight="255">
+                                        <ToolTip.Tip>
+                                            <Border Background="{DynamicResource HeaderBg}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12" MaxWidth="440">
+                                                <StackPanel Spacing="6">
+                                                    <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+                                                    <TextBlock Text="{Binding Summary}" FontSize="11" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                                                    <TextBlock Text="{Binding DetailText}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </ToolTip.Tip>
+                                        <Grid RowDefinitions="Auto, Auto, *" RowSpacing="8">
+                                            <Grid ColumnDefinitions="*, Auto">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+                                                    <TextBlock Text="{Binding Summary}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" MaxHeight="34"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="3" VerticalAlignment="Top">
+                                                    <Button Content="⚙" Padding="5,3" FontSize="10" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMuted}" ToolTip.Tip="{Binding GearTip}"/>
+                                                    <Button Content="ϟ" Padding="5,3" FontSize="10" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMuted}" ToolTip.Tip="{Binding SensorTip}"/>
+                                                    <Button Content="◒" Padding="5,3" FontSize="10" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMuted}" ToolTip.Tip="{Binding ViewTip}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                            <TextBlock Grid.Row="1" Text="Bottom axis is time. Each stacked lane keeps its own y-axis and unit." FontSize="10" Foreground="{DynamicResource TextDim}"/>
+                                            <ctrls:TimeSeriesChart Grid.Row="2" Height="178" Lanes="{Binding Lanes}"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem>
+                <TabItem.Header>
+                    <Border Background="#EEF2F7" BorderBrush="#CAD3E1" BorderThickness="1" CornerRadius="8" Padding="10,5">
+                        <TextBlock Text="SAFE CONFIGURATION" FontSize="16" FontWeight="SemiBold" Foreground="#102033"/>
+                    </Border>
+                </TabItem.Header>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <Grid ColumnDefinitions="1.4*, 1*" Margin="0,14,0,0" DataContext="{Binding Configuration}">
+                    <StackPanel Grid.Column="0" Spacing="14" Margin="0,0,12,0">
+                        <Border Background="{DynamicResource PanelBg}" CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Padding="16">
+                            <StackPanel Spacing="12">
+                                <TextBlock Text="OLLAMA SETTINGS" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+                                <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                                <ItemsControl ItemsSource="{Binding Settings}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{DynamicResource CardBg}" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Padding="12" Margin="0,0,0,8">
+                                                <Grid RowDefinitions="Auto, Auto, Auto">
+                                                    <Grid ColumnDefinitions="*, Auto">
+                                                        <StackPanel Spacing="2">
+                                                            <TextBlock Text="{Binding DisplayName}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                                                            <TextBlock Text="{Binding Description}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                                            <TextBlock Text="{Binding StateText}" FontSize="10" Foreground="{Binding StateColor}" FontWeight="Bold"/>
+                                                            <TextBlock Text="{Binding Message}" FontSize="9.5" Foreground="{DynamicResource TextDim}" MaxWidth="260" TextWrapping="Wrap"/>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                    <Grid Grid.Row="1" ColumnDefinitions="Auto, *, Auto" Margin="0,8,0,0">
+                                                        <TextBlock Text="current:" FontSize="10" Foreground="{DynamicResource TextDim}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                        <TextBlock Grid.Column="1" Text="{Binding CurrentValue}" FontSize="11" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Grid.Column="2" Text="restart" FontSize="9" Foreground="{DynamicResource AccentYellow}" IsVisible="{Binding RequiresRestart}"/>
+                                                    </Grid>
+                                                    <TextBox Grid.Row="2" Text="{Binding RequestedValue}" Margin="0,8,0,0"
+                                                             Background="{DynamicResource TextBoxBg}" Foreground="{DynamicResource TextPrimary}" BorderBrush="{DynamicResource BorderBrush}"
+                                                             FontSize="12" CornerRadius="6" Padding="8,6"/>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <Button Content="Apply Changes (transaction)" Command="{Binding ApplyCommand}" IsEnabled="{Binding !IsBusy}"
+                                            Background="{DynamicResource AccentBlue}" Foreground="White" FontWeight="SemiBold" Padding="16,9" CornerRadius="8"/>
+                                    <Button Content="Refresh" Command="{Binding RefreshCommand}" IsEnabled="{Binding !IsBusy}"
+                                            Background="{DynamicResource BorderBrush}" Foreground="White" Padding="14,9" CornerRadius="8"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Profile management -->
+                        <Border Background="{DynamicResource PanelBg}" CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Padding="16">
+                            <StackPanel Spacing="10">
+                                <TextBlock Text="PROFILES" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+                                <ComboBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}" HorizontalAlignment="Stretch">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding IsActive, StringFormat='(active v{0})'}" Foreground="{DynamicResource StatusSuccess}" IsVisible="{Binding IsActive}"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <Grid ColumnDefinitions="*, Auto, Auto, Auto" ColumnSpacing="8">
+                                    <TextBox Grid.Column="0" Text="{Binding NewProfileName}" PlaceholderText="New profile name" Background="{DynamicResource TextBoxBg}" Foreground="{DynamicResource TextPrimary}"/>
+                                    <Button Grid.Column="1" Content="Save" Command="{Binding SaveProfileCommand}" Background="{DynamicResource BorderBrush}" Foreground="White"/>
+                                    <Button Grid.Column="2" Content="Activate" Command="{Binding ActivateProfileCommand}" Background="{DynamicResource BorderBrush}" Foreground="White"/>
+                                    <Button Grid.Column="3" Content="Delete" Command="{Binding DeleteProfileCommand}" Background="{DynamicResource BorderBrush}" Foreground="White"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Audit log -->
+                        <Border Background="{DynamicResource PanelBg}" CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Padding="16">
+                            <StackPanel Spacing="10">
+                                <TextBlock Text="AUDIT LOG" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+                                <ItemsControl ItemsSource="{Binding AuditEntries}" MaxHeight="220">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid ColumnDefinitions="Auto, Auto, *, Auto" Margin="0,0,0,5">
+                                                <TextBlock Grid.Column="0" Text="{Binding Timestamp, StringFormat={}{0:HH:mm:ss}}" FontSize="10" Foreground="{DynamicResource TextDim}" Margin="0,0,10,0"/>
+                                                <TextBlock Grid.Column="1" Text="{Binding Category}" FontSize="10" Foreground="{DynamicResource AccentBlue}" Margin="0,0,10,0"/>
+                                                <TextBlock Grid.Column="2" Text="{Binding Detail}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Grid.Column="3" Text="{Binding Result}" FontSize="10" Foreground="{DynamicResource TextMuted}"/>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Transactions -->
+                    <Border Grid.Column="1" Background="{DynamicResource PanelBg}" CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Padding="16">
+                        <StackPanel Spacing="10">
+                            <Grid ColumnDefinitions="*, Auto">
+                                <TextBlock Text="TRANSACTION HISTORY" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+                                <Button Grid.Column="1" Content="Rollback selected" Command="{Binding RollbackTransactionCommand}"
+                                        IsEnabled="{Binding !IsBusy}" Background="{DynamicResource AccentYellow}" Foreground="#0D1117"
+                                        FontWeight="SemiBold" Padding="10,6" CornerRadius="7"/>
+                            </Grid>
+                            <TextBlock Text="Select a committed transaction to restore its previous values through the full safety pipeline."
+                                       FontSize="10" Foreground="{DynamicResource TextDim}" TextWrapping="Wrap"/>
+                            <ItemsControl ItemsSource="{Binding Transactions}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource CardBg}" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Padding="12" Margin="0,0,0,8"
+                                                PointerPressed="TransactionBorder_PointerPressed" Tag="{Binding}">
+                                            <StackPanel Spacing="6">
+                                                <Grid ColumnDefinitions="*, Auto">
+                                                    <TextBlock Text="{Binding Description}" FontSize="11.5" Foreground="{DynamicResource TextPrimary}" FontWeight="SemiBold"/>
+                                                    <TextBlock Grid.Column="1" Text="{Binding Status}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}"/>
+                                                </Grid>
+                                                <TextBlock Text="{Binding StartedAt, StringFormat={}{0:yyyy-MM-dd HH:mm:ss} UTC}" FontSize="10" Foreground="{DynamicResource TextDim}"/>
+                                                <ItemsControl ItemsSource="{Binding Reports}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Grid ColumnDefinitions="Auto, Auto, *">
+                                                                <TextBlock Grid.Column="0" Text="{Binding SettingKey}" FontSize="10" Foreground="{DynamicResource TextMuted}" Margin="0,0,10,0"/>
+                                                                <TextBlock Grid.Column="1" Text="{Binding State}" FontSize="10" FontWeight="Bold" Margin="0,0,10,0"
+                                                                           Foreground="{DynamicResource TextSecondary}"/>
+                                                                <TextBlock Grid.Column="2" Text="{Binding Message}" FontSize="9.5" Foreground="{DynamicResource TextDim}" TextTrimming="CharacterEllipsis"/>
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem>
+                <TabItem.Header>
+                    <Border Background="#EEF2F7" BorderBrush="#CAD3E1" BorderThickness="1" CornerRadius="8" Padding="10,5">
+                        <TextBlock Text="BENCHMARKS" FontSize="16" FontWeight="SemiBold" Foreground="#102033"/>
+                    </Border>
+                </TabItem.Header>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="12" Margin="0,14,0,0" DataContext="{Binding Benchmarks}">
+                        <Border Background="{DynamicResource HeaderBg}" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Padding="12">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="{Binding BenchmarkPageGuide}" FontSize="11" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding DistributionGuideText}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding ActiveLaneText}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentYellow}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{DynamicResource PanelBg}" CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Padding="14">
+                            <Grid ColumnDefinitions="3*, 1*" ColumnSpacing="14">
+                                <Grid Grid.Column="0" RowDefinitions="Auto, *" RowSpacing="10">
+                                    <StackPanel Spacing="3">
+                                        <TextBlock Text="BENCHMARK DASHBOARD" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"
+                                                   ToolTip.Tip="Every row is an actionable benchmark. Select a row to load its plain-language and technical details on the right."/>
+                                        <TextBlock Text="Pick the improvement you care about first: faster answers, faster RAM, more graphics power, longer context, more load, or stability. Expand only when you need setup-level detail." FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" MaxHeight="620">
+                                        <ItemsControl ItemsSource="{Binding BenchmarkPanels}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Classes="benchmark-test-card" Background="{DynamicResource CardBg}" CornerRadius="12"
+                                                            BorderThickness="{Binding CardBorderThickness}" BorderBrush="{Binding CardBorderBrush}"
+                                                            Padding="12" Margin="0,0,10,10" ClipToBounds="False"
+                                                            PointerPressed="BenchmarkPanelBorder_PointerPressed" Tag="{Binding}">
+                                                        <Grid RowDefinitions="Auto, Auto, Auto, Auto" RowSpacing="9">
+                                                            <Grid ColumnDefinitions="Auto, *, Auto, Auto" ColumnSpacing="10">
+                                                                <Border Width="5" Height="44" Background="{Binding AccentBrush}" CornerRadius="3" VerticalAlignment="Center"/>
+                                                                <StackPanel Grid.Column="1" Spacing="3">
+                                                                    <TextBlock Text="{Binding HumanOutcome}" FontSize="15" FontWeight="Black" Foreground="{DynamicResource TextPrimary}"/>
+                                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                                        <TextBlock Text="{Binding Title}" FontSize="11" FontWeight="SemiBold" Foreground="{Binding AccentBrush}"/>
+                                                                        <TextBlock Text="{Binding Lane}" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
+                                                                    </StackPanel>
+                                                                </StackPanel>
+                                                                <TextBlock Grid.Column="2" Text="{Binding StateText}" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource AccentYellow}" VerticalAlignment="Center"/>
+                                                                <Button Grid.Column="3" Content="{Binding DetailToggleText}" Click="BenchmarkPanelExpand_Click" Tag="{Binding}"
+                                                                        Background="{DynamicResource BorderBrush}" Foreground="White" Padding="10,6" CornerRadius="7"
+                                                                        ToolTip.Tip="Expands this test row with technical measurements, requirements, outputs, and failure modes."/>
+                                                            </Grid>
+                                                            <Grid Grid.Row="1" ColumnDefinitions="1.25*, 1*" ColumnSpacing="12">
+                                                                <StackPanel Spacing="4">
+                                                                    <TextBlock Text="{Binding HumanSummary}" FontSize="11" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                                                                    <TextBlock Text="{Binding Summary}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                                                                </StackPanel>
+                                                                <ctrls:BenchmarkVisual Grid.Column="1" Height="108"
+                                                                                       Values="{Binding VisualValues}"
+                                                                                       SecondaryValues="{Binding SecondaryVisualValues}"
+                                                                                       AccentBrush="{Binding AccentBrush}"
+                                                                                       SecondaryBrush="{DynamicResource AccentOrange}"
+                                                                                       LeftLabel="{Binding VisualLeftLabel}"
+                                                                                       RightLabel="{Binding VisualRightLabel}"
+                                                                                       AxisLabel="{Binding VisualAxisLabel}"
+                                                                                       GoalLabel="{Binding VisualGoalLabel}"
+                                                                                       Caption="{Binding VisualCaption}"/>
+                                                            </Grid>
+                                                            <Border Grid.Row="2" Background="{DynamicResource HeaderBg}" CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Padding="10,8">
+                                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                                    <TextBlock Text="TESTS" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource AccentCyan}" VerticalAlignment="Center"/>
+                                                                    <TextBlock Text="{Binding ComponentFocus}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                                                </StackPanel>
+                                                            </Border>
+                                                            <StackPanel Grid.Row="3" IsVisible="{Binding IsExpanded}" Spacing="8">
+                                                                <Expander Header="Plain-English read" IsExpanded="True">
+                                                                    <TextBlock Text="{Binding HumanSummary}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="10,4,10,10"/>
+                                                                </Expander>
+                                                                <Expander Header="Technical measurements">
+                                                                    <TextBlock Text="{Binding Measurements}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="10,4,10,10"/>
+                                                                </Expander>
+                                                                <Expander Header="Setup requirements">
+                                                                    <TextBlock Text="{Binding Requirements}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="10,4,10,10"/>
+                                                                </Expander>
+                                                                <Expander Header="Outputs and failure modes">
+                                                                    <StackPanel Margin="10,4,10,10" Spacing="6">
+                                                                        <TextBlock Text="{Binding Outputs}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                                                                        <TextBlock Text="{Binding FailureModes}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                                                                    </StackPanel>
+                                                                </Expander>
+                                                            </StackPanel>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </Grid>
+
+                                <Border Grid.Column="1" Classes="benchmark-detail-rail" Background="{DynamicResource CardBg}" CornerRadius="12"
+                                        BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Padding="14" ClipToBounds="False"
+                                        DataContext="{Binding SelectedBenchmarkPanel}">
+                                    <Grid RowDefinitions="Auto, Auto, Auto, Auto, Auto, *, Auto" RowSpacing="11">
+                                        <TextBlock Text="SELECTED TEST" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+                                        <StackPanel Grid.Row="1" Spacing="5">
+                                            <TextBlock Text="{Binding HumanOutcome}" FontSize="18" FontWeight="Black" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" Foreground="{Binding AccentBrush}" TextWrapping="Wrap"/>
+                                            <TextBlock Text="{Binding HumanSummary}" FontSize="11" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <ctrls:BenchmarkVisual Grid.Row="2" Height="150"
+                                                               Values="{Binding VisualValues}"
+                                                               SecondaryValues="{Binding SecondaryVisualValues}"
+                                                               AccentBrush="{Binding AccentBrush}"
+                                                               SecondaryBrush="{DynamicResource AccentOrange}"
+                                                               LeftLabel="{Binding VisualLeftLabel}"
+                                                               RightLabel="{Binding VisualRightLabel}"
+                                                               AxisLabel="{Binding VisualAxisLabel}"
+                                                               GoalLabel="{Binding VisualGoalLabel}"
+                                                               Caption="{Binding VisualCaption}"/>
+                                        <Border Grid.Row="3" Background="{DynamicResource HeaderBg}" CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Padding="10">
+                                            <StackPanel Spacing="4">
+                                                <TextBlock Text="COMPONENTS" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource AccentCyan}"/>
+                                                <TextBlock Text="{Binding ComponentFocus}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <StackPanel Grid.Row="4" Spacing="7">
+                                            <TextBlock Text="METRICS THIS TEST CAN EXPLAIN" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource AccentYellow}"/>
+                                            <TextBlock Text="{Binding Measurements}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <ScrollViewer Grid.Row="5" VerticalScrollBarVisibility="Auto">
+                                            <StackPanel Spacing="8">
+                                                <Expander Header="Requirements">
+                                                    <TextBlock Text="{Binding Requirements}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="10,4,10,10"/>
+                                                </Expander>
+                                                <Expander Header="Artifacts / output files">
+                                                    <TextBlock Text="{Binding Outputs}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="10,4,10,10"/>
+                                                </Expander>
+                                                <Expander Header="If it fails">
+                                                    <TextBlock Text="{Binding FailureModes}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="10,4,10,10"/>
+                                                </Expander>
+                                            </StackPanel>
+                                        </ScrollViewer>
+                                        <Button Grid.Row="6" Content="{Binding ActionLabel}" Click="BenchmarkPanelRun_Click" Tag="{Binding}"
+                                                Background="{Binding AccentBrush}" Foreground="#061016" FontWeight="SemiBold" Padding="14,9" CornerRadius="8"
+                                                ToolTip.Tip="Runs the selected benchmark and highlights the matching result lane."/>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <Border Background="{DynamicResource PanelBg}" CornerRadius="12" BorderThickness="{Binding OllamaPanelBorderThickness}" BorderBrush="{Binding OllamaPanelBorderBrush}" Padding="14">
+                            <StackPanel Spacing="12">
+                                <Grid ColumnDefinitions="*, Auto">
+                                    <TextBlock Text="OLLAMA QUICK BENCH" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"
+                                               ToolTip.Tip="Runs the app's built-in Ollama benchmark and saves results to the local LLM Control Center history."/>
+                                    <Button Grid.Column="1" Content="Run" Command="{Binding RunBenchmarkCommand}" IsEnabled="{Binding !IsRunning}"
+                                            Background="{DynamicResource AccentBlue}" Foreground="White" FontWeight="SemiBold" Padding="16,7" CornerRadius="8"
+                                            ToolTip.Tip="Starts the selected Ollama benchmark definition against the selected model, then stores the result in Benchmark Results."/>
+                                </Grid>
+                                <TextBlock Text="{Binding SelectedDefinitionDetail}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding OllamaQuickBenchGuideText}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                                <UniformGrid Columns="3" Rows="2">
+                                    <StackPanel Spacing="4" Margin="0,0,8,0">
+                                        <TextBlock Text="DEFINITION" FontSize="10" Foreground="{DynamicResource TextMuted}"
+                                                   ToolTip.Tip="Which built-in prompt size and output length to run."/>
+                                        <ComboBox ItemsSource="{Binding Definitions}" SelectedItem="{Binding SelectedDefinition}" HorizontalAlignment="Stretch"
+                                                  ToolTip.Tip="Short, medium, and long definitions change the generated prompt and max token target.">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Spacing="2">
+                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                                        <TextBlock Text="{Binding Description}" FontSize="9.5" Foreground="{DynamicResource TextMuted}"/>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel Spacing="4" Margin="0,0,8,0">
+                                        <TextBlock Text="MODEL" FontSize="10" Foreground="{DynamicResource TextMuted}"
+                                                   ToolTip.Tip="The Ollama model that will receive the benchmark prompt."/>
+                                        <ComboBox ItemsSource="{Binding Models}" SelectedItem="{Binding SelectedModel}" HorizontalAlignment="Stretch"
+                                                  ToolTip.Tip="Loaded from the local Ollama API. Empty means Ollama did not return a model list."/>
+                                    </StackPanel>
+                                    <StackPanel Spacing="4" Margin="0,0,8,0">
+                                        <TextBlock Text="RUNS" FontSize="10" Foreground="{DynamicResource TextMuted}"
+                                                   ToolTip.Tip="How many repeated runs to execute for the same definition and model."/>
+                                        <NumericUpDown Value="{Binding RunsToExecute}" Minimum="1" Maximum="10" HorizontalAlignment="Stretch"
+                                                       Background="{DynamicResource TextBoxBg}" Foreground="{DynamicResource TextPrimary}"
+                                                       ToolTip.Tip="Use multiple runs to average out one-off latency and power spikes."/>
+                                        <CheckBox Content="Warm up first" IsChecked="{Binding WarmUpBeforeRun}" Foreground="{DynamicResource TextMuted}" FontSize="10"
+                                                  ToolTip.Tip="Runs a tiny discarded prompt first so model loading does not distort timed runs."/>
+                                    </StackPanel>
+                                    <StackPanel Spacing="4" Margin="0,0,8,0">
+                                        <TextBlock Text="CONTEXT" FontSize="10" Foreground="{DynamicResource TextMuted}"
+                                                   ToolTip.Tip="Requested context length sent to Ollama for the run."/>
+                                        <TextBox Text="{Binding ContextLength}" Background="{DynamicResource TextBoxBg}" Foreground="{DynamicResource TextPrimary}"
+                                                 ToolTip.Tip="Higher context can increase memory pressure and prefill latency."/>
+                                    </StackPanel>
+                                    <StackPanel Spacing="4" Margin="0,0,8,0">
+                                        <TextBlock Text="KEEP ALIVE" FontSize="10" Foreground="{DynamicResource TextMuted}"
+                                                   ToolTip.Tip="How long Ollama should keep the model resident after the request."/>
+                                        <TextBox Text="{Binding KeepAlive}" Background="{DynamicResource TextBoxBg}" Foreground="{DynamicResource TextPrimary}"
+                                                 ToolTip.Tip="Examples: 5m, 1h. Longer values reduce reloads but keep VRAM occupied."/>
+                                    </StackPanel>
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="RATE $/kWh" FontSize="10" Foreground="{DynamicResource TextMuted}"
+                                                   ToolTip.Tip="Electricity price used for estimated run cost."/>
+                                        <TextBox Text="{Binding ElectricityRate}" Background="{DynamicResource TextBoxBg}" Foreground="{DynamicResource TextPrimary}"
+                                                 ToolTip.Tip="The app multiplies measured or attributed energy by this rate for cost estimates."/>
+                                    </StackPanel>
+                                </UniformGrid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{DynamicResource PanelBg}" CornerRadius="12" BorderThickness="{Binding ForgeCorePanelBorderThickness}" BorderBrush="{Binding ForgeCorePanelBorderBrush}" Padding="14">
+                            <Grid RowDefinitions="Auto, Auto" ColumnDefinitions="1.05*, 1.75*" ColumnSpacing="14" RowSpacing="10">
+                                <StackPanel Grid.Row="0" Grid.Column="0" Spacing="8">
+                                    <TextBlock Text="FORGECORE BENCH" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"
+                                               ToolTip.Tip="Runs the installed forgecore-bench Python package and produces standalone run.json and report.html files."/>
+                                    <TextBlock Text="{Binding ForgeCoreProfileDetail}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding ForgeCoreSetupGuideText}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                                    <Grid ColumnDefinitions="*, Auto, Auto, Auto" ColumnSpacing="8">
+                                        <ComboBox Grid.Column="0" ItemsSource="{Binding ForgeCoreProfiles}" SelectedItem="{Binding SelectedForgeCoreProfile}" HorizontalAlignment="Stretch"
+                                                  ToolTip.Tip="Select which ForgeCore Bench profile to run. Some profiles require external tools or API endpoints."/>
+                                        <Button Grid.Column="1" Content="Doctor" Command="{Binding RunForgeCoreDoctorCommand}" IsEnabled="{Binding !IsForgeCoreRunning}"
+                                                Background="{DynamicResource BorderBrush}" Foreground="White" Padding="12,7" CornerRadius="7"
+                                                ToolTip.Tip="Checks hardware and optional benchmark dependencies, then reports READY or SETUP states."/>
+                                        <Button Grid.Column="2" Content="Run Profile" Command="{Binding RunForgeCoreBenchmarkCommand}" IsEnabled="{Binding !IsForgeCoreRunning}"
+                                                Background="{DynamicResource AccentGreen}" Foreground="#07110D" FontWeight="SemiBold" Padding="12,7" CornerRadius="7"
+                                                ToolTip.Tip="Launches forgebench run --profile for the selected profile and streams output here."/>
+                                        <Button Grid.Column="3" Content="View Report" Click="ForgeCoreReport_Click" IsEnabled="{Binding !IsForgeCoreRunning}"
+                                                Background="{DynamicResource AccentBlue}" Foreground="White" Padding="12,7" CornerRadius="7"
+                                                ToolTip.Tip="Shows the latest ForgeCore Bench report inside the app with CSV and PDF export options."/>
+                                    </Grid>
+                                    <TextBlock Text="{Binding ForgeCoreStatusText}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding LastForgeCoreRunJsonPath}" FontSize="10" Foreground="{DynamicResource TextDim}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding LastForgeCoreReportPath}" FontSize="10" Foreground="{DynamicResource TextDim}" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                                <Border Grid.Row="0" Grid.Column="1" Grid.RowSpan="2" Background="{DynamicResource CardBg}" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Padding="10"
+                                        ToolTip.Tip="Live stdout and stderr from the ForgeCore Bench process. The final JSON line contains status, score, run_json, and report_html.">
+                                    <Grid RowDefinitions="Auto, Auto, Auto, *" RowSpacing="8">
+                                        <TextBlock Text="FORGECORE RUN OUTPUT" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentGreen}"/>
+                                        <ScrollViewer Grid.Row="1" Height="72" VerticalScrollBarVisibility="Auto">
+                                            <TextBlock Text="{Binding ForgeCoreOutput}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" FontFamily="Consolas"/>
+                                        </ScrollViewer>
+                                        <TextBlock Grid.Row="2" Text="{Binding ForgeCoreSummaryText}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                                        <ScrollViewer Grid.Row="3" MaxHeight="145" VerticalScrollBarVisibility="Auto">
+                                            <ItemsControl ItemsSource="{Binding ForgeCoreResults}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Background="{DynamicResource PanelBg}" CornerRadius="8" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Padding="8" Margin="0,0,0,6">
+                                                            <Grid RowDefinitions="Auto, Auto" ColumnDefinitions="*, Auto, Auto" ColumnSpacing="10">
+                                                                <TextBlock Text="{Binding Name}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                                                                <TextBlock Grid.Column="1" Text="{Binding Status}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentGreen}"/>
+                                                                <TextBlock Grid.Column="2" Text="{Binding Duration}" FontSize="10" Foreground="{DynamicResource TextMuted}"/>
+                                                                <TextBlock Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" Text="{Binding Metrics}" FontSize="10" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <Grid ColumnDefinitions="1.3*, 1*">
+                        <!-- Results -->
+                        <Border Grid.Column="0" Background="{DynamicResource PanelBg}" CornerRadius="12" BorderThickness="{Binding ResultsPanelBorderThickness}" BorderBrush="{Binding ResultsPanelBorderBrush}" Padding="16" Margin="0,0,8,0">
+                            <Grid RowDefinitions="Auto, Auto, Auto, *" RowSpacing="10">
+                                <Grid Grid.Row="0" ColumnDefinitions="*, Auto">
+                                    <TextBlock Text="BENCHMARK RESULTS" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"
+                                               ToolTip.Tip="History for app-stored Ollama quick benchmark runs."/>
+                                    <Button Grid.Column="1" Content="Refresh" Command="{Binding RefreshCommand}" Background="{DynamicResource BorderBrush}" Foreground="White" Padding="10,6" CornerRadius="7"
+                                            ToolTip.Tip="Reloads model choices, benchmark definitions, ForgeCore readiness, and saved results."/>
+                                </Grid>
+                                <TextBlock Grid.Row="1" Text="{Binding ResultsGuideText}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                                <Grid Grid.Row="2" RowDefinitions="Auto, Auto" RowSpacing="6">
+                                    <WrapPanel>
+                                    <Button Content="Summarize" Command="{Binding SummarizeSelectedCommand}" Background="{DynamicResource BorderBrush}" Foreground="White" Padding="10,6" CornerRadius="7" Margin="0,0,8,0"
+                                            ToolTip.Tip="Aggregates completed runs matching the selected run's definition and model."/>
+                                    <Button Content="Export CSV" Command="{Binding ExportCsvCommand}" Background="{DynamicResource BorderBrush}" Foreground="White" Padding="10,6" CornerRadius="7" Margin="0,0,8,0"
+                                            ToolTip.Tip="Exports completed app-stored benchmark runs for spreadsheets."/>
+                                    <Button Content="Export JSON" Command="{Binding ExportJsonCommand}" Background="{DynamicResource BorderBrush}" Foreground="White" Padding="10,6" CornerRadius="7" Margin="0,0,8,0"
+                                            ToolTip.Tip="Exports a self-describing JSON bundle for machine-to-machine comparison."/>
+                                    <Button Content="Import JSON" Command="{Binding ImportJsonCommand}" Background="{DynamicResource BorderBrush}" Foreground="White" Padding="10,6" CornerRadius="7"
+                                            ToolTip.Tip="Imports benchmark run bundles exported from this app or another LLM Control Center instance."/>
+                                    </WrapPanel>
+                                    <TextBlock Grid.Row="1" Text="{Binding StatusText}" FontSize="11" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                                </Grid>
+                                <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl ItemsSource="{Binding Results}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{DynamicResource CardBg}" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Padding="12" Margin="0,0,0,8"
+                                                        PointerPressed="ResultBorder_PointerPressed" Tag="{Binding}">
+                                                    <Grid RowDefinitions="Auto, Auto" ColumnDefinitions="*, Auto">
+                                                        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="2">
+                                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                                <TextBlock Text="{Binding DefinitionName}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+                                                                <TextBlock Text="{Binding Model}" FontSize="10.5" Foreground="{DynamicResource AccentBlue}"/>
+                                                            </StackPanel>
+                                                            <TextBlock Text="{Binding StartedAt, StringFormat={}{0:yyyy-MM-dd HH:mm:ss}}" FontSize="9.5" Foreground="{DynamicResource TextDim}"/>
+                                                        </StackPanel>
+                                                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Status}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondary}"/>
+                                                        <UniformGrid Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Columns="4" Margin="0,8,0,0">
+                                                            <StackPanel>
+                                                                <TextBlock Text="tok/s" FontSize="9" Foreground="{DynamicResource TextDim}"/>
+                                                                <TextBlock Text="{Binding TokensPerSecond, StringFormat={}{0:0.00}}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentGreen}"/>
+                                                            </StackPanel>
+                                                            <StackPanel>
+                                                                <TextBlock Text="ttft ms" FontSize="9" Foreground="{DynamicResource TextDim}"/>
+                                                                <TextBlock Text="{Binding TimeToFirstTokenMs, StringFormat={}{0:0}}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentCyan}"/>
+                                                            </StackPanel>
+                                                            <StackPanel>
+                                                                <TextBlock Text="energy Wh" FontSize="9" Foreground="{DynamicResource TextDim}"/>
+                                                                <TextBlock Text="{Binding AttributedEnergyWattHours, StringFormat={}{0:0.0000}}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentYellow}"/>
+                                                            </StackPanel>
+                                                            <StackPanel>
+                                                                <TextBlock Text="cost USD" FontSize="9" Foreground="{DynamicResource TextDim}"/>
+                                                                <TextBlock Text="{Binding EstimatedCostUsd, StringFormat={}{0:0.000000}}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentPurple}"/>
+                                                            </StackPanel>
+                                                        </UniformGrid>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </Grid>
+                        </Border>
+
+                        <!-- Comparison -->
+                        <Border Grid.Column="1" Background="{DynamicResource PanelBg}" CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Padding="16" Margin="8,0,0,0">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel Spacing="12">
+                                    <TextBlock Text="COMPARISON" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"
+                                               ToolTip.Tip="Compare any two completed app-stored benchmark runs and choose what metric family to emphasize."/>
+                                    <TextBlock Text="Choose any completed runs, then switch metric and view mode to inspect speed, latency, energy, cost, reliability, raw details, series summaries, or trends." FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                                    <Grid ColumnDefinitions="*, *" RowDefinitions="Auto, Auto, Auto" ColumnSpacing="8" RowSpacing="8">
+                                        <StackPanel Spacing="4">
+                                            <TextBlock Text="BASELINE RUN" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}"/>
+                                            <ComboBox ItemsSource="{Binding ComparableRuns}" SelectedItem="{Binding BaselineRun}" HorizontalAlignment="Stretch"
+                                                      ToolTip.Tip="The older/reference run to compare from.">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel Spacing="1">
+                                                            <TextBlock Text="{Binding DefinitionName}" FontSize="11" FontWeight="SemiBold"/>
+                                                            <TextBlock Text="{Binding Model}" FontSize="9.5" Foreground="{DynamicResource TextMuted}"/>
+                                                            <TextBlock Text="{Binding StartedAt, StringFormat={}{0:MM-dd HH:mm:ss}}" FontSize="9" Foreground="{DynamicResource TextDim}"/>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Spacing="4">
+                                            <TextBlock Text="COMPARISON RUN" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource AccentGreen}"/>
+                                            <ComboBox ItemsSource="{Binding ComparableRuns}" SelectedItem="{Binding ComparisonRun}" HorizontalAlignment="Stretch"
+                                                      ToolTip.Tip="The candidate/newer run to compare against the baseline.">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel Spacing="1">
+                                                            <TextBlock Text="{Binding DefinitionName}" FontSize="11" FontWeight="SemiBold"/>
+                                                            <TextBlock Text="{Binding Model}" FontSize="9.5" Foreground="{DynamicResource TextMuted}"/>
+                                                            <TextBlock Text="{Binding StartedAt, StringFormat={}{0:MM-dd HH:mm:ss}}" FontSize="9" Foreground="{DynamicResource TextDim}"/>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                        </StackPanel>
+                                        <StackPanel Grid.Row="1" Spacing="4">
+                                            <TextBlock Text="METRIC" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource AccentPurple}"/>
+                                            <ComboBox ItemsSource="{Binding ComparisonMetrics}" SelectedItem="{Binding SelectedComparisonMetric}" HorizontalAlignment="Stretch"
+                                                      ToolTip.Tip="Controls which family of measurements the comparison emphasizes."/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4">
+                                            <TextBlock Text="VIEW" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource AccentOrange}"/>
+                                            <ComboBox ItemsSource="{Binding DataViews}" SelectedItem="{Binding SelectedDataView}" HorizontalAlignment="Stretch"
+                                                      ToolTip.Tip="Side by side, delta, series, trend, and detail views read the same run history differently."/>
+                                        </StackPanel>
+                                        <Button Grid.Row="2" Grid.ColumnSpan="2" Content="Compare Selected Runs" Command="{Binding CompareSelectedCommand}"
+                                                Background="{DynamicResource AccentBlue}" Foreground="White" FontWeight="SemiBold" Padding="12,7" CornerRadius="8"/>
+                                    </Grid>
+                                    <Border Background="{DynamicResource CardBg}" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Padding="12">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock Text="SELECTED COMPARISON VIEW" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentGreen}"/>
+                                            <TextBlock Text="{Binding ComparisonText}" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" FontFamily="Consolas"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Background="{DynamicResource CardBg}" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Padding="12">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock Text="SERIES SUMMARY" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}"/>
+                                            <TextBlock Text="{Binding SeriesText}" FontSize="11" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" FontFamily="Consolas"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Background="{DynamicResource CardBg}" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Padding="12">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock Text="SELECTED RUN DETAIL" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentCyan}"/>
+                                            <TextBlock Text="{Binding DetailText}" FontSize="11" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" FontFamily="Consolas"/>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
+                    <Border Background="{DynamicResource HeaderBg}" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Padding="12,8">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock Text="LIFETIME" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentYellow}"/>
+                            <TextBlock Text="{Binding TotalsText}" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" FontFamily="Consolas" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</Window>

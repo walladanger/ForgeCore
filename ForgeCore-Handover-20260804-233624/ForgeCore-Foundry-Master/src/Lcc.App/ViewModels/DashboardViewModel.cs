@@ -1,0 +1,1373 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Threading;
+using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Media;
+using Avalonia.Threading;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Lcc.App.Controls;
+using Lcc.Benchmarks;
+using Lcc.Contracts;
+using Lcc.Telemetry;
+using Lcc.Runtime.Ollama;
+using Lcc.Agent.Codex;
+
+namespace Lcc.App.ViewModels;
+
+public partial class DashboardViewModel : ViewModelBase
+{
+    private const int MaxHistoryPoints = 90;
+
+    private readonly TelemetrySamplingService _samplingService;
+    private readonly OllamaRuntimeAdapter _ollamaAdapter;
+    private readonly CodexAgentAdapter _codexAdapter;
+    private readonly BenchmarkService _benchmarkService;
+    private readonly IEnumerable<IHardwareInventoryProvider> _inventoryProviders;
+    private readonly CancellationTokenSource _cts = new();
+    private readonly HttpClient _httpClient = new() { Timeout = TimeSpan.FromSeconds(2) };
+    private int _optionalPanelCursor;
+
+    public LoadedModelStatus LoadedModel { get; } = new();
+
+    public ObservableCollection<string> DashboardProfileNames { get; } = new() { "Workstation Cockpit" };
+
+    public ObservableCollection<DashboardChartPanel> ChartPanels { get; } = new();
+
+    public ObservableCollection<double> TokensPerSecondHistory { get; } = new();
+    public ObservableCollection<double> TtftHistory { get; } = new();
+    public ObservableCollection<double> LatencyHistory { get; } = new();
+    public ObservableCollection<double> RequestRateHistory { get; } = new();
+    public ObservableCollection<double> ErrorRateHistory { get; } = new();
+    public ObservableCollection<double> BenchmarkTokensPerSecondHistory { get; } = new();
+    public ObservableCollection<double> BenchmarkTtftHistory { get; } = new();
+    public ObservableCollection<double> BenchmarkEnergyHistory { get; } = new();
+    public ObservableCollection<double> BenchmarkCostHistory { get; } = new();
+
+    [ObservableProperty]
+    private double _cpuUtilization;
+
+    [ObservableProperty]
+    private double _ramUtilization;
+
+    [ObservableProperty]
+    private double _gpuUtilization;
+
+    [ObservableProperty]
+    private double _vramUtilization;
+
+    [ObservableProperty]
+    private double _gpuTemperature;
+
+    [ObservableProperty]
+    private double _gpuPowerWatts;
+
+    [ObservableProperty]
+    private double _gpuCoreClockMhz;
+
+    [ObservableProperty]
+    private double _gpuMemoryClockMhz;
+
+    [ObservableProperty]
+    private double _vramUsedMiB;
+
+    [ObservableProperty]
+    private double _vramTotalMiB;
+
+    [ObservableProperty]
+    private bool _isSampling;
+
+    [ObservableProperty]
+    private string _statusText = "Sampling Active";
+
+    [ObservableProperty]
+    private string _buttonText = "Pause Diagnostics";
+
+    [ObservableProperty]
+    private string _cpuName = "System Host CPU";
+
+    [ObservableProperty]
+    private string _ramName = "Physical Memory";
+
+    [ObservableProperty]
+    private string _gpuName = "No NVIDIA GPU Detected";
+
+    [ObservableProperty]
+    private string _vramName = "No VRAM Dedicated Memory";
+
+    [ObservableProperty]
+    private string _ollamaStatus = "Checking...";
+
+    [ObservableProperty]
+    private string _ollamaLoadedModel = "None";
+
+    [ObservableProperty]
+    private string _ollamaMemory = "";
+
+    [ObservableProperty]
+    private string _codexStatus = "Checking...";
+
+    [ObservableProperty]
+    private string _vramUsedText = "0 MiB";
+
+    [ObservableProperty]
+    private string _activeProfileName = "Workstation Cockpit";
+
+    [ObservableProperty]
+    private string _dashboardStatusText = "Live sensors and proxy telemetry";
+
+    [ObservableProperty]
+    private string _selectedPanelTitle = "CPU";
+
+    [ObservableProperty]
+    private string _currentTimeWindow = "Last 60-90 seconds";
+
+    [ObservableProperty]
+    private string _activeChartMode = "Stacked lanes";
+
+    [ObservableProperty]
+    private bool _isLayoutEditing;
+
+    [ObservableProperty]
+    private int _activeRequests;
+
+    [ObservableProperty]
+    private double _requestsPerMinute;
+
+    [ObservableProperty]
+    private double _successRate;
+
+    [ObservableProperty]
+    private double _errorRate;
+
+    [ObservableProperty]
+    private double _timeToFirstTokenMs;
+
+    [ObservableProperty]
+    private double _totalLatencyMs;
+
+    [ObservableProperty]
+    private double _outputTokensPerSecond;
+
+    [ObservableProperty]
+    private double _promptTokens;
+
+    [ObservableProperty]
+    private double _completionTokens;
+
+    [ObservableProperty]
+    private double _totalTokens;
+
+    [ObservableProperty]
+    private string _streamingState = "unknown";
+
+    [ObservableProperty]
+    private double _tokensPerWatt;
+
+    [ObservableProperty]
+    private double _tokensPerWh;
+
+    [ObservableProperty]
+    private double _millisecondsPerToken;
+
+    [ObservableProperty]
+    private double _estimatedRequestCostUsd;
+
+    [ObservableProperty]
+    private double _contextPressure;
+
+    [ObservableProperty]
+    private double _computePressure;
+
+    [ObservableProperty]
+    private string _llmSummaryText = "Waiting for ForgeCore proxy requests.";
+
+    [ObservableProperty]
+    private double _latestBenchmarkTokensPerSecond;
+
+    [ObservableProperty]
+    private double _latestBenchmarkTtftMs;
+
+    [ObservableProperty]
+    private double _latestBenchmarkEnergyWh;
+
+    [ObservableProperty]
+    private double _latestBenchmarkCostUsd;
+
+    [ObservableProperty]
+    private string _benchmarkSummaryText = "Benchmark history waiting for completed runs.";
+
+    public ObservableCollection<double> CpuHistory { get; } = new();
+    public ObservableCollection<double> RamHistory { get; } = new();
+    public ObservableCollection<double> GpuHistory { get; } = new();
+    public ObservableCollection<double> VramHistory { get; } = new();
+    public ObservableCollection<double> PowerHistory { get; } = new();
+    public ObservableCollection<double> TemperatureHistory { get; } = new();
+    public ObservableCollection<double> CoreClockHistory { get; } = new();
+    public ObservableCollection<double> MemoryClockHistory { get; } = new();
+    public ObservableCollection<DashboardSensorPanel> SensorPanels { get; } = new();
+
+    public DashboardViewModel(
+        TelemetrySamplingService samplingService,
+        OllamaRuntimeAdapter ollamaAdapter,
+        CodexAgentAdapter codexAdapter,
+        BenchmarkService benchmarkService,
+        IEnumerable<IHardwareInventoryProvider> inventoryProviders)
+    {
+        _samplingService = samplingService;
+        _ollamaAdapter = ollamaAdapter;
+        _codexAdapter = codexAdapter;
+        _benchmarkService = benchmarkService;
+        _inventoryProviders = inventoryProviders;
+
+        _isSampling = _samplingService.IsRunning;
+        _statusText = _isSampling ? "Sampling Active" : "Sampling Paused";
+        _buttonText = _isSampling ? "Pause Diagnostics" : "Resume Diagnostics";
+
+        BuildSensorPanels();
+        BuildChartPanels();
+        LoadProfileNames();
+        _samplingService.SamplesReceived += OnSamplesReceived;
+
+        Task.Run(InitializeHardwareInfoAsync);
+        Task.Run(StartDiscoveryPollingLoop);
+        Task.Run(StartInferenceTelemetryPollingLoop);
+        Task.Run(StartBenchmarkHistoryPollingLoop);
+    }
+
+    private void BuildSensorPanels()
+    {
+        SensorPanels.Clear();
+        SensorPanels.Add(new DashboardSensorPanel("cpu", "CPU", "SYSTEM LOAD", "%", "AccentCyan", CpuHistory)
+        {
+            Purpose = "How busy the processor is right now.",
+            SensorLine = "Host processor scheduling pressure.",
+            ComponentLine = CpuName,
+            DetailLine = "Lower idle numbers mean the workstation has CPU room left for background agents, serving, and desktop work.",
+            HoverDetail = "CPU load is sampled from Windows performance counters. Watch this with GPU and RAM: high CPU with low GPU can mean the model/runtime is waiting on host-side work."
+        });
+        SensorPanels.Add(new DashboardSensorPanel("ram", "RAM", "SYSTEM MEMORY", "%", "AccentPurple", RamHistory)
+        {
+            Purpose = "How much physical memory is occupied.",
+            SensorLine = "Physical memory utilization.",
+            ComponentLine = RamName,
+            DetailLine = "High RAM use can force paging and make every local model feel slower, even when the GPU looks calm.",
+            HoverDetail = "RAM utilization comes from Windows memory status. This panel should be read beside VRAM: RAM pressure often appears when models, browsers, and tools compete for host memory."
+        });
+        SensorPanels.Add(new DashboardSensorPanel("gpu", "GPU", "GRAPHICS LOAD", "%", "AccentGreen", GpuHistory)
+        {
+            Purpose = "How hard the graphics processor is working.",
+            SensorLine = "NVIDIA GPU utilization.",
+            ComponentLine = GpuName,
+            DetailLine = "Higher numbers mean more graphics, compute, or inference work is actively landing on the GPU.",
+            HoverDetail = "GPU utilization is collected through nvidia-smi when available. Compare it with power and clocks: high load plus low clock can point to thermal or power limits."
+        });
+        SensorPanels.Add(new DashboardSensorPanel("vram", "VRAM", "GRAPHICS MEMORY", "%", "AccentOrange", VramHistory)
+        {
+            Purpose = "How much dedicated GPU memory is in use.",
+            SensorLine = VramUsedText,
+            ComponentLine = VramName,
+            DetailLine = "When VRAM fills up, larger models may spill into system RAM or fail to load.",
+            HoverDetail = "VRAM utilization and used MiB come from NVIDIA telemetry. This is often the most important number for local LLM size, context length, and image-generation workloads."
+        });
+        SensorPanels.Add(new DashboardSensorPanel("gpu-temp", "GPU TEMP", "THERMALS", "C", "AccentYellow", TemperatureHistory)
+        {
+            Purpose = "How hot the GPU is running.",
+            SensorLine = "Thermal headroom for sustained workloads.",
+            ComponentLine = GpuName,
+            DetailLine = "Rising temperature during long runs can explain sudden drops in speed or clock rate.",
+            HoverDetail = "Temperature is reported by NVIDIA telemetry. Watch this during long benchmarks and diffusion runs; a slow climb can indicate cooling limits."
+        });
+        SensorPanels.Add(new DashboardSensorPanel("gpu-power", "GPU POWER", "POWER DRAW", "W", "AccentCyan", PowerHistory)
+        {
+            Purpose = "How much electrical power the GPU is drawing.",
+            SensorLine = "Instantaneous board power.",
+            ComponentLine = GpuName,
+            DetailLine = "Power spikes usually line up with active generation, rendering, or compute bursts.",
+            HoverDetail = "Power is read from NVIDIA telemetry and is also used by benchmark energy/cost estimates when available."
+        });
+        SensorPanels.Add(new DashboardSensorPanel("gpu-core-clock", "CORE CLOCK", "GPU SPEED", "MHz", "AccentGreen", CoreClockHistory)
+        {
+            Purpose = "How fast the GPU core is clocking.",
+            SensorLine = "Graphics/compute core frequency.",
+            ComponentLine = GpuName,
+            DetailLine = "A low clock under high load can mean the card is waiting, throttling, or power constrained.",
+            HoverDetail = "Core clock is useful beside utilization, power, and temperature. A healthy busy card usually shows load, power, and clock rising together."
+        });
+        SensorPanels.Add(new DashboardSensorPanel("gpu-memory-clock", "MEM CLOCK", "VRAM SPEED", "MHz", "AccentPurple", MemoryClockHistory)
+        {
+            Purpose = "How fast GPU memory is clocking.",
+            SensorLine = "Dedicated VRAM clock frequency.",
+            ComponentLine = VramName,
+            DetailLine = "Memory clock helps explain bandwidth-heavy graphics and long-context behavior.",
+            HoverDetail = "Memory clock is reported by NVIDIA telemetry. Read it with VRAM utilization when diagnosing large models, high-resolution graphics, or bandwidth pressure."
+        });
+
+        SensorPanels[0].IsSelected = true;
+    }
+
+    private void BuildChartPanels()
+    {
+        ChartPanels.Clear();
+        ChartPanels.Add(new DashboardChartPanel(
+            "hardware",
+            "Hardware Utilization",
+            "Separate percent lanes for host load, graphics load, system memory, and dedicated video memory.",
+            new ObservableCollection<TimeSeriesChartLane>
+            {
+                new("CPU", "%", CpuHistory, BrushFrom("#00A7D8")),
+                new("GPU", "%", GpuHistory, BrushFrom("#00A878")),
+                new("RAM", "%", RamHistory, BrushFrom("#7547FF")),
+                new("VRAM", "%", VramHistory, BrushFrom("#E97800"))
+            })
+        {
+            DetailText = "This answers the first non-technical question: is the machine busier because of the processor, the graphics card, or memory pressure?"
+        });
+        ChartPanels.Add(new DashboardChartPanel(
+            "gpu-behavior",
+            "GPU Behavior",
+            "Power, temperature, core clock, and memory clock each keep their own y-scale.",
+            new ObservableCollection<TimeSeriesChartLane>
+            {
+                new("Power", "W", PowerHistory, BrushFrom("#009CC8")),
+                new("Temp", "C", TemperatureHistory, BrushFrom("#D18400")),
+                new("Core", "MHz", CoreClockHistory, BrushFrom("#00A878")),
+                new("Memory", "MHz", MemoryClockHistory, BrushFrom("#7547FF"))
+            })
+        {
+            DetailText = "If GPU load is high but clocks collapse, the card may be thermally or power limited. If clocks rise and tokens/sec still stays flat, the runtime may be bottlenecked elsewhere."
+        });
+        ChartPanels.Add(new DashboardChartPanel(
+            "llm-inference",
+            "LLM Inference",
+            "Live proxy traffic: output speed, time to first token, total latency, request rate, and errors.",
+            new ObservableCollection<TimeSeriesChartLane>
+            {
+                new("tok/s", "tok/s", TokensPerSecondHistory, BrushFrom("#00A878")),
+                new("TTFT", "ms", TtftHistory, BrushFrom("#7547FF")),
+                new("Latency", "ms", LatencyHistory, BrushFrom("#009CC8")),
+                new("Requests", "req/min", RequestRateHistory, BrushFrom("#D18400")),
+                new("Errors", "%", ErrorRateHistory, BrushFrom("#D44747"))
+            })
+        {
+            DetailText = "This is the active-model view: faster machine, faster RAM, or more graphics should show up as better tokens/sec, lower TTFT, or lower total latency."
+        });
+        ChartPanels.Add(new DashboardChartPanel(
+            "benchmark-history",
+            "Benchmark History",
+            "Latest completed runs: tokens/sec, TTFT, attributed energy, and local cost estimate.",
+            new ObservableCollection<TimeSeriesChartLane>
+            {
+                new("tok/s", "tok/s", BenchmarkTokensPerSecondHistory, BrushFrom("#00A878")),
+                new("TTFT", "ms", BenchmarkTtftHistory, BrushFrom("#7547FF")),
+                new("Energy", "Wh", BenchmarkEnergyHistory, BrushFrom("#D18400")),
+                new("Cost", "USD", BenchmarkCostHistory, BrushFrom("#009CC8"))
+            })
+        {
+            DetailText = "This pulls the benchmark page back into Monitor. It is slower moving than live proxy telemetry, but better for comparing profiles and hardware changes."
+        });
+    }
+
+    private void OnSamplesReceived(IEnumerable<MetricSample> samples)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            var list = samples.ToList();
+            double? cpu = null, ram = null, gpu = null, vram = null, temp = null, power = null, coreClock = null, memClock = null, vramUsed = null;
+
+            foreach (var sample in list)
+            {
+                switch (sample.MetricKey)
+                {
+                    case "cpu_utilization": cpu = sample.Value; break;
+                    case "ram_utilization": ram = sample.Value; break;
+                    case "gpu_utilization": gpu = sample.Value; break;
+                    case "vram_utilization": vram = sample.Value; break;
+                    case "vram_used_mib": vramUsed = sample.Value; break;
+                    case "gpu_temperature": temp = sample.Value; break;
+                    case "gpu_power_watts": power = sample.Value; break;
+                    case "gpu_core_clock_mhz": coreClock = sample.Value; break;
+                    case "gpu_memory_clock_mhz": memClock = sample.Value; break;
+                }
+            }
+
+            if (cpu.HasValue) CpuUtilization = cpu.Value;
+            if (ram.HasValue) RamUtilization = ram.Value;
+            if (gpu.HasValue) GpuUtilization = gpu.Value;
+            if (vram.HasValue) VramUtilization = vram.Value;
+            if (vramUsed.HasValue && VramTotalMiB > 0)
+            {
+                VramUsedMiB = vramUsed.Value;
+                VramUsedText = $"{Math.Round(vramUsed.Value)} MiB / {Math.Round(VramTotalMiB)} MiB";
+            }
+            if (temp.HasValue) GpuTemperature = temp.Value;
+            if (power.HasValue) GpuPowerWatts = power.Value;
+            if (coreClock.HasValue) GpuCoreClockMhz = coreClock.Value;
+            if (memClock.HasValue) GpuMemoryClockMhz = memClock.Value;
+
+            if (cpu.HasValue) PushHistory(CpuHistory, cpu.Value);
+            if (ram.HasValue) PushHistory(RamHistory, ram.Value);
+            if (gpu.HasValue) PushHistory(GpuHistory, gpu.Value);
+            if (vram.HasValue) PushHistory(VramHistory, vram.Value);
+            if (power.HasValue) PushHistory(PowerHistory, power.Value);
+            if (temp.HasValue) PushHistory(TemperatureHistory, temp.Value);
+            if (coreClock.HasValue) PushHistory(CoreClockHistory, coreClock.Value);
+            if (memClock.HasValue) PushHistory(MemoryClockHistory, memClock.Value);
+
+            RefreshSensorPanels();
+        });
+    }
+
+    private static void PushHistory(ObservableCollection<double> history, double value)
+    {
+        history.Add(value);
+        while (history.Count > MaxHistoryPoints) history.RemoveAt(0);
+    }
+
+    private static IBrush BrushFrom(string color) => new SolidColorBrush(Color.Parse(color));
+
+    public void UpdateVramText(double usedMiB, double totalMiB)
+    {
+        VramUsedMiB = usedMiB;
+        VramTotalMiB = totalMiB;
+        VramUsedText = $"{Math.Round(usedMiB)} MiB / {Math.Round(totalMiB)} MiB";
+        RefreshSensorPanels();
+    }
+
+    private void RefreshSensorPanels()
+    {
+        UpdatePanel("cpu", CpuUtilization, CpuName, "Windows performance counter", $"Logical processors: {ExtractLogicalProcessorText(CpuName)}");
+        UpdatePanel("ram", RamUtilization, RamName, "Windows memory status", $"Physical memory: {RamName}");
+        UpdatePanel("gpu", GpuUtilization, GpuName, "NVIDIA SMI utilization", $"Power {GpuPowerWatts:0.0} W | Temp {GpuTemperature:0} C | Core {GpuCoreClockMhz:0} MHz");
+        UpdatePanel("vram", VramUtilization, VramName, VramUsedText, $"Used {VramUsedText} | Memory clock {GpuMemoryClockMhz:0} MHz");
+        UpdatePanel("gpu-temp", GpuTemperature, GpuName, "NVIDIA SMI temperature", $"Power {GpuPowerWatts:0.0} W | Core {GpuCoreClockMhz:0} MHz | Memory {GpuMemoryClockMhz:0} MHz");
+        UpdatePanel("gpu-power", GpuPowerWatts, GpuName, "NVIDIA SMI board power", $"Temp {GpuTemperature:0} C | GPU {GpuUtilization:0.0}% | VRAM {VramUtilization:0.0}%");
+        UpdatePanel("gpu-core-clock", GpuCoreClockMhz, GpuName, "NVIDIA SMI graphics clock", $"GPU {GpuUtilization:0.0}% | Power {GpuPowerWatts:0.0} W | Temp {GpuTemperature:0} C");
+        UpdatePanel("gpu-memory-clock", GpuMemoryClockMhz, VramName, "NVIDIA SMI memory clock", $"VRAM {VramUtilization:0.0}% | Used {VramUsedText}");
+    }
+
+    private void UpdatePanel(string id, double value, string componentLine, string sensorLine, string detailLine)
+    {
+        var panel = SensorPanels.FirstOrDefault(p => p.Id == id);
+        if (panel == null)
+        {
+            return;
+        }
+
+        panel.Value = value;
+        panel.ValueText = value.ToString(panel.Unit is "%" ? "0.0" : "0");
+        if (id == "gpu-power")
+        {
+            panel.ValueText = value.ToString("0.0");
+        }
+        panel.ComponentLine = componentLine;
+        panel.SensorLine = sensorLine;
+        panel.DetailLine = detailLine;
+    }
+
+    private static string ExtractLogicalProcessorText(string cpuName)
+    {
+        var open = cpuName.IndexOf('(');
+        var close = cpuName.IndexOf(')', open + 1);
+        return open >= 0 && close > open
+            ? cpuName.Substring(open + 1, close - open - 1)
+            : "reported by Windows";
+    }
+
+    private async Task InitializeHardwareInfoAsync()
+    {
+        foreach (var provider in _inventoryProviders)
+        {
+            try
+            {
+                var devices = await provider.GetDevicesAsync(CancellationToken.None);
+                foreach (var device in devices)
+                {
+                    if (device.DeviceType == "CPU")
+                    {
+                        CpuName = device.Identity.Name;
+                    }
+                    else if (device.DeviceType == "RAM")
+                    {
+                        RamName = $"{device.Identity.Name} ({Math.Round((double)device.TotalMemoryBytes / (1024 * 1024 * 1024), 0)} GB)";
+                    }
+                    else if (device.DeviceType == "GPU")
+                    {
+                        GpuName = device.Identity.Name;
+                        VramName = $"Dedicated VRAM ({Math.Round((double)device.TotalMemoryBytes / (1024 * 1024 * 1024), 0)} GB)";
+                        UpdateVramText(0, device.TotalMemoryBytes / (1024.0 * 1024.0));
+                    }
+                }
+                RefreshSensorPanels();
+            }
+            catch
+            {
+                // Soft fail on inventory errors
+            }
+        }
+    }
+
+    private async Task StartDiscoveryPollingLoop()
+    {
+        while (!_cts.Token.IsCancellationRequested)
+        {
+            bool ollamaOnline = await _ollamaAdapter.CheckOnlineAsync(_cts.Token);
+            var loadedModels = await _ollamaAdapter.GetLoadedModelsAsync(_cts.Token);
+            bool codexInstalled = _codexAdapter.IsInstalled();
+            string ollamaMem = "";
+            if (ollamaOnline)
+            {
+                var pid = Lcc.Configuration.OllamaConfigurationHandler.FindOllamaProcessId();
+                if (pid.HasValue)
+                {
+                    try
+                    {
+                        using var p = System.Diagnostics.Process.GetProcessById(pid.Value);
+                        ollamaMem = $"  {Math.Round(p.WorkingSet64 / (1024.0 * 1024.0))} MB RSS";
+                    }
+                    catch
+                    {
+                        // Process may have exited between check and lookup.
+                    }
+                }
+            }
+
+            Dispatcher.UIThread.Post(() =>
+            {
+                OllamaStatus = ollamaOnline ? "Online" : "Offline";
+                OllamaLoadedModel = ollamaOnline
+                    ? (loadedModels.Any() ? string.Join(", ", loadedModels) : "None (Idle)")
+                    : "N/A";
+                OllamaMemory = ollamaMem;
+                CodexStatus = codexInstalled ? "Installed" : "Not Found";
+                LoadedModel.RuntimeName = "Ollama / ForgeCore";
+                LoadedModel.RuntimeState = ollamaOnline ? "Online" : "Offline";
+                LoadedModel.ModelName = OllamaLoadedModel;
+                LoadedModel.ModelState = loadedModels.Any() ? "Running" : "Idle";
+                LoadedModel.Endpoint = "http://127.0.0.1:5271/v1";
+                LoadedModel.MemoryText = string.IsNullOrWhiteSpace(ollamaMem) ? "RSS unavailable" : ollamaMem.Trim();
+                LoadedModel.HealthText = ollamaOnline ? "Backend healthy" : "Backend unavailable";
+                LoadedModel.ContextLength = LoadedModel.ContextLength == "unknown" ? "runtime reported" : LoadedModel.ContextLength;
+            });
+
+            try
+            {
+                await Task.Delay(3000, _cts.Token);
+            }
+            catch (TaskCanceledException)
+            {
+                break;
+            }
+        }
+    }
+
+    private async Task StartInferenceTelemetryPollingLoop()
+    {
+        while (!_cts.Token.IsCancellationRequested)
+        {
+            try
+            {
+                var json = await _httpClient.GetStringAsync("http://127.0.0.1:5271/api/telemetry/inference/summary", _cts.Token);
+                var snapshot = JsonSerializer.Deserialize<InferenceTelemetrySnapshot>(json, new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true
+                });
+
+                if (snapshot is not null)
+                {
+                    Dispatcher.UIThread.Post(() => ApplyInferenceSnapshot(snapshot));
+                }
+            }
+            catch
+            {
+                Dispatcher.UIThread.Post(() =>
+                {
+                    LlmSummaryText = "ForgeCore proxy telemetry is waiting for the server or the first /v1 request.";
+                });
+            }
+
+            try
+            {
+                await Task.Delay(2000, _cts.Token);
+            }
+            catch (TaskCanceledException)
+            {
+                break;
+            }
+        }
+    }
+
+    private void ApplyInferenceSnapshot(InferenceTelemetrySnapshot snapshot)
+    {
+        ActiveRequests = snapshot.ActiveRequests;
+        RequestsPerMinute = snapshot.RequestsPerMinute;
+        SuccessRate = snapshot.SuccessRate;
+        ErrorRate = snapshot.ErrorRate;
+        TimeToFirstTokenMs = snapshot.AverageTimeToFirstTokenMs;
+        TotalLatencyMs = snapshot.AverageLatencyMs;
+        OutputTokensPerSecond = snapshot.OutputTokensPerSecond;
+        PromptTokens = snapshot.PromptTokens;
+        CompletionTokens = snapshot.CompletionTokens;
+        TotalTokens = snapshot.TotalTokens;
+        StreamingState = snapshot.LastStreaming ? "streaming" : "non-streaming / idle";
+        EstimatedRequestCostUsd = snapshot.EstimatedCostUsd;
+        TokensPerWatt = GpuPowerWatts > 0 ? OutputTokensPerSecond / GpuPowerWatts : 0;
+        TokensPerWh = GpuPowerWatts > 0 ? OutputTokensPerSecond * 3600 / GpuPowerWatts : 0;
+        MillisecondsPerToken = OutputTokensPerSecond > 0 ? 1000 / OutputTokensPerSecond : 0;
+        ContextPressure = Math.Clamp(VramUtilization * 0.75 + Math.Min(25, PromptTokens / 800), 0, 100);
+        ComputePressure = Math.Clamp((GpuUtilization * 0.45) + (Math.Min(100, GpuPowerWatts / 4.5) * 0.25) + (Math.Min(100, OutputTokensPerSecond / 8) * 0.30), 0, 100);
+
+        if (!string.IsNullOrWhiteSpace(snapshot.LastRuntime))
+        {
+            LoadedModel.RuntimeName = snapshot.LastRuntime;
+        }
+        if (!string.IsNullOrWhiteSpace(snapshot.LastModel))
+        {
+            LoadedModel.ModelName = snapshot.LastModel;
+            OllamaLoadedModel = snapshot.LastModel;
+        }
+        LoadedModel.LastRequestText = snapshot.LastRequestUtc.HasValue
+            ? $"{snapshot.LastRequestUtc.Value.ToLocalTime():HH:mm:ss}"
+            : "none yet";
+
+        PushHistory(TokensPerSecondHistory, OutputTokensPerSecond);
+        PushHistory(TtftHistory, TimeToFirstTokenMs);
+        PushHistory(LatencyHistory, TotalLatencyMs);
+        PushHistory(RequestRateHistory, RequestsPerMinute);
+        PushHistory(ErrorRateHistory, ErrorRate);
+
+        LlmSummaryText =
+            $"{ActiveRequests} active | {RequestsPerMinute:0.0} req/min | {OutputTokensPerSecond:0.0} tok/s | TTFT {TimeToFirstTokenMs:0} ms | {SuccessRate:0.#}% success";
+
+        UpdatePanel("llm-tps", OutputTokensPerSecond, LoadedModel.ModelName, "ForgeCore proxy /v1 telemetry", $"TTFT {TimeToFirstTokenMs:0} ms | latency {TotalLatencyMs:0} ms | active {ActiveRequests}");
+        UpdatePanel("llm-ttft", TimeToFirstTokenMs, LoadedModel.ModelName, "First response chunk timing", $"Lower is better. {RequestsPerMinute:0.0} requests/min currently.");
+        UpdatePanel("llm-requests", RequestsPerMinute, LoadedModel.RuntimeName, "Rolling request rate", $"Success {SuccessRate:0.#}% | errors {ErrorRate:0.#}% | streaming {StreamingState}");
+        UpdatePanel("llm-efficiency", TokensPerWatt, GpuName, "Derived tokens per watt", $"Compute pressure {ComputePressure:0.#}% | context pressure {ContextPressure:0.#}% | not a tensor-core reading.");
+    }
+
+    private async Task StartBenchmarkHistoryPollingLoop()
+    {
+        while (!_cts.Token.IsCancellationRequested)
+        {
+            try
+            {
+                var runs = await _benchmarkService.GetRecentRunsAsync(50, _cts.Token);
+                Dispatcher.UIThread.Post(() => ApplyBenchmarkHistory(runs));
+            }
+            catch
+            {
+                Dispatcher.UIThread.Post(() =>
+                {
+                    BenchmarkSummaryText = "Benchmark history is unavailable right now.";
+                });
+            }
+
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(10), _cts.Token);
+            }
+            catch (TaskCanceledException)
+            {
+                break;
+            }
+        }
+    }
+
+    private void ApplyBenchmarkHistory(IReadOnlyCollection<BenchmarkRunResult> runs)
+    {
+        var completed = runs
+            .Where(run => run.IsCompleted)
+            .OrderBy(run => run.StartedAt)
+            .ToList();
+        if (completed.Count == 0)
+        {
+            BenchmarkSummaryText = "Benchmark history waiting for completed runs.";
+            return;
+        }
+
+        var latest = completed[^1];
+        LatestBenchmarkTokensPerSecond = latest.TokensPerSecond;
+        LatestBenchmarkTtftMs = latest.TimeToFirstTokenMs;
+        LatestBenchmarkEnergyWh = latest.AttributedEnergyWattHours > 0 ? latest.AttributedEnergyWattHours : latest.EnergyWattHours;
+        LatestBenchmarkCostUsd = latest.EstimatedCostUsd;
+
+        ResetHistory(BenchmarkTokensPerSecondHistory, completed.Select(run => run.TokensPerSecond));
+        ResetHistory(BenchmarkTtftHistory, completed.Select(run => run.TimeToFirstTokenMs));
+        ResetHistory(BenchmarkEnergyHistory, completed.Select(run => run.AttributedEnergyWattHours > 0 ? run.AttributedEnergyWattHours : run.EnergyWattHours));
+        ResetHistory(BenchmarkCostHistory, completed.Select(run => run.EstimatedCostUsd));
+
+        var best = completed.OrderByDescending(run => run.TokensPerSecond).First();
+        var delta = best.TokensPerSecond > 0
+            ? (latest.TokensPerSecond - best.TokensPerSecond) / best.TokensPerSecond * 100
+            : 0;
+        BenchmarkSummaryText =
+            $"Latest benchmark {latest.TokensPerSecond:0.0} tok/s, TTFT {latest.TimeToFirstTokenMs:0} ms, {LatestBenchmarkEnergyWh:0.####} Wh, ${latest.EstimatedCostUsd:0.######}; {delta:0.#}% vs best.";
+
+        UpdatePanel("benchmark-latest", LatestBenchmarkTokensPerSecond, latest.Model, "Benchmark storage", $"TTFT {LatestBenchmarkTtftMs:0} ms | energy {LatestBenchmarkEnergyWh:0.####} Wh | cost ${LatestBenchmarkCostUsd:0.######}");
+    }
+
+    private static void ResetHistory(ObservableCollection<double> history, IEnumerable<double> values)
+    {
+        history.Clear();
+        foreach (var value in values.TakeLast(MaxHistoryPoints))
+        {
+            history.Add(value);
+        }
+    }
+
+    [RelayCommand]
+    private async Task ToggleSampling()
+    {
+        if (_samplingService.IsRunning)
+        {
+            await _samplingService.StopAsync();
+            IsSampling = false;
+            StatusText = "Sampling Paused";
+            ButtonText = "Resume Diagnostics";
+        }
+        else
+        {
+            _samplingService.Start();
+            IsSampling = true;
+            StatusText = "Sampling Active";
+            ButtonText = "Pause Diagnostics";
+        }
+    }
+
+    [RelayCommand]
+    private void AddPanel()
+    {
+        var optionalPanels = CreateOptionalPanels();
+        for (var i = 0; i < optionalPanels.Count; i++)
+        {
+            var candidate = optionalPanels[(_optionalPanelCursor + i) % optionalPanels.Count];
+            if (SensorPanels.All(panel => panel.Id != candidate.Id))
+            {
+                SensorPanels.Add(candidate);
+                SelectSensorPanel(candidate);
+                _optionalPanelCursor++;
+                DashboardStatusText = $"Added panel: {candidate.Title}";
+                return;
+            }
+        }
+
+        DashboardStatusText = "All default and LLM panels are already visible.";
+    }
+
+    [RelayCommand]
+    private void RemoveSelectedPanel()
+    {
+        var selected = SensorPanels.FirstOrDefault(panel => panel.IsSelected);
+        if (selected is null)
+        {
+            DashboardStatusText = "Select a panel before removing it.";
+            return;
+        }
+
+        if (SensorPanels.Count <= 4)
+        {
+            DashboardStatusText = "Keep at least four panels visible so the dashboard remains useful.";
+            return;
+        }
+
+        SensorPanels.Remove(selected);
+        SelectSensorPanel(SensorPanels.First());
+        DashboardStatusText = $"Removed panel: {selected.Title}";
+    }
+
+    [RelayCommand]
+    private async Task SaveProfile()
+    {
+        var path = Path.Combine(GetDashboardSettingsDirectory(), $"{SanitizeFileName(ActiveProfileName)}.json");
+        var profile = CreateCurrentProfile();
+        await File.WriteAllTextAsync(path, JsonSerializer.Serialize(profile, JsonOptions), _cts.Token);
+        if (!DashboardProfileNames.Contains(profile.Name))
+        {
+            DashboardProfileNames.Add(profile.Name);
+        }
+        DashboardStatusText = $"Saved profile to {path}";
+    }
+
+    [RelayCommand]
+    private void ToggleLayoutEdit()
+    {
+        IsLayoutEditing = !IsLayoutEditing;
+        DashboardStatusText = IsLayoutEditing
+            ? "Layout edit mode enabled. Add, remove, and save panels."
+            : "Layout edit mode disabled.";
+    }
+
+    [RelayCommand]
+    private async Task ExportJsonProfile()
+    {
+        var path = Path.Combine(GetExportDirectory(), $"ForgeCore-dashboard-{DateTime.Now:yyyyMMdd-HHmmss}.json");
+        await File.WriteAllTextAsync(path, JsonSerializer.Serialize(CreateCurrentProfile(), JsonOptions), _cts.Token);
+        DashboardStatusText = $"Exported JSON profile to {path}";
+    }
+
+    [RelayCommand]
+    private async Task ExportCsv()
+    {
+        var path = Path.Combine(GetExportDirectory(), $"ForgeCore-dashboard-metrics-{DateTime.Now:yyyyMMdd-HHmmss}.csv");
+        var builder = new StringBuilder();
+        builder.AppendLine("panel,metric,value,unit,source,detail");
+        foreach (var panel in SensorPanels)
+        {
+            builder.AppendLine(string.Join(",",
+                Csv(panel.Title),
+                Csv(panel.Id),
+                panel.Value.ToString("0.###", CultureInfo.InvariantCulture),
+                Csv(panel.Unit),
+                Csv(panel.SensorLine),
+                Csv(panel.DetailLine)));
+        }
+
+        builder.AppendLine();
+        builder.AppendLine("llm_metric,value,unit");
+        builder.AppendLine($"active_requests,{ActiveRequests},requests");
+        builder.AppendLine($"requests_per_minute,{RequestsPerMinute:0.###},requests/min");
+        builder.AppendLine($"output_tokens_per_second,{OutputTokensPerSecond:0.###},tok/s");
+        builder.AppendLine($"ttft,{TimeToFirstTokenMs:0.###},ms");
+        builder.AppendLine($"total_latency,{TotalLatencyMs:0.###},ms");
+        builder.AppendLine($"tokens_per_watt,{TokensPerWatt:0.###},tok/W");
+        builder.AppendLine();
+        builder.AppendLine("benchmark_metric,value,unit");
+        builder.AppendLine($"latest_tokens_per_second,{LatestBenchmarkTokensPerSecond:0.###},tok/s");
+        builder.AppendLine($"latest_ttft,{LatestBenchmarkTtftMs:0.###},ms");
+        builder.AppendLine($"latest_energy,{LatestBenchmarkEnergyWh:0.######},Wh");
+        builder.AppendLine($"latest_cost,{LatestBenchmarkCostUsd:0.######},USD");
+        await File.WriteAllTextAsync(path, builder.ToString(), _cts.Token);
+        DashboardStatusText = $"Exported CSV metrics to {path}";
+    }
+
+    [RelayCommand]
+    private async Task ExportExcel()
+    {
+        var path = Path.Combine(GetExportDirectory(), $"ForgeCore-dashboard-{DateTime.Now:yyyyMMdd-HHmmss}.xlsx");
+        await Task.Run(() => WriteXlsx(path), _cts.Token);
+        DashboardStatusText = $"Exported Excel workbook to {path}";
+    }
+
+    [RelayCommand]
+    private async Task ExportPdf()
+    {
+        var path = Path.Combine(GetExportDirectory(), $"ForgeCore-dashboard-{DateTime.Now:yyyyMMdd-HHmmss}.pdf");
+        await File.WriteAllBytesAsync(path, BuildPdfReport(), _cts.Token);
+        DashboardStatusText = $"Exported PDF report to {path}";
+    }
+
+    public void Dispose()
+    {
+        _samplingService.SamplesReceived -= OnSamplesReceived;
+        _cts.Cancel();
+        _cts.Dispose();
+        _httpClient.Dispose();
+    }
+
+    public void SelectSensorPanel(DashboardSensorPanel panel)
+    {
+        foreach (var item in SensorPanels)
+        {
+            item.IsSelected = ReferenceEquals(item, panel);
+        }
+        SelectedPanelTitle = panel.Title;
+    }
+
+    private IReadOnlyList<DashboardSensorPanel> CreateOptionalPanels() =>
+        new[]
+        {
+            new DashboardSensorPanel("llm-tps", "LLM TOK/S", "ACTIVE MODEL SPEED", "tok/s", "AccentGreen", TokensPerSecondHistory)
+            {
+                Purpose = "How many completion tokens the loaded model is producing per second.",
+                SensorLine = "ForgeCore proxy usage and timing.",
+                ComponentLine = LoadedModel.ModelName,
+                DetailLine = "This is the easiest speed number for most users: bigger is faster.",
+                HoverDetail = "Tokens/sec is calculated from proxied OpenAI-compatible responses. When usage data is missing, ForgeCore falls back to observed streaming chunks."
+            },
+            new DashboardSensorPanel("llm-ttft", "LLM TTFT", "FIRST TOKEN DELAY", "ms", "AccentPurple", TtftHistory)
+            {
+                Purpose = "How long users wait before the first token appears.",
+                SensorLine = "First response chunk timing.",
+                ComponentLine = LoadedModel.RuntimeName,
+                DetailLine = "Lower means the model starts answering sooner.",
+                HoverDetail = "TTFT includes runtime scheduling, prompt processing, model warmup, and the first streamed response chunk."
+            },
+            new DashboardSensorPanel("llm-requests", "REQUESTS", "PROXY LOAD", "req/min", "AccentOrange", RequestRateHistory)
+            {
+                Purpose = "How busy ForgeCore is as a local LLM endpoint.",
+                SensorLine = "Rolling request rate.",
+                ComponentLine = LoadedModel.Endpoint,
+                DetailLine = "Watch this beside active requests and error rate when several tools share the endpoint.",
+                HoverDetail = "Request load counts proxied /v1 calls over the recent rolling telemetry window."
+            },
+            new DashboardSensorPanel("llm-efficiency", "TOK/W", "WORK PER WATT", "tok/W", "AccentCyan", TokensPerSecondHistory)
+            {
+                Purpose = "A derived efficiency score: output speed divided by GPU power.",
+                SensorLine = "Derived from tok/s and GPU watts.",
+                ComponentLine = GpuName,
+                DetailLine = "Useful for comparing profiles, not a hardware tensor-core reading.",
+                HoverDetail = "Tokens per watt rises when generation gets faster without pulling much more power. It is derived telemetry, clearly separate from true sensor data."
+            },
+            new DashboardSensorPanel("benchmark-latest", "BENCH TOK/S", "LATEST TEST RUN", "tok/s", "AccentGreen", BenchmarkTokensPerSecondHistory)
+            {
+                Purpose = "The newest completed benchmark speed from the Benchmark page.",
+                SensorLine = "Benchmark storage",
+                ComponentLine = LoadedModel.ModelName,
+                DetailLine = "Use this to compare profiles and hardware changes after controlled runs.",
+                HoverDetail = "Benchmark results move slower than live proxy telemetry but are better for apples-to-apples workstation setup decisions: faster machine, faster RAM, more graphics, lower TTFT, lower energy."
+            }
+        };
+
+    private void LoadProfileNames()
+    {
+        try
+        {
+            var directory = GetDashboardSettingsDirectory();
+            foreach (var file in Directory.EnumerateFiles(directory, "*.json"))
+            {
+                var name = Path.GetFileNameWithoutExtension(file);
+                if (!DashboardProfileNames.Contains(name))
+                {
+                    DashboardProfileNames.Add(name);
+                }
+            }
+        }
+        catch
+        {
+            // Profile discovery should never block the live dashboard.
+        }
+    }
+
+    private DashboardProfile CreateCurrentProfile()
+    {
+        var now = DateTimeOffset.UtcNow;
+        return new DashboardProfile
+        {
+            Id = SanitizeFileName(ActiveProfileName).ToLowerInvariant(),
+            Name = ActiveProfileName,
+            Version = 1,
+            CreatedAt = now,
+            UpdatedAt = now,
+            Panels = SensorPanels.Select((panel, index) => new DashboardPanelDefinition
+            {
+                Id = panel.Id,
+                Title = panel.Title,
+                MetricKey = panel.Id,
+                Unit = panel.Unit,
+                PanelKind = panel.Id.StartsWith("llm-", StringComparison.OrdinalIgnoreCase) ? "llm" : "hardware",
+                ViewMode = "line",
+                SensorSource = panel.SensorLine,
+                GridColumn = index % 4,
+                GridRow = index / 4,
+                ColumnSpan = 1,
+                RowSpan = 1
+            }).ToList(),
+            ChartWidgets = ChartPanels.Select((panel, index) => new DashboardChartWidget
+            {
+                Id = panel.Id,
+                Title = panel.Title,
+                Mode = "stacked-lanes",
+                GridColumn = (index % 2) * 6,
+                GridRow = index / 2,
+                ColumnSpan = 6,
+                RowSpan = 2,
+                Metrics = panel.Lanes.Select(lane => $"{lane.Label}:{lane.Unit}").ToList()
+            }).ToList(),
+            LayoutItems = SensorPanels.Select((panel, index) => new DashboardLayoutItem
+            {
+                Id = panel.Id,
+                GridColumn = index % 4,
+                GridRow = index / 4,
+                ColumnSpan = 3,
+                RowSpan = 1
+            }).ToList()
+        };
+    }
+
+    private static string GetDashboardSettingsDirectory()
+    {
+        var directory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "ForgeCoreFoundry",
+            "dashboard-profiles");
+        Directory.CreateDirectory(directory);
+        return directory;
+    }
+
+    private static string GetExportDirectory()
+    {
+        var documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        var directory = Path.Combine(string.IsNullOrWhiteSpace(documents) ? Environment.CurrentDirectory : documents, "ForgeCore Exports");
+        Directory.CreateDirectory(directory);
+        return directory;
+    }
+
+    private static string SanitizeFileName(string value)
+    {
+        var invalid = Path.GetInvalidFileNameChars();
+        var chars = value.Select(ch => invalid.Contains(ch) ? '-' : ch).ToArray();
+        var sanitized = new string(chars).Trim();
+        return string.IsNullOrWhiteSpace(sanitized) ? "dashboard-profile" : sanitized;
+    }
+
+    private static string Csv(string value) => $"\"{value.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
+
+    private void WriteXlsx(string path)
+    {
+        if (File.Exists(path))
+        {
+            File.Delete(path);
+        }
+
+        using var archive = ZipFile.Open(path, ZipArchiveMode.Create);
+        WriteEntry(archive, "[Content_Types].xml", """
+            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+            <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+              <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+              <Default Extension="xml" ContentType="application/xml"/>
+              <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+              <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+            </Types>
+            """);
+        WriteEntry(archive, "_rels/.rels", """
+            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+            <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+              <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+            </Relationships>
+            """);
+        WriteEntry(archive, "xl/workbook.xml", """
+            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+            <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+              <sheets><sheet name="Dashboard Summary" sheetId="1" r:id="rId1"/></sheets>
+            </workbook>
+            """);
+        WriteEntry(archive, "xl/_rels/workbook.xml.rels", """
+            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+            <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+              <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+            </Relationships>
+            """);
+        WriteEntry(archive, "xl/worksheets/sheet1.xml", BuildWorksheetXml());
+    }
+
+    private string BuildWorksheetXml()
+    {
+        var rows = new List<string[]>
+        {
+            new[] { "Section", "Metric", "Value", "Unit", "Detail" },
+            new[] { "Model", "Runtime", LoadedModel.RuntimeName, "", LoadedModel.HealthText },
+            new[] { "Model", "Loaded model", LoadedModel.ModelName, "", LoadedModel.ModelState },
+            new[] { "LLM", "Output speed", OutputTokensPerSecond.ToString("0.###", CultureInfo.InvariantCulture), "tok/s", LlmSummaryText },
+            new[] { "LLM", "TTFT", TimeToFirstTokenMs.ToString("0.###", CultureInfo.InvariantCulture), "ms", "Time to first token" },
+            new[] { "LLM", "Latency", TotalLatencyMs.ToString("0.###", CultureInfo.InvariantCulture), "ms", "Total request latency" },
+            new[] { "Benchmark", "Latest speed", LatestBenchmarkTokensPerSecond.ToString("0.###", CultureInfo.InvariantCulture), "tok/s", BenchmarkSummaryText },
+            new[] { "Benchmark", "Latest TTFT", LatestBenchmarkTtftMs.ToString("0.###", CultureInfo.InvariantCulture), "ms", "Controlled benchmark time to first token" },
+            new[] { "Benchmark", "Latest energy", LatestBenchmarkEnergyWh.ToString("0.######", CultureInfo.InvariantCulture), "Wh", "Attributed energy when available" },
+            new[] { "Benchmark", "Latest cost", LatestBenchmarkCostUsd.ToString("0.######", CultureInfo.InvariantCulture), "USD", "Local electricity estimate" }
+        };
+        rows.AddRange(SensorPanels.Select(panel => new[]
+        {
+            "Hardware",
+            panel.Title,
+            panel.Value.ToString("0.###", CultureInfo.InvariantCulture),
+            panel.Unit,
+            panel.DetailLine
+        }));
+
+        var builder = new StringBuilder();
+        builder.AppendLine("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>""");
+        builder.AppendLine("""<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>""");
+        for (var rowIndex = 0; rowIndex < rows.Count; rowIndex++)
+        {
+            builder.Append("<row r=\"").Append(rowIndex + 1).Append("\">");
+            for (var columnIndex = 0; columnIndex < rows[rowIndex].Length; columnIndex++)
+            {
+                builder.Append("<c r=\"").Append((char)('A' + columnIndex)).Append(rowIndex + 1).Append("\" t=\"inlineStr\"><is><t>")
+                    .Append(System.Security.SecurityElement.Escape(rows[rowIndex][columnIndex]))
+                    .Append("</t></is></c>");
+            }
+            builder.AppendLine("</row>");
+        }
+        builder.AppendLine("</sheetData></worksheet>");
+        return builder.ToString();
+    }
+
+    private static void WriteEntry(ZipArchive archive, string path, string content)
+    {
+        var entry = archive.CreateEntry(path, CompressionLevel.Optimal);
+        using var writer = new StreamWriter(entry.Open(), new UTF8Encoding(false));
+        writer.Write(content);
+    }
+
+    private byte[] BuildPdfReport()
+    {
+        var lines = new[]
+        {
+            "ForgeCore Monitor Dashboard",
+            $"Profile: {ActiveProfileName}",
+            $"Runtime: {LoadedModel.RuntimeName} - {LoadedModel.HealthText}",
+            $"Model: {LoadedModel.ModelName} ({LoadedModel.ModelState})",
+            $"Endpoint: {LoadedModel.Endpoint}",
+            $"LLM: {LlmSummaryText}",
+            $"Benchmarks: {BenchmarkSummaryText}",
+            $"Efficiency: {TokensPerWatt:0.###} tok/W, {MillisecondsPerToken:0.#} ms/token",
+            $"Hardware: CPU {CpuUtilization:0.0}%, GPU {GpuUtilization:0.0}%, RAM {RamUtilization:0.0}%, VRAM {VramUtilization:0.0}%",
+            $"GPU behavior: {GpuPowerWatts:0.0} W, {GpuTemperature:0} C, core {GpuCoreClockMhz:0} MHz, memory {GpuMemoryClockMhz:0} MHz",
+            $"Generated: {DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss}"
+        };
+
+        var content = new StringBuilder();
+        content.AppendLine("BT");
+        content.AppendLine("/F1 14 Tf");
+        content.AppendLine("50 760 Td");
+        foreach (var line in lines)
+        {
+            content.Append('(').Append(EscapePdf(line)).AppendLine(") Tj");
+            content.AppendLine("0 -24 Td");
+        }
+        content.AppendLine("ET");
+
+        var contentBytes = Encoding.ASCII.GetBytes(content.ToString());
+        using var stream = new MemoryStream();
+        using var writer = new StreamWriter(stream, Encoding.ASCII, leaveOpen: true);
+        var offsets = new List<long>();
+        writer.WriteLine("%PDF-1.4");
+        offsets.Add(stream.Position); writer.WriteLine("1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj");
+        offsets.Add(stream.Position); writer.WriteLine("2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj");
+        offsets.Add(stream.Position); writer.WriteLine("3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >> endobj");
+        offsets.Add(stream.Position); writer.WriteLine("4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj");
+        offsets.Add(stream.Position); writer.WriteLine($"5 0 obj << /Length {contentBytes.Length} >> stream");
+        writer.Flush();
+        stream.Write(contentBytes, 0, contentBytes.Length);
+        writer.WriteLine();
+        writer.WriteLine("endstream endobj");
+        var xref = stream.Position;
+        writer.WriteLine("xref");
+        writer.WriteLine("0 6");
+        writer.WriteLine("0000000000 65535 f ");
+        foreach (var offset in offsets)
+        {
+            writer.WriteLine($"{offset:0000000000} 00000 n ");
+        }
+        writer.WriteLine("trailer << /Size 6 /Root 1 0 R >>");
+        writer.WriteLine("startxref");
+        writer.WriteLine(xref);
+        writer.WriteLine("%%EOF");
+        writer.Flush();
+        return stream.ToArray();
+    }
+
+    private static string EscapePdf(string value) =>
+        value.Replace("\\", "\\\\", StringComparison.Ordinal)
+            .Replace("(", "\\(", StringComparison.Ordinal)
+            .Replace(")", "\\)", StringComparison.Ordinal);
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+    };
+}
+
+public partial class DashboardSensorPanel : ObservableObject
+{
+    public DashboardSensorPanel(
+        string id,
+        string title,
+        string subtitle,
+        string unit,
+        string accentResourceKey,
+        ObservableCollection<double> history)
+    {
+        Id = id;
+        Title = title;
+        Subtitle = subtitle;
+        Unit = unit;
+        AccentResourceKey = accentResourceKey;
+        History = history;
+    }
+
+    public string Id { get; }
+    public string Title { get; }
+    public string Subtitle { get; }
+    public string Unit { get; }
+    public string AccentResourceKey { get; }
+    public IBrush AccentBrush => new SolidColorBrush(AccentResourceKey switch
+    {
+        "AccentCyan" => Color.Parse("#00F0FF"),
+        "AccentPurple" => Color.Parse("#D800FF"),
+        "AccentGreen" => Color.Parse("#00FF66"),
+        "AccentOrange" => Color.Parse("#FF8A00"),
+        "AccentYellow" => Color.Parse("#F2B441"),
+        _ => Color.Parse("#6E8BFF")
+    });
+    public IBrush CardBorderBrush => IsSelected
+        ? AccentBrush
+        : new SolidColorBrush(Color.Parse("#232A36"));
+    public Thickness CardBorderThickness => IsSelected ? new(3) : new(1);
+    public ObservableCollection<double> History { get; }
+    public string GearTip => $"Settings for {Title}: sampling, thresholds, labels, and alert behavior.";
+    public string SensorTip => $"Sensor source for {Title}: choose which available motherboard/GPU reading feeds this panel.";
+    public string ViewTip => $"View style for {Title}: line graph, shaded graph, progress bar, percent readout, or gauge.";
+
+    [ObservableProperty]
+    private double _value;
+
+    [ObservableProperty]
+    private string _valueText = "0";
+
+    [ObservableProperty]
+    private string _purpose = "";
+
+    [ObservableProperty]
+    private string _sensorLine = "";
+
+    [ObservableProperty]
+    private string _componentLine = "";
+
+    [ObservableProperty]
+    private string _detailLine = "";
+
+    [ObservableProperty]
+    private string _hoverDetail = "";
+
+    [ObservableProperty]
+    private bool _isSelected;
+
+    partial void OnIsSelectedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CardBorderBrush));
+        OnPropertyChanged(nameof(CardBorderThickness));
+    }
+}
+
+public sealed partial class LoadedModelStatus : ObservableObject
+{
+    [ObservableProperty]
+    private string _runtimeName = "Detecting runtime";
+
+    [ObservableProperty]
+    private string _runtimeState = "Checking";
+
+    [ObservableProperty]
+    private string _modelName = "None";
+
+    [ObservableProperty]
+    private string _modelState = "Idle";
+
+    [ObservableProperty]
+    private string _endpoint = "http://127.0.0.1:5271/v1";
+
+    [ObservableProperty]
+    private string _contextLength = "unknown";
+
+    [ObservableProperty]
+    private string _memoryText = "RSS unavailable";
+
+    [ObservableProperty]
+    private string _lastRequestText = "none yet";
+
+    [ObservableProperty]
+    private string _healthText = "Checking";
+}
+
+public sealed class DashboardChartPanel
+{
+    public DashboardChartPanel(
+        string id,
+        string title,
+        string summary,
+        ObservableCollection<TimeSeriesChartLane> lanes)
+    {
+        Id = id;
+        Title = title;
+        Summary = summary;
+        Lanes = lanes;
+    }
+
+    public string Id { get; }
+    public string Title { get; }
+    public string Summary { get; }
+    public string DetailText { get; init; } = "";
+    public ObservableCollection<TimeSeriesChartLane> Lanes { get; }
+    public string GearTip => $"Chart settings for {Title}: time window, smoothing, thresholds, and wall-clock labels.";
+    public string SensorTip => $"Choose which sensors feed {Title}. Mixed units stay in separate lanes.";
+    public string ViewTip => $"View mode for {Title}: stacked lanes now, with normalized overlay reserved for a future profile option.";
+}
+
+public sealed class DashboardProfile
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public int Version { get; set; }
+    public List<DashboardPanelDefinition> Panels { get; set; } = new();
+    public List<DashboardChartWidget> ChartWidgets { get; set; } = new();
+    public List<DashboardLayoutItem> LayoutItems { get; set; } = new();
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+}
+
+public sealed class DashboardPanelDefinition
+{
+    public string Id { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string MetricKey { get; set; } = "";
+    public string Unit { get; set; } = "";
+    public string PanelKind { get; set; } = "";
+    public string ViewMode { get; set; } = "";
+    public string SensorSource { get; set; } = "";
+    public int GridColumn { get; set; }
+    public int GridRow { get; set; }
+    public int ColumnSpan { get; set; }
+    public int RowSpan { get; set; }
+}
+
+public sealed class DashboardChartWidget
+{
+    public string Id { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string Mode { get; set; } = "";
+    public int GridColumn { get; set; }
+    public int GridRow { get; set; }
+    public int ColumnSpan { get; set; }
+    public int RowSpan { get; set; }
+    public List<string> Metrics { get; set; } = new();
+}
+
+public sealed class DashboardLayoutItem
+{
+    public string Id { get; set; } = "";
+    public int GridColumn { get; set; }
+    public int GridRow { get; set; }
+    public int ColumnSpan { get; set; }
+    public int RowSpan { get; set; }
+}
+
+public sealed class InferenceTelemetrySnapshot
+{
+    public int ActiveRequests { get; set; }
+    public double RequestsPerMinute { get; set; }
+    public double SuccessRate { get; set; }
+    public double ErrorRate { get; set; }
+    public double AverageTimeToFirstTokenMs { get; set; }
+    public double AverageLatencyMs { get; set; }
+    public double OutputTokensPerSecond { get; set; }
+    public double PromptTokens { get; set; }
+    public double CompletionTokens { get; set; }
+    public double TotalTokens { get; set; }
+    public bool LastStreaming { get; set; }
+    public string LastModel { get; set; } = "";
+    public string LastRuntime { get; set; } = "";
+    public DateTimeOffset? LastRequestUtc { get; set; }
+    public double EstimatedCostUsd { get; set; }
+}

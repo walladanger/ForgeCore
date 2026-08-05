@@ -1,0 +1,40 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Lcc.App.App"
+             xmlns:local="using:Lcc.App"
+             RequestedThemeVariant="Dark">
+
+    <Application.DataTemplates>
+        <local:ViewLocator />
+    </Application.DataTemplates>
+
+    <Application.Styles>
+        <FluentTheme />
+    </Application.Styles>
+
+    <Application.Resources>
+        <SolidColorBrush x:Key="WindowBg" Color="#0D1017"/>
+        <SolidColorBrush x:Key="PanelBg" Color="#141821"/>
+        <SolidColorBrush x:Key="HeaderBg" Color="#0F131B"/>
+        <SolidColorBrush x:Key="CardBg" Color="#0F131B"/>
+        <SolidColorBrush x:Key="BorderBrush" Color="#232A36"/>
+        <SolidColorBrush x:Key="TextBoxBg" Color="#0D1117"/>
+
+        <SolidColorBrush x:Key="TextPrimary" Color="#E2E8F0"/>
+        <SolidColorBrush x:Key="TextSecondary" Color="#A0AEC0"/>
+        <SolidColorBrush x:Key="TextMuted" Color="#718096"/>
+        <SolidColorBrush x:Key="TextDim" Color="#576070"/>
+        <SolidColorBrush x:Key="TextDark" Color="#4A5568"/>
+
+        <SolidColorBrush x:Key="AccentCyan" Color="#00F0FF"/>
+        <SolidColorBrush x:Key="AccentPurple" Color="#D800FF"/>
+        <SolidColorBrush x:Key="AccentGreen" Color="#00FF66"/>
+        <SolidColorBrush x:Key="AccentOrange" Color="#FF8A00"/>
+        <SolidColorBrush x:Key="AccentYellow" Color="#F2B441"/>
+        <SolidColorBrush x:Key="AccentBlue" Color="#6E8BFF"/>
+
+        <SolidColorBrush x:Key="StatusSuccess" Color="#3DD6A8"/>
+        <SolidColorBrush x:Key="StatusWarning" Color="#F2B441"/>
+        <SolidColorBrush x:Key="StatusError" Color="#FF4444"/>
+    </Application.Resources>
+</Application>

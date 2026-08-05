@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "output_dir": "verification-runs",
+  "telemetry_interval_seconds": 0.075,
+  "llm": {
+    "endpoint": "http://127.0.0.1:11434/v1",
+    "model": "qwen3:0.6b",
+    "api_key_env": "FORGEBENCH_API_KEY"
+  },
+  "external": {
+    "llama_cpp": {
+      "enabled": true,
+      "executable": "C:/Users/Desktop/AppData/Local/Microsoft/WinGet/Packages/ggml.llamacpp_Microsoft.Winget.Source_8wekyb3d8bbwe/llama-bench.exe",
+      "model_path": "D:/MODELS/Qwen3.5-35B-A3B-Q4_K_M.gguf",
+      "prompt_tokens": [
+        128,
+        512,
+        2048
+      ],
+      "generation_tokens": [
+        128
+      ],
+      "context_depth": [
+        0,
+        4096
+      ],
+      "gpu_layers": [
+        99
+      ],
+      "repetitions": 3,
+      "timeout_seconds": 3600,
+      "extra_args": []
+    }
+  }
+}

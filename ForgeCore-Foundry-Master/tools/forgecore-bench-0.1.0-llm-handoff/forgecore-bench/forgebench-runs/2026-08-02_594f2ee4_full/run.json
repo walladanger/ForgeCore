@@ -1,0 +1,5088 @@
+{
+  "schema_version": "1.0",
+  "run_id": "594f2ee4-92c1-4a88-8b44-7378f7dc1b2a",
+  "profile": "full",
+  "package_version": "0.1.0",
+  "started_at": "2026-08-02T22:44:11.220495+00:00",
+  "finished_at": "2026-08-02T22:49:12.051485+00:00",
+  "duration_seconds": 300.8309925000067,
+  "status": "pass",
+  "host": {
+    "hostname": "DESKTOP-B766GUK",
+    "os": "Windows-11-10.0.26200-SP0",
+    "architecture": "AMD64",
+    "python": "3.14.6",
+    "cpu": {
+      "model": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+      "logical_cores": 16
+    },
+    "ram": {
+      "bytes": 67767738368,
+      "gib": 63.11
+    },
+    "gpus": [
+      {
+        "index": 0.0,
+        "name": "NVIDIA GeForce RTX 3090",
+        "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+        "driver_version": "610.62",
+        "memory.total": 24576.0,
+        "memory.used": 2217.0,
+        "utilization.gpu": 10.0,
+        "temperature.gpu": 40.0,
+        "power.draw": 19.3,
+        "clocks.sm": 210.0
+      }
+    ]
+  },
+  "config": {
+    "schema_version": 1,
+    "output_dir": "forgebench-runs",
+    "telemetry_interval_seconds": 1.0,
+    "native": {
+      "cpu_rounds": 128,
+      "cpu_max_workers": 8,
+      "memory_mib": 256,
+      "memory_repeats": 8,
+      "soak_seconds": 300,
+      "max_gpu_temperature_c": 90
+    },
+    "llm": {
+      "endpoint": "http://127.0.0.1:8000/v1",
+      "model": "",
+      "api_key_env": "FORGEBENCH_API_KEY",
+      "timeout_seconds": 120,
+      "temperature": 0,
+      "max_output_tokens": 128
+    },
+    "llm_workload": {
+      "requests": 20,
+      "concurrency": [
+        1,
+        2,
+        4,
+        8
+      ],
+      "prompt": "Explain one practical way to make an LLM service reliable.",
+      "max_output_tokens": 128,
+      "context_tokens": [
+        512,
+        2048,
+        8192
+      ],
+      "context_requests": 3,
+      "cache_requests": 4,
+      "tool_requests": 10,
+      "quality_cases_path": ""
+    },
+    "external": {
+      "llama_cpp": {
+        "enabled": false,
+        "executable": "llama-bench",
+        "model_path": "",
+        "prompt_tokens": [
+          128,
+          512,
+          2048
+        ],
+        "generation_tokens": [
+          128
+        ],
+        "context_depth": [
+          0,
+          4096
+        ],
+        "gpu_layers": [
+          0,
+          99
+        ],
+        "repetitions": 3,
+        "timeout_seconds": 3600,
+        "extra_args": []
+      },
+      "blender": {
+        "enabled": false,
+        "executable": "blender",
+        "device": "GPU",
+        "samples": 64,
+        "resolution": 512,
+        "timeout_seconds": 900
+      },
+      "phoronix": {
+        "enabled": false,
+        "executable": "phoronix-test-suite",
+        "profiles": [
+          "pts/openssl",
+          "pts/compress-7zip",
+          "pts/stream",
+          "pts/ramspeed",
+          "pts/askap"
+        ],
+        "timeout_seconds": 7200
+      },
+      "ollamadiffuser": {
+        "enabled": false,
+        "endpoint": "http://127.0.0.1:8000/api/generate",
+        "prompt": "A precision-machined copper robot on a neutral studio background",
+        "width": 512,
+        "height": 512,
+        "steps": 20,
+        "repetitions": 3,
+        "timeout_seconds": 900
+      }
+    },
+    "rules": [
+      {
+        "test": "llm-serving",
+        "metric": "success_rate",
+        "op": ">=",
+        "value": 0.99,
+        "severity": "fail"
+      },
+      {
+        "test": "llm-serving",
+        "metric": "ttft_ms_p95",
+        "op": "<=",
+        "value": 2000,
+        "severity": "warn"
+      },
+      {
+        "test": "llm-tools",
+        "metric": "tool_call_success_rate",
+        "op": ">=",
+        "value": 0.95,
+        "severity": "warn"
+      },
+      {
+        "test": "stability",
+        "metric": "error_count",
+        "op": "==",
+        "value": 0,
+        "severity": "fail"
+      }
+    ]
+  },
+  "results": [
+    {
+      "test_id": "cpu",
+      "name": "CPU compute",
+      "status": "pass",
+      "started_at": "2026-08-02T22:44:11.317868+00:00",
+      "duration_seconds": 0.2733453999971971,
+      "metrics": {
+        "single_process_mib_s": {
+          "name": "single_process_mib_s",
+          "value": 2268.43,
+          "unit": "MiB/s",
+          "direction": "higher",
+          "estimated": false,
+          "description": "SHA-256 throughput using one process"
+        },
+        "multi_process_mib_s": {
+          "name": "multi_process_mib_s",
+          "value": 17036.68,
+          "unit": "MiB/s",
+          "direction": "higher",
+          "estimated": false,
+          "description": "Aggregate SHA-256 throughput"
+        },
+        "multi_process_scaling": {
+          "name": "multi_process_scaling",
+          "value": 7.51,
+          "unit": "x",
+          "direction": "higher",
+          "estimated": false,
+          "description": "Multi-process speedup over one process"
+        },
+        "workers": {
+          "name": "workers",
+          "value": 8,
+          "unit": "processes",
+          "direction": "neutral",
+          "estimated": false,
+          "description": ""
+        }
+      },
+      "details": {
+        "algorithm": "SHA-256 over a fixed 1 MiB in-memory buffer",
+        "rounds_per_worker": 128,
+        "logical_cores": 16,
+        "validation_digest": "c0b95a1c67a2852dd1a112d71d592094c239dbed7355ea3bc40ee6f17a247696"
+      },
+      "message": "CPU single-process and multi-process checks completed.",
+      "error": null
+    },
+    {
+      "test_id": "memory",
+      "name": "RAM bandwidth",
+      "status": "pass",
+      "started_at": "2026-08-02T22:44:11.591404+00:00",
+      "duration_seconds": 0.4558273000002373,
+      "metrics": {
+        "memory_copy_mib_s": {
+          "name": "memory_copy_mib_s",
+          "value": 10506.03,
+          "unit": "MiB/s",
+          "direction": "higher",
+          "estimated": false,
+          "description": "Combined in-memory read and write bandwidth"
+        },
+        "allocation_mib": {
+          "name": "allocation_mib",
+          "value": 512,
+          "unit": "MiB",
+          "direction": "neutral",
+          "estimated": false,
+          "description": ""
+        },
+        "integrity_ok": {
+          "name": "integrity_ok",
+          "value": true,
+          "unit": "",
+          "direction": "neutral",
+          "estimated": false,
+          "description": ""
+        }
+      },
+      "details": {
+        "buffer_mib": 256,
+        "repeats": 8,
+        "method": "bytearray slice copy; no files are read or written"
+      },
+      "message": "In-memory bandwidth and integrity check completed.",
+      "error": null
+    },
+    {
+      "test_id": "phoronix-hardware",
+      "name": "Phoronix hardware profiles",
+      "status": "skipped",
+      "started_at": "2026-08-02T22:44:12.047323+00:00",
+      "duration_seconds": 0,
+      "metrics": {},
+      "details": {},
+      "message": "Phoronix adapter is disabled.",
+      "error": null
+    },
+    {
+      "test_id": "blender",
+      "name": "Blender Cycles in-memory render",
+      "status": "skipped",
+      "started_at": "2026-08-02T22:44:12.047341+00:00",
+      "duration_seconds": 0,
+      "metrics": {},
+      "details": {},
+      "message": "Blender adapter is disabled.",
+      "error": null
+    },
+    {
+      "test_id": "phoronix-graphics",
+      "name": "Phoronix graphics profiles",
+      "status": "skipped",
+      "started_at": "2026-08-02T22:44:12.047353+00:00",
+      "duration_seconds": 0,
+      "metrics": {},
+      "details": {},
+      "message": "Phoronix adapter is disabled.",
+      "error": null
+    },
+    {
+      "test_id": "llm-serving",
+      "name": "LLM serving latency and throughput",
+      "status": "skipped",
+      "started_at": "2026-08-02T22:44:12.047370+00:00",
+      "duration_seconds": 0,
+      "metrics": {},
+      "details": {},
+      "message": "LLM model is not configured. Set llm.model or pass --model.",
+      "error": null
+    },
+    {
+      "test_id": "llm-context",
+      "name": "LLM context-length scaling",
+      "status": "skipped",
+      "started_at": "2026-08-02T22:44:12.047382+00:00",
+      "duration_seconds": 0,
+      "metrics": {},
+      "details": {},
+      "message": "LLM model is not configured. Set llm.model or pass --model.",
+      "error": null
+    },
+    {
+      "test_id": "llm-cache",
+      "name": "LLM repeated-prefix cache proxy",
+      "status": "skipped",
+      "started_at": "2026-08-02T22:44:12.047395+00:00",
+      "duration_seconds": 0,
+      "metrics": {},
+      "details": {},
+      "message": "LLM model is not configured. Set llm.model or pass --model.",
+      "error": null
+    },
+    {
+      "test_id": "llm-tools",
+      "name": "LLM tool-call reliability",
+      "status": "skipped",
+      "started_at": "2026-08-02T22:44:12.047405+00:00",
+      "duration_seconds": 0,
+      "metrics": {},
+      "details": {},
+      "message": "LLM model is not configured. Set llm.model or pass --model.",
+      "error": null
+    },
+    {
+      "test_id": "llm-quality",
+      "name": "LLM deterministic task quality",
+      "status": "skipped",
+      "started_at": "2026-08-02T22:44:12.047418+00:00",
+      "duration_seconds": 0,
+      "metrics": {},
+      "details": {},
+      "message": "LLM model is not configured. Set llm.model or pass --model.",
+      "error": null
+    },
+    {
+      "test_id": "llama-cpp",
+      "name": "llama.cpp prompt and decode throughput",
+      "status": "skipped",
+      "started_at": "2026-08-02T22:44:12.047429+00:00",
+      "duration_seconds": 0,
+      "metrics": {},
+      "details": {},
+      "message": "llama.cpp adapter is disabled.",
+      "error": null
+    },
+    {
+      "test_id": "ollamadiffuser",
+      "name": "OllamaDiffuser image-generation API",
+      "status": "skipped",
+      "started_at": "2026-08-02T22:44:12.047440+00:00",
+      "duration_seconds": 0,
+      "metrics": {},
+      "details": {},
+      "message": "OllamaDiffuser adapter is disabled.",
+      "error": null
+    },
+    {
+      "test_id": "stability",
+      "name": "CPU and RAM stability soak",
+      "status": "pass",
+      "started_at": "2026-08-02T22:44:12.047454+00:00",
+      "duration_seconds": 300.0014395999897,
+      "metrics": {
+        "error_count": {
+          "name": "error_count",
+          "value": 0,
+          "unit": "errors",
+          "direction": "lower",
+          "estimated": false,
+          "description": ""
+        },
+        "iterations": {
+          "name": "iterations",
+          "value": 48418,
+          "unit": "iterations",
+          "direction": "higher",
+          "estimated": false,
+          "description": ""
+        },
+        "gpu_temperature_c_max": {
+          "name": "gpu_temperature_c_max",
+          "value": 40.0,
+          "unit": "C",
+          "direction": "lower",
+          "estimated": false,
+          "description": "Null when GPU telemetry is unavailable"
+        }
+      },
+      "details": {
+        "telemetry": {
+          "available": true,
+          "sample_count": 274,
+          "gpu_temperature_c_max": 40.0,
+          "gpu_power_w_avg": 20.351715328467154,
+          "gpu_power_w_max": 26.62,
+          "gpu_memory_mib_peak": 2404.0,
+          "gpu_utilization_percent_avg": 4.182481751824818,
+          "gpu_clock_mhz_avg": 210.0,
+          "samples": [
+            {
+              "timestamp": "2026-08-02T22:44:12.134775+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 22.33,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:13.233496+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 19.8,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:14.342079+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 1.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.93,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:15.437607+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 19.34,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:16.548660+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 11.87,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:17.651774+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 15.87,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:18.749253+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.88,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:19.843318+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.86,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:20.942930+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.62,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:22.034441+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.01,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:23.130653+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.71,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:24.228627+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.39,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:25.329830+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.53,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:26.425891+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.6,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:27.528516+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 13.77,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:28.634593+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.03,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:29.729228+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 15.6,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:30.830319+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.59,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:31.931850+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.1,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:33.023573+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 16.84,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:34.128276+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.18,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:35.225246+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.45,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:36.324499+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.45,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:37.427487+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 14.61,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:38.516858+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.45,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:39.622338+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.47,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:40.705087+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 14.29,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:41.802405+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.49,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:42.899713+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.51,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:44.004745+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 12.53,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:45.103063+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.69,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:46.200975+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 17.78,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:47.304324+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.69,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:48.404130+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.93,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:49.495985+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 1.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 14.18,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:50.600606+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 19.08,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:51.681957+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.99,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:52.767734+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 13.91,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:53.866468+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 1.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.96,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:54.964494+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.91,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:56.070355+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 15.59,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:57.172401+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.74,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:58.268542+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.67,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:44:59.368458+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 17.51,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:00.473218+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.57,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:01.573503+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.72,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:02.672324+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 11.5,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:03.774556+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 11.5,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:04.873686+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2217.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 11.27,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:05.974909+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2197.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 11.23,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:07.068296+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2202.0,
+                  "utilization.gpu": 8.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 24.04,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:08.168423+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2220.0,
+                  "utilization.gpu": 26.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 24.69,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:09.267567+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2221.0,
+                  "utilization.gpu": 25.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 26.62,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:10.363723+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2221.0,
+                  "utilization.gpu": 2.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 21.86,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:11.466292+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2224.0,
+                  "utilization.gpu": 1.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 21.05,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:12.555283+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2210.0,
+                  "utilization.gpu": 1.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 24.64,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:13.659608+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2215.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 20.18,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:14.766208+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2206.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.97,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:15.874288+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2206.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 19.08,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:16.967527+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2198.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.46,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:18.047280+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2198.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 24.59,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:19.146645+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2340.0,
+                  "utilization.gpu": 37.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 25.22,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:20.238648+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2404.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 25.24,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:21.336527+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2350.0,
+                  "utilization.gpu": 4.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 19.26,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:22.443654+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2325.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 19.1,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:23.534077+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2315.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 21.61,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:24.626842+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2351.0,
+                  "utilization.gpu": 7.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 22.04,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:25.729609+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2353.0,
+                  "utilization.gpu": 10.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 22.58,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:26.808017+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2353.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 20.81,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:27.899750+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2320.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 17.57,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:29.005827+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2316.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 17.87,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:30.098448+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2302.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 17.56,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:31.193496+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2302.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.44,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:32.290441+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2302.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.54,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:33.391685+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2302.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 15.77,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:34.494596+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2269.0,
+                  "utilization.gpu": 17.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 20.18,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:35.595085+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2251.0,
+                  "utilization.gpu": 1.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 22.33,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:36.694358+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2251.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.47,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:37.789487+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2250.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.35,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:38.879665+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2261.0,
+                  "utilization.gpu": 4.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.86,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:39.977776+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2286.0,
+                  "utilization.gpu": 15.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 23.92,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:41.068305+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2268.0,
+                  "utilization.gpu": 14.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 22.55,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:42.169019+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2255.0,
+                  "utilization.gpu": 4.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 22.22,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:43.268718+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2263.0,
+                  "utilization.gpu": 15.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 22.78,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:44.361029+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2263.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 22.56,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:45.459921+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2231.0,
+                  "utilization.gpu": 15.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 22.52,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:46.562610+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2237.0,
+                  "utilization.gpu": 2.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 22.13,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:47.659850+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2238.0,
+                  "utilization.gpu": 1.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.83,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:48.758905+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2250.0,
+                  "utilization.gpu": 2.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.28,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:49.865756+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2284.0,
+                  "utilization.gpu": 11.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 22.96,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:50.966081+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2276.0,
+                  "utilization.gpu": 4.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 23.17,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:52.058329+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2274.0,
+                  "utilization.gpu": 5.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 22.41,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:53.138188+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2264.0,
+                  "utilization.gpu": 11.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 22.47,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:54.229214+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2264.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 19.32,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:55.304405+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2260.0,
+                  "utilization.gpu": 8.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 17.95,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:56.396254+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2260.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 17.71,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:57.496626+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2260.0,
+                  "utilization.gpu": 8.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 17.15,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:58.592990+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2260.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.56,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:45:59.693042+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2260.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.7,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:00.798457+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2260.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.99,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:01.898820+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2259.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 19.42,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:02.997879+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2250.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.58,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:04.107464+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2270.0,
+                  "utilization.gpu": 16.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.45,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:05.211395+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2273.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 22.7,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:06.314472+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2272.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.63,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:07.410930+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2272.0,
+                  "utilization.gpu": 8.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 19.04,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:08.499738+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2276.0,
+                  "utilization.gpu": 21.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 23.19,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:09.595762+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2276.0,
+                  "utilization.gpu": 11.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 20.81,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:10.698449+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2275.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.51,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:11.801964+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2254.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.33,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:12.899830+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2243.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 21.77,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:13.996405+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2249.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 20.38,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:15.089918+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2250.0,
+                  "utilization.gpu": 36.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 25.52,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:16.185233+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2250.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 25.09,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:17.281324+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2250.0,
+                  "utilization.gpu": 8.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 18.38,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:18.380542+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2241.0,
+                  "utilization.gpu": 1.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 19.91,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:19.485332+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2252.0,
+                  "utilization.gpu": 8.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.24,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:20.576934+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2251.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 17.9,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:21.673109+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2237.0,
+                  "utilization.gpu": 2.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.64,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:22.782513+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2280.0,
+                  "utilization.gpu": 2.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 17.65,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:23.888958+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2273.0,
+                  "utilization.gpu": 7.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 22.1,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:24.996582+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2268.0,
+                  "utilization.gpu": 5.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.53,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:26.093794+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2266.0,
+                  "utilization.gpu": 4.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.11,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:27.192877+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2264.0,
+                  "utilization.gpu": 8.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 19.94,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:28.296066+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2245.0,
+                  "utilization.gpu": 1.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.46,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:29.395472+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2247.0,
+                  "utilization.gpu": 9.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 20.08,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:30.493464+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2247.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.13,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:31.593092+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2247.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 17.47,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:32.697075+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2246.0,
+                  "utilization.gpu": 4.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 17.9,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:33.794247+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2243.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 19.12,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:34.894422+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2226.0,
+                  "utilization.gpu": 21.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 20.45,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:35.991237+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2249.0,
+                  "utilization.gpu": 9.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.29,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:37.085486+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2274.0,
+                  "utilization.gpu": 32.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 26.59,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:38.183658+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2273.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 22.46,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:39.273375+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2259.0,
+                  "utilization.gpu": 12.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 20.34,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:40.377730+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2264.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.6,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:41.471463+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2258.0,
+                  "utilization.gpu": 8.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 18.89,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:42.565806+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2254.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 21.52,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:43.666102+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2251.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.44,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:44.762762+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2241.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.16,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:45.859469+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2241.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.67,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:46.957127+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 5.0,
+                  "temperature.gpu": 39.0,
+                  "power.draw": 21.19,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:48.057984+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 5.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.49,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:49.142302+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 11.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.67,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:50.241011+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.88,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:51.346054+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.76,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:52.442470+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.41,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:53.543761+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 5.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 22.11,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:54.635093+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.7,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:55.731705+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.55,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:56.824445+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.74,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:57.924358+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.82,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:46:59.023572+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.64,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:00.111586+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 4.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.54,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:01.211979+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 12.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.92,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:02.311613+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 22.12,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:03.406716+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.88,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:04.507773+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 5.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.73,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:05.611392+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.67,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:06.705725+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 5.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.49,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:07.812318+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.46,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:08.911062+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.47,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:10.010319+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.41,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:11.104388+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 7.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.77,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:12.205208+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 13.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 22.93,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:13.301677+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 14.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.96,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:14.405847+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.75,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:15.504404+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 4.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.58,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:16.587045+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.71,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:17.687703+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.79,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:18.785734+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.48,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:19.882526+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.57,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:20.981398+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.78,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:22.085864+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.85,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:23.179006+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.74,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:24.283131+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.77,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:25.388331+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.41,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:26.488529+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.71,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:27.587496+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.46,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:28.686327+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 20.8,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:29.783187+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 20.96,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:30.882794+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 20.07,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:31.979096+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 20.02,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:33.080393+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 12.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 20.37,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:34.182545+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.19,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:35.282789+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 20.13,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:36.379411+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 5.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 19.91,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:37.472674+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 4.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 20.18,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:38.571886+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 5.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 19.97,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:39.666295+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 19.94,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:40.768095+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 20.05,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:41.865083+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 20.02,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:42.957458+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 20.05,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:44.056092+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 19.8,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:45.150453+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 5.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 20.12,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:46.251659+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.17,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:47.348446+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.08,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:48.442162+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 5.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 20.96,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:49.543137+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.19,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:50.635387+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.03,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:51.738473+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.16,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:52.841653+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.6,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:53.941293+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 5.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.79,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:55.042213+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.8,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:56.139657+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.76,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:57.233483+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.64,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:58.338047+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 22.22,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:47:59.448143+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.85,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:00.546138+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 4.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.95,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:01.642879+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.84,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:02.740380+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.86,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:03.837075+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.94,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:04.939126+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.99,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:06.045111+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.88,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:07.142279+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.99,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:08.237047+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.75,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:09.336569+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 11.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 22.12,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:10.434838+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 22.28,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:11.537136+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 9.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 22.97,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:12.616308+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 23.08,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:13.708326+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 5.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.9,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:14.813097+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.9,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:15.911122+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.84,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:16.997527+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.95,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:18.092051+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 22.03,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:19.185203+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.9,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:20.283205+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.74,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:21.382857+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.57,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:22.482941+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.82,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:23.580610+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.54,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:24.678963+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.56,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:25.785707+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.58,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:26.884006+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 5.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.5,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:27.965068+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.66,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:29.061450+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.39,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:30.165910+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.77,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:31.261857+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.69,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:32.345210+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.43,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:33.440924+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 5.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 20.93,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:34.545328+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 20.9,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:35.645518+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 20.08,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:36.745865+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 19.92,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:37.841295+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 19.86,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:38.925308+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 20.02,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:40.024417+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 20.09,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:41.120476+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 4.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 19.87,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:42.225983+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 19.99,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:43.324818+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 20.1,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:44.424548+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 19.96,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:45.521103+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 19.9,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:46.622742+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 6.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 19.98,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:47.716491+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 20.3,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:48.800382+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2228.0,
+                  "utilization.gpu": 5.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 20.72,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:49.893299+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2228.0,
+                  "utilization.gpu": 13.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 23.28,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:50.991368+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2229.0,
+                  "utilization.gpu": 13.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 21.05,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:52.088869+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2229.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 17.16,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:53.169581+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2229.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 15.85,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:54.288905+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2226.0,
+                  "utilization.gpu": 7.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 19.57,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:55.382914+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2226.0,
+                  "utilization.gpu": 0.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 20.1,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:56.481415+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2266.0,
+                  "utilization.gpu": 5.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 18.25,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:57.576151+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2268.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 22.28,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:58.675877+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2255.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 22.53,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:48:59.776722+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2245.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 22.4,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:49:00.854875+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2245.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 22.49,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:49:01.959915+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 22.44,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:49:03.056544+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 22.79,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:49:04.155256+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 22.45,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:49:05.254071+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 22.41,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:49:06.348457+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 22.53,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:49:07.449528+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 22.64,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:49:08.549690+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 22.4,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:49:09.648481+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 22.66,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:49:10.752890+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 3.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 22.42,
+                  "clocks.sm": 210.0
+                }
+              ]
+            },
+            {
+              "timestamp": "2026-08-02T22:49:11.850527+00:00",
+              "gpus": [
+                {
+                  "index": 0.0,
+                  "name": "NVIDIA GeForce RTX 3090",
+                  "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+                  "driver_version": "610.62",
+                  "memory.total": 24576.0,
+                  "memory.used": 2208.0,
+                  "utilization.gpu": 12.0,
+                  "temperature.gpu": 40.0,
+                  "power.draw": 22.82,
+                  "clocks.sm": 210.0
+                }
+              ]
+            }
+          ]
+        },
+        "target_seconds": 300,
+        "thermal_limit_c": 90.0
+      },
+      "message": "Soak completed without errors.",
+      "error": null
+    }
+  ],
+  "rule_outcomes": [
+    {
+      "test": "stability",
+      "metric": "error_count",
+      "op": "==",
+      "expected": 0.0,
+      "actual": 0,
+      "severity": "fail",
+      "passed": true,
+      "message": "stability.error_count met its gate."
+    }
+  ],
+  "score": 100.0
+}

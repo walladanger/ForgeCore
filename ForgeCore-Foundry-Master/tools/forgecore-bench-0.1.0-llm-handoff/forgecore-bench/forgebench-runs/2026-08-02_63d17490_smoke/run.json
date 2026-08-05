@@ -1,0 +1,258 @@
+{
+  "schema_version": "1.0",
+  "run_id": "63d17490-b41e-4f27-b48c-4b5c9e2b6e3b",
+  "profile": "smoke",
+  "package_version": "0.1.0",
+  "started_at": "2026-08-02T22:41:24.803781+00:00",
+  "finished_at": "2026-08-02T22:41:25.254671+00:00",
+  "duration_seconds": 0.4508910000004107,
+  "status": "pass",
+  "host": {
+    "hostname": "DESKTOP-B766GUK",
+    "os": "Windows-11-10.0.26200-SP0",
+    "architecture": "AMD64",
+    "python": "3.14.6",
+    "cpu": {
+      "model": "AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD",
+      "logical_cores": 16
+    },
+    "ram": {
+      "bytes": 67767738368,
+      "gib": 63.11
+    },
+    "gpus": [
+      {
+        "index": 0.0,
+        "name": "NVIDIA GeForce RTX 3090",
+        "uuid": "GPU-d5409026-7ecf-9d9a-0152-3bbde5a9675e",
+        "driver_version": "610.62",
+        "memory.total": 24576.0,
+        "memory.used": 2314.0,
+        "utilization.gpu": 12.0,
+        "temperature.gpu": 39.0,
+        "power.draw": 24.79,
+        "clocks.sm": 210.0
+      }
+    ]
+  },
+  "config": {
+    "schema_version": 1,
+    "output_dir": "forgebench-runs",
+    "telemetry_interval_seconds": 1.0,
+    "native": {
+      "cpu_rounds": 16,
+      "cpu_max_workers": 8,
+      "memory_mib": 64,
+      "memory_repeats": 3,
+      "soak_seconds": 300,
+      "max_gpu_temperature_c": 90
+    },
+    "llm": {
+      "endpoint": "http://127.0.0.1:8000/v1",
+      "model": "",
+      "api_key_env": "FORGEBENCH_API_KEY",
+      "timeout_seconds": 120,
+      "temperature": 0,
+      "max_output_tokens": 128
+    },
+    "llm_workload": {
+      "requests": 20,
+      "concurrency": [
+        1,
+        2,
+        4,
+        8
+      ],
+      "prompt": "Explain one practical way to make an LLM service reliable.",
+      "max_output_tokens": 128,
+      "context_tokens": [
+        512,
+        2048,
+        8192
+      ],
+      "context_requests": 3,
+      "cache_requests": 4,
+      "tool_requests": 10,
+      "quality_cases_path": ""
+    },
+    "external": {
+      "llama_cpp": {
+        "enabled": false,
+        "executable": "llama-bench",
+        "model_path": "",
+        "prompt_tokens": [
+          128,
+          512,
+          2048
+        ],
+        "generation_tokens": [
+          128
+        ],
+        "context_depth": [
+          0,
+          4096
+        ],
+        "gpu_layers": [
+          0,
+          99
+        ],
+        "repetitions": 3,
+        "timeout_seconds": 3600,
+        "extra_args": []
+      },
+      "blender": {
+        "enabled": false,
+        "executable": "blender",
+        "device": "GPU",
+        "samples": 64,
+        "resolution": 512,
+        "timeout_seconds": 900
+      },
+      "phoronix": {
+        "enabled": false,
+        "executable": "phoronix-test-suite",
+        "profiles": [
+          "pts/openssl",
+          "pts/compress-7zip",
+          "pts/stream",
+          "pts/ramspeed",
+          "pts/askap"
+        ],
+        "timeout_seconds": 7200
+      },
+      "ollamadiffuser": {
+        "enabled": false,
+        "endpoint": "http://127.0.0.1:8000/api/generate",
+        "prompt": "A precision-machined copper robot on a neutral studio background",
+        "width": 512,
+        "height": 512,
+        "steps": 20,
+        "repetitions": 3,
+        "timeout_seconds": 900
+      }
+    },
+    "rules": [
+      {
+        "test": "llm-serving",
+        "metric": "success_rate",
+        "op": ">=",
+        "value": 0.99,
+        "severity": "fail"
+      },
+      {
+        "test": "llm-serving",
+        "metric": "ttft_ms_p95",
+        "op": "<=",
+        "value": 2000,
+        "severity": "warn"
+      },
+      {
+        "test": "llm-tools",
+        "metric": "tool_call_success_rate",
+        "op": ">=",
+        "value": 0.95,
+        "severity": "warn"
+      },
+      {
+        "test": "stability",
+        "metric": "error_count",
+        "op": "==",
+        "value": 0,
+        "severity": "fail"
+      }
+    ]
+  },
+  "results": [
+    {
+      "test_id": "cpu",
+      "name": "CPU compute",
+      "status": "pass",
+      "started_at": "2026-08-02T22:41:24.900494+00:00",
+      "duration_seconds": 0.2597297000029357,
+      "metrics": {
+        "single_process_mib_s": {
+          "name": "single_process_mib_s",
+          "value": 2067.05,
+          "unit": "MiB/s",
+          "direction": "higher",
+          "estimated": false,
+          "description": "SHA-256 throughput using one process"
+        },
+        "multi_process_mib_s": {
+          "name": "multi_process_mib_s",
+          "value": 2427.25,
+          "unit": "MiB/s",
+          "direction": "higher",
+          "estimated": false,
+          "description": "Aggregate SHA-256 throughput"
+        },
+        "multi_process_scaling": {
+          "name": "multi_process_scaling",
+          "value": 1.17,
+          "unit": "x",
+          "direction": "higher",
+          "estimated": false,
+          "description": "Multi-process speedup over one process"
+        },
+        "workers": {
+          "name": "workers",
+          "value": 8,
+          "unit": "processes",
+          "direction": "neutral",
+          "estimated": false,
+          "description": ""
+        }
+      },
+      "details": {
+        "algorithm": "SHA-256 over a fixed 1 MiB in-memory buffer",
+        "rounds_per_worker": 16,
+        "logical_cores": 16,
+        "validation_digest": "c0b95a1c67a2852dd1a112d71d592094c239dbed7355ea3bc40ee6f17a247696"
+      },
+      "message": "CPU single-process and multi-process checks completed.",
+      "error": null
+    },
+    {
+      "test_id": "memory",
+      "name": "RAM bandwidth",
+      "status": "pass",
+      "started_at": "2026-08-02T22:41:25.160436+00:00",
+      "duration_seconds": 0.09413129999302328,
+      "metrics": {
+        "memory_copy_mib_s": {
+          "name": "memory_copy_mib_s",
+          "value": 5978.38,
+          "unit": "MiB/s",
+          "direction": "higher",
+          "estimated": false,
+          "description": "Combined in-memory read and write bandwidth"
+        },
+        "allocation_mib": {
+          "name": "allocation_mib",
+          "value": 128,
+          "unit": "MiB",
+          "direction": "neutral",
+          "estimated": false,
+          "description": ""
+        },
+        "integrity_ok": {
+          "name": "integrity_ok",
+          "value": true,
+          "unit": "",
+          "direction": "neutral",
+          "estimated": false,
+          "description": ""
+        }
+      },
+      "details": {
+        "buffer_mib": 64,
+        "repeats": 3,
+        "method": "bytearray slice copy; no files are read or written"
+      },
+      "message": "In-memory bandwidth and integrity check completed.",
+      "error": null
+    }
+  ],
+  "rule_outcomes": [],
+  "score": 100.0
+}

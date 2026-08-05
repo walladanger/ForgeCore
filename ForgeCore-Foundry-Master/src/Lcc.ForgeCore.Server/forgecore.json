@@ -1,0 +1,58 @@
+{
+  "listenUrl": "http://127.0.0.1:5271",
+  "activeRuntimeId": "lm-studio",
+  "runtimes": [
+    {
+      "id": "llama-cpp",
+      "displayName": "llama.cpp server",
+      "type": "openai-compatible",
+      "baseUrl": "http://127.0.0.1:8080/v1",
+      "enabled": true,
+      "autoStart": false,
+      "executablePath": "runtimes\\llama.cpp\\llama-server.exe",
+      "arguments": "--model models\\your-model.gguf --host 127.0.0.1 --port 8080",
+      "workingDirectory": "",
+      "healthPath": "/models",
+      "notes": "Default backend. Put llama-server.exe in runtimes/llama.cpp and a GGUF model in models."
+    },
+    {
+      "id": "lemonade",
+      "displayName": "Lemonade Server",
+      "type": "openai-compatible",
+      "baseUrl": "http://127.0.0.1:8000/api/v1",
+      "enabled": true,
+      "autoStart": false,
+      "executablePath": "",
+      "arguments": "",
+      "workingDirectory": "",
+      "healthPath": "/models",
+      "notes": "Set the installed Lemonade server executable and command-line arguments."
+    },
+    {
+      "id": "lm-studio",
+      "displayName": "LM Studio headless",
+      "type": "openai-compatible",
+      "baseUrl": "http://127.0.0.1:1234/v1",
+      "enabled": true,
+      "autoStart": false,
+      "executablePath": "",
+      "arguments": "",
+      "workingDirectory": "",
+      "healthPath": "/models",
+      "notes": "Works with the LM Studio local server or lms CLI."
+    },
+    {
+      "id": "ollama",
+      "displayName": "Ollama (optional)",
+      "type": "openai-compatible",
+      "baseUrl": "http://127.0.0.1:11434/v1",
+      "enabled": false,
+      "autoStart": false,
+      "executablePath": "",
+      "arguments": "serve",
+      "workingDirectory": "",
+      "healthPath": "/models",
+      "notes": "Optional compatibility backend. ForgeCore does not depend on it."
+    }
+  ]
+}
