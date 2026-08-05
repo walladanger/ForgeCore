@@ -6,6 +6,22 @@ Generated: 2026-08-05
 
 This package contains the active ForgeCore Foundry project root. The current product is a .NET 8 / Avalonia desktop app plus a local ForgeCore Server proxy/control plane.
 
+Read `CHATGPT_NEXT_TIME_README.md` first for the short restart brief.
+
+Current stage: **Phase 3 complete / Phase 4 kickoff**.
+
+Latest pushed checkpoint at handoff:
+
+```text
+3a96b46 Move ForgeCore Foundry to next stage
+```
+
+Branch:
+
+```text
+opencode/phase-2-to-3
+```
+
 Primary entry points:
 
 - `Launch-LCC.bat` starts the local stack.
@@ -173,7 +189,8 @@ Design language requested:
 - Live inference token counting depends on OpenAI-compatible `usage` blocks. For streaming responses without usage, completion tokens are estimated from streamed content chunks.
 - Tensor-specific metrics should remain derived/estimated unless real NVIDIA/NVML/DCGM counters are integrated.
 - Profile save/load currently saves profile JSON and discovers names; full restoration of arbitrary saved layout details still needs a fuller implementation.
-- The repository appears to have been moved from `LLM-Control-Center-Starter-v1` into `ForgeCore-Foundry-Master`; `git status` from this folder shows many parent-relative deletions and `?? ./`. Treat that as pre-existing workspace state. Do not reset or revert it without explicit user approval.
+- The repository has been moved from `LLM-Control-Center-Starter-v1` into `ForgeCore-Foundry-Master` and that move has been committed and pushed. A clean checkout should show a clean working tree on `opencode/phase-2-to-3`.
+- The Avalonia benchmark path still uses `OllamaBenchmarkRunner` directly. Migrate it to ForgeCore Server's OpenAI-compatible endpoint as part of Phase 4.
 
 ## User Screenshots / Problem Reports Addressed
 
@@ -193,4 +210,3 @@ Most of this is now implemented. The next agent should focus on polish, interact
 ## Packaging Notes
 
 This handover zip intentionally excludes generated build output directories such as `bin`, `obj`, and `artifacts` to keep the archive portable and reasonably sized. The included solution can rebuild them.
-
