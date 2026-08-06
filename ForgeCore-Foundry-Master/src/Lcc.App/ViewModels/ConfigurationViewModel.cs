@@ -2,6 +2,8 @@ using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Net.Http;
+using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -84,8 +86,102 @@ public partial class SettingItemViewModel : ViewModelBase
     }
 }
 
+public sealed class ServerRuntimeDefinition
+{
+    public string Id { get; set; } = string.Empty;
+    public string DisplayName { get; set; } = string.Empty;
+    public string Type { get; set; } = "openai-compatible";
+    public string BaseUrl { get; set; } = string.Empty;
+    public bool Enabled { get; set; } = true;
+    public bool AutoStart { get; set; }
+    public string ExecutablePath { get; set; } = string.Empty;
+    public string Arguments { get; set; } = string.Empty;
+    public string WorkingDirectory { get; set; } = string.Empty;
+    public string HealthPath { get; set; } = "/models";
+    public string Notes { get; set; } = string.Empty;
+}
+
+public sealed class ServerRuntimeStatus
+{
+    public ServerRuntimeDefinition Runtime { get; set; } = new();
+    public bool IsActive { get; set; }
+    public bool IsReachable { get; set; }
+    public bool IsManagedProcessRunning { get; set; }
+    public int? ProcessId { get; set; }
+    public string Status { get; set; } = string.Empty;
+}
+
+public partial class ServerRuntimeEditorViewModel : ObservableObject
+{
+    public ServerRuntimeEditorViewModel(ServerRuntimeStatus status)
+    {
+        Runtime = status.Runtime;
+        IsActive = status.IsActive;
+        IsReachable = status.IsReachable;
+        IsManagedProcessRunning = status.IsManagedProcessRunning;
+        ProcessId = status.ProcessId;
+        Status = status.Status;
+    }
+
+    public ServerRuntimeDefinition Runtime { get; }
+    public string Id => Runtime.Id;
+    public string DisplayName => Runtime.DisplayName;
+    public string Type => Runtime.Type;
+    public string BaseUrl => Runtime.BaseUrl;
+    public string HealthPath => Runtime.HealthPath;
+    public string ExecutablePath => string.IsNullOrWhiteSpace(Runtime.ExecutablePath) ? "External / not configured" : Runtime.ExecutablePath;
+    public string ActiveText => IsActive ? "ACTIVE" : "AVAILABLE";
+    public string ReachabilityText => IsReachable ? "Reachable" : IsManagedProcessRunning ? "Starting" : "Offline";
+    public string StatusBrush => IsReachable ? "#3DD6A8" : IsManagedProcessRunning ? "#F2B441" : "#FF8A00";
+    public string ActiveBrush => IsActive ? "#6E8BFF" : "#718096";
+    public string ProcessText => ProcessId.HasValue ? $"PID {ProcessId.Value}" : "No managed process";
+
+    [ObservableProperty]
+    private bool _isActive;
+
+    [ObservableProperty]
+    private bool _isReachable;
+
+    [ObservableProperty]
+    private bool _isManagedProcessRunning;
+
+    [ObservableProperty]
+    private int? _processId;
+
+    [ObservableProperty]
+    private string _status = string.Empty;
+
+    partial void OnIsActiveChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ActiveText));
+        OnPropertyChanged(nameof(ActiveBrush));
+    }
+
+    partial void OnIsReachableChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ReachabilityText));
+        OnPropertyChanged(nameof(StatusBrush));
+    }
+
+    partial void OnIsManagedProcessRunningChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ReachabilityText));
+        OnPropertyChanged(nameof(StatusBrush));
+    }
+
+    partial void OnProcessIdChanged(int? value)
+    {
+        OnPropertyChanged(nameof(ProcessText));
+    }
+}
+
 public partial class ConfigurationViewModel : ViewModelBase
 {
+    private static readonly JsonSerializerOptions RuntimeJsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        WriteIndented = true
+    };
+
     private readonly ForgeCoreServerConfigurationHandler _handler;
     private readonly ConfigurationTransactionService _transactionService;
     private readonly AuditLogService _auditLog;
@@ -97,6 +193,7 @@ public partial class ConfigurationViewModel : ViewModelBase
     public ObservableCollection<SettingItemViewModel> Settings { get; } = new();
     public ObservableCollection<RuntimeEndpointDescriptor> Runtimes { get; } = new();
     public ObservableCollection<RuntimeStatusItemViewModel> RuntimeStatuses { get; } = new();
+    public ObservableCollection<ServerRuntimeEditorViewModel> ServerRuntimeStatuses { get; } = new();
     public ObservableCollection<AgentIntegrationItemViewModel> AgentIntegrations { get; } = new();
     public ObservableCollection<ConfigurationTransaction> Transactions { get; } = new();
     public ObservableCollection<AuditLogEntry> AuditEntries { get; } = new();
@@ -122,6 +219,45 @@ public partial class ConfigurationViewModel : ViewModelBase
 
     [ObservableProperty]
     private string _newProfileModel = string.Empty;
+
+    [ObservableProperty]
+    private ServerRuntimeEditorViewModel? _selectedServerRuntime;
+
+    [ObservableProperty]
+    private string _serverStatusText = "Server runtime editor is ready.";
+
+    [ObservableProperty]
+    private string _editedRuntimeId = string.Empty;
+
+    [ObservableProperty]
+    private string _editedRuntimeDisplayName = string.Empty;
+
+    [ObservableProperty]
+    private string _editedRuntimeType = "openai-compatible";
+
+    [ObservableProperty]
+    private string _editedRuntimeBaseUrl = "http://127.0.0.1:8080/v1";
+
+    [ObservableProperty]
+    private string _editedRuntimeExecutablePath = @"runtimes\llama.cpp\llama-server.exe";
+
+    [ObservableProperty]
+    private string _editedRuntimeArguments = @"--model models\your-model.gguf --host 127.0.0.1 --port 8080";
+
+    [ObservableProperty]
+    private string _editedRuntimeHealthPath = "/models";
+
+    [ObservableProperty]
+    private string _editedRuntimeWorkingDirectory = string.Empty;
+
+    [ObservableProperty]
+    private string _editedRuntimeNotes = "Default backend. Put llama-server.exe in runtimes/llama.cpp and a GGUF model in models.";
+
+    [ObservableProperty]
+    private bool _editedRuntimeEnabled = true;
+
+    [ObservableProperty]
+    private bool _editedRuntimeAutoStart;
 
     public ConfigurationViewModel(
         ForgeCoreServerConfigurationHandler handler,
@@ -155,6 +291,7 @@ public partial class ConfigurationViewModel : ViewModelBase
             Runtimes.Add(runtime);
         }
         await ReloadRuntimeStatusesAsync();
+        await ReloadServerRuntimesAsync();
         ReloadAgentIntegrations();
         await ReloadHistoryAsync();
         await ReloadProfilesAsync();
@@ -224,6 +361,171 @@ public partial class ConfigurationViewModel : ViewModelBase
         foreach (var entry in auditEntries)
         {
             AuditEntries.Add(entry);
+        }
+    }
+
+    private string ControlPlaneUrl => (Settings.FirstOrDefault(setting =>
+            setting.Key == ForgeCoreServerConfigurationHandler.SettingApiBaseUrl)?.RequestedValue
+        ?? ForgeCoreServerConfigurationHandler.GetCurrentEffectiveValue(ForgeCoreServerConfigurationHandler.SettingApiBaseUrl)
+        ?? "http://127.0.0.1:5271").TrimEnd('/');
+
+    private async Task ReloadServerRuntimesAsync()
+    {
+        try
+        {
+            using var response = await _httpClient.GetAsync($"{ControlPlaneUrl}/api/runtimes");
+            response.EnsureSuccessStatusCode();
+            var payload = await response.Content.ReadAsStringAsync();
+            var statuses = JsonSerializer.Deserialize<ServerRuntimeStatus[]>(payload, RuntimeJsonOptions) ?? [];
+            var previousId = SelectedServerRuntime?.Id;
+
+            ServerRuntimeStatuses.Clear();
+            foreach (var status in statuses)
+            {
+                ServerRuntimeStatuses.Add(new ServerRuntimeEditorViewModel(status));
+            }
+
+            SelectedServerRuntime = ServerRuntimeStatuses.FirstOrDefault(runtime =>
+                    string.Equals(runtime.Id, previousId, StringComparison.OrdinalIgnoreCase))
+                ?? ServerRuntimeStatuses.FirstOrDefault(runtime => runtime.IsActive)
+                ?? ServerRuntimeStatuses.FirstOrDefault();
+
+            ServerStatusText = ServerRuntimeStatuses.Count == 0
+                ? "ForgeCore Server answered, but no runtimes were returned."
+                : $"Loaded {ServerRuntimeStatuses.Count} server runtime(s) from {ControlPlaneUrl}.";
+        }
+        catch (Exception ex)
+        {
+            ServerRuntimeStatuses.Clear();
+            ServerStatusText = $"ForgeCore Server is not reachable at {ControlPlaneUrl}: {ex.Message}";
+        }
+    }
+
+    partial void OnSelectedServerRuntimeChanged(ServerRuntimeEditorViewModel? value)
+    {
+        if (value == null)
+        {
+            return;
+        }
+
+        LoadRuntimeIntoEditor(value.Runtime);
+    }
+
+    private void LoadRuntimeIntoEditor(ServerRuntimeDefinition runtime)
+    {
+        EditedRuntimeId = runtime.Id;
+        EditedRuntimeDisplayName = runtime.DisplayName;
+        EditedRuntimeType = string.IsNullOrWhiteSpace(runtime.Type) ? "openai-compatible" : runtime.Type;
+        EditedRuntimeBaseUrl = runtime.BaseUrl;
+        EditedRuntimeExecutablePath = runtime.ExecutablePath;
+        EditedRuntimeArguments = runtime.Arguments;
+        EditedRuntimeHealthPath = string.IsNullOrWhiteSpace(runtime.HealthPath) ? "/models" : runtime.HealthPath;
+        EditedRuntimeWorkingDirectory = runtime.WorkingDirectory;
+        EditedRuntimeNotes = runtime.Notes;
+        EditedRuntimeEnabled = runtime.Enabled;
+        EditedRuntimeAutoStart = runtime.AutoStart;
+    }
+
+    private ServerRuntimeDefinition BuildEditedRuntime() => new()
+    {
+        Id = EditedRuntimeId.Trim(),
+        DisplayName = EditedRuntimeDisplayName.Trim(),
+        Type = string.IsNullOrWhiteSpace(EditedRuntimeType) ? "openai-compatible" : EditedRuntimeType.Trim(),
+        BaseUrl = EditedRuntimeBaseUrl.Trim(),
+        Enabled = EditedRuntimeEnabled,
+        AutoStart = EditedRuntimeAutoStart,
+        ExecutablePath = EditedRuntimeExecutablePath.Trim(),
+        Arguments = EditedRuntimeArguments.Trim(),
+        WorkingDirectory = EditedRuntimeWorkingDirectory.Trim(),
+        HealthPath = string.IsNullOrWhiteSpace(EditedRuntimeHealthPath) ? "/models" : EditedRuntimeHealthPath.Trim(),
+        Notes = EditedRuntimeNotes.Trim()
+    };
+
+    [RelayCommand]
+    private async Task RefreshServerRuntimesAsync()
+    {
+        await ReloadServerRuntimesAsync();
+    }
+
+    [RelayCommand]
+    private async Task SaveServerRuntimeAsync()
+    {
+        if (string.IsNullOrWhiteSpace(EditedRuntimeId))
+        {
+            ServerStatusText = "Select a runtime before saving.";
+            return;
+        }
+
+        if (!Uri.TryCreate(EditedRuntimeBaseUrl, UriKind.Absolute, out var endpoint) ||
+            endpoint.Scheme is not ("http" or "https"))
+        {
+            ServerStatusText = "Base URL must be an absolute http or https URL, usually http://127.0.0.1:8080/v1.";
+            return;
+        }
+
+        var runtime = BuildEditedRuntime();
+        IsBusy = true;
+        try
+        {
+            using var content = new StringContent(JsonSerializer.Serialize(runtime, RuntimeJsonOptions), Encoding.UTF8, "application/json");
+            using var response = await _httpClient.PutAsync($"{ControlPlaneUrl}/api/runtimes/{Uri.EscapeDataString(runtime.Id)}", content);
+            response.EnsureSuccessStatusCode();
+            ServerStatusText = $"{runtime.DisplayName} saved. Use Start, Select, or Refresh to verify the live state.";
+            await ReloadServerRuntimesAsync();
+        }
+        catch (Exception ex)
+        {
+            ServerStatusText = $"Save failed: {ex.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task SelectServerRuntimeAsync()
+    {
+        await RunServerRuntimeActionAsync("select", "selected");
+    }
+
+    [RelayCommand]
+    private async Task StartServerRuntimeAsync()
+    {
+        await RunServerRuntimeActionAsync("start", "started");
+    }
+
+    [RelayCommand]
+    private async Task StopServerRuntimeAsync()
+    {
+        await RunServerRuntimeActionAsync("stop", "stopped");
+    }
+
+    private async Task RunServerRuntimeActionAsync(string action, string resultLabel)
+    {
+        if (string.IsNullOrWhiteSpace(EditedRuntimeId))
+        {
+            ServerStatusText = "Select a runtime first.";
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            using var response = await _httpClient.PostAsync(
+                $"{ControlPlaneUrl}/api/runtimes/{Uri.EscapeDataString(EditedRuntimeId)}/{action}",
+                content: null);
+            response.EnsureSuccessStatusCode();
+            ServerStatusText = $"{EditedRuntimeDisplayName} {resultLabel}.";
+            await ReloadServerRuntimesAsync();
+        }
+        catch (Exception ex)
+        {
+            ServerStatusText = $"{action} failed: {ex.Message}";
+        }
+        finally
+        {
+            IsBusy = false;
         }
     }
 

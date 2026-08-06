@@ -12,8 +12,8 @@ This note compiles the active ForgeCore project context from the current task an
 
 ## Current App Version
 
-- App name: `ForgeCore Foundry v0.2.4`
-- File prefix: `ForgeCoreFoundry-v0.2.4`
+- App name: `ForgeCore Foundry v0.2.5`
+- File prefix: `ForgeCoreFoundry-v0.2.5`
 - Previous explicit app save: `v0.2.0`
 
 ## Standing User Rule
