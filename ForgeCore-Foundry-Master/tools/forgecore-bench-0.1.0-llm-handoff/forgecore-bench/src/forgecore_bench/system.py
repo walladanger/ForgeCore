@@ -52,6 +52,53 @@ def find_executable(name_or_path: str) -> str | None:
     return None
 
 
+def find_php_executable(name_or_path: str = "php") -> str | None:
+    resolved = find_executable(name_or_path)
+    if resolved:
+        return resolved
+    candidates = [Path("C:/PHP/php.exe")]
+    local_app_data = os.environ.get("LOCALAPPDATA")
+    if local_app_data:
+        packages = Path(local_app_data) / "Microsoft/WinGet/Packages"
+        candidates.extend(packages.glob("PHP.PHP*_*/php.exe"))
+    for candidate in candidates:
+        if candidate.is_file():
+            return str(candidate.resolve())
+    return None
+
+
+def find_blender_executable(name_or_path: str = "blender") -> str | None:
+    resolved = find_executable(name_or_path)
+    if resolved:
+        return resolved
+    candidates = []
+    for root in (os.environ.get("ProgramFiles"), os.environ.get("ProgramFiles(x86)"), os.environ.get("LOCALAPPDATA")):
+        if not root:
+            continue
+        base = Path(root)
+        candidates.extend(base.glob("Blender Foundation/Blender */blender.exe"))
+        candidates.extend(base.glob("Microsoft/WinGet/Packages/BlenderFoundation.Blender*/blender.exe"))
+    for candidate in candidates:
+        if candidate.is_file():
+            return str(candidate.resolve())
+    return None
+
+
+def find_phoronix_executable(name_or_path: str = "phoronix-test-suite") -> str | None:
+    resolved = find_executable(name_or_path)
+    if resolved:
+        return resolved
+    bench_tools = Path(__file__).resolve().parents[4] / "external/phoronix-test-suite"
+    candidates = [
+        bench_tools / "phoronix-test-suite.bat",
+        bench_tools / "phoronix-test-suite",
+    ]
+    for candidate in candidates:
+        if candidate.is_file():
+            return str(candidate.resolve())
+    return None
+
+
 def total_memory_bytes() -> int | None:
     if os.name == "nt":
         class MemoryStatus(ctypes.Structure):
@@ -324,8 +371,6 @@ def tool_readiness(config: dict[str, Any]) -> list[dict[str, Any]]:
     external = config.get("external", {})
     mappings = {
         "llama.cpp": external.get("llama_cpp", {}),
-        "Blender": external.get("blender", {}),
-        "Phoronix Test Suite": external.get("phoronix", {}),
     }
     for name, settings in mappings.items():
         configured = bool(settings.get("enabled"))
@@ -340,6 +385,49 @@ def tool_readiness(config: dict[str, Any]) -> list[dict[str, Any]]:
                 "message": "ready" if resolved else "not installed or executable path is not configured",
             }
         )
+    blender = external.get("blender", {})
+    blender_executable = str(blender.get("executable", "blender"))
+    blender_resolved = find_blender_executable(blender_executable)
+    checks.append(
+        {
+            "name": "Blender",
+            "enabled": bool(blender.get("enabled")),
+            "ready": bool(blender_resolved),
+            "location": blender_resolved,
+            "setup_url": blender.get("setup_url") or "https://projects.blender.org/blender/blender/",
+            "message": "ready" if blender_resolved else "not installed or executable path is not configured",
+        }
+    )
+    phoronix = external.get("phoronix", {})
+    phoronix_executable = str(phoronix.get("executable", "phoronix-test-suite"))
+    phoronix_resolved = find_phoronix_executable(phoronix_executable)
+    php_executable = str(phoronix.get("php_executable", "php"))
+    php_resolved = find_php_executable(php_executable)
+    checks.append(
+        {
+            "name": "Phoronix Test Suite",
+            "enabled": bool(phoronix.get("enabled")),
+            "ready": bool(phoronix_resolved and php_resolved),
+            "location": phoronix_resolved,
+            "setup_url": phoronix.get("setup_url") or "https://github.com/phoronix-test-suite/phoronix-test-suite/",
+            "message": (
+                "ready"
+                if phoronix_resolved and php_resolved
+                else "Phoronix was found but PHP CLI is missing"
+                if phoronix_resolved
+                else "not installed or executable path is not configured"
+            ),
+        }
+    )
+    checks.append(
+        {
+            "name": "PHP CLI for Phoronix",
+            "enabled": bool(phoronix.get("enabled")),
+            "ready": bool(php_resolved),
+            "location": php_resolved,
+            "message": "ready" if php_resolved else "PHP CLI is required before Phoronix profiles can run",
+        }
+    )
     diffusion = external.get("ollamadiffuser", {})
     diffusion_endpoint = str(diffusion.get("endpoint", ""))
     diffusion_reachable = endpoint_reachable(diffusion_endpoint) if diffusion_endpoint else False

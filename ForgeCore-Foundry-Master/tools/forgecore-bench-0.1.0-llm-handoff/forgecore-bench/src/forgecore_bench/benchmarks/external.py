@@ -11,7 +11,7 @@ from typing import Any
 from ..config import ALLOWED_PHORONIX_PROFILES
 from ..http import post_json
 from ..models import BenchmarkResult, Metric
-from ..system import find_executable, run_process
+from ..system import find_blender_executable, find_executable, find_php_executable, find_phoronix_executable, run_process
 from ..telemetry import TelemetrySampler
 from .base import Benchmark, utc_now
 from .llm import percentile
@@ -129,7 +129,7 @@ class BlenderBenchmark(Benchmark):
         settings = config["external"]["blender"]
         if not settings.get("enabled"):
             return self.skipped("Blender adapter is disabled.")
-        executable = find_executable(str(settings.get("executable", "blender")))
+        executable = find_blender_executable(str(settings.get("executable", "blender")))
         if not executable:
             return self.skipped("Blender was not found. Install it or configure its executable path.")
         script = files("forgecore_bench").joinpath("resources/blender_scene.py")
@@ -197,9 +197,12 @@ class PhoronixBenchmark(Benchmark):
         settings = config["external"]["phoronix"]
         if not settings.get("enabled"):
             return self.skipped("Phoronix adapter is disabled.")
-        executable = find_executable(str(settings.get("executable", "phoronix-test-suite")))
+        executable = find_phoronix_executable(str(settings.get("executable", "phoronix-test-suite")))
         if not executable:
             return self.skipped("Phoronix Test Suite was not found. Install it or configure its executable path.")
+        php_executable = find_php_executable(str(settings.get("php_executable", "php")))
+        if not php_executable:
+            return self.skipped("PHP CLI was not found. Install PHP or configure external.phoronix.php_executable.")
         selected = []
         for profile in settings.get("profiles", []):
             normalized = str(profile).lower().strip()
@@ -218,9 +221,13 @@ class PhoronixBenchmark(Benchmark):
         try:
             for profile in selected:
                 profile_started = time.perf_counter()
+                env = os.environ.copy()
+                env["PHP_BIN"] = php_executable
                 process = run_process(
                     [executable, "batch-run", profile],
                     timeout=float(settings.get("timeout_seconds", 7200)),
+                    env=env,
+                    cwd=str(os.path.dirname(executable)),
                 )
                 rows.append(
                     {

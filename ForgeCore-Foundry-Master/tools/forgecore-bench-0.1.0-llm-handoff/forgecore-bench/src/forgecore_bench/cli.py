@@ -95,7 +95,10 @@ def print_doctor(config: dict[str, Any], machine_readable: bool) -> None:
     for item in payload["tools"]:
         state = "READY" if item["ready"] else "SETUP"
         enabled = "enabled" if item["enabled"] else "disabled"
-        print(f"[{state:5}] {item['name']} ({enabled}) - {item['message']}")
+        suffix = f" @ {item['location']}" if item.get("location") else ""
+        print(f"[{state:5}] {item['name']} ({enabled}) - {item['message']}{suffix}")
+        if item.get("setup_url") and not item["ready"]:
+            print(f"        setup: {item['setup_url']}")
 
 
 def print_sampling_calibration(duration: float, machine_readable: bool) -> None:

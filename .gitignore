@@ -59,3 +59,7 @@ appsettings.local.json
 **/verification-runs/
 **/__pycache__/
 *.pyc
+
+# Locally installed optional benchmark providers
+ForgeCore-Foundry-Master/tools/external/
+**/dist-codex-*/

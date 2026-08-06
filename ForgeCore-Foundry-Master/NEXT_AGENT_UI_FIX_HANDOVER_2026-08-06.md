@@ -6,10 +6,10 @@ This handover captures the Monitor chart/dialog polish requested from the screen
 
 `C:\Users\Desktop\OneDrive\Pictures\Codex Image Aug 6, 2026, 03_06_45 PM FIXED.jpg`
 
-The active app version for this pass is:
+The active app version after the follow-up optional-provider pass is:
 
 ```text
-ForgeCore Foundry v0.2.2
+ForgeCore Foundry v0.2.3
 ```
 
 The live repository is:
@@ -146,8 +146,31 @@ The app was bumped from `v0.2.1` to `v0.2.2` across:
 The versioned app executable should publish as:
 
 ```text
-ForgeCoreFoundry-v0.2.2.exe
+ForgeCoreFoundry-v0.2.3.exe
 ```
+
+## Added In v0.2.3
+
+The user provided the official Phoronix and Blender source links and asked to add them and recompile:
+
+- Phoronix Test Suite: `https://github.com/phoronix-test-suite/phoronix-test-suite/`
+- Blender: `https://projects.blender.org/blender/blender/`
+
+Changes made:
+
+- ForgeCore Bench now discovers a local Phoronix checkout under `tools\external\phoronix-test-suite`.
+- ForgeCore Bench now detects PHP CLI separately because Phoronix on Windows requires it.
+- The Phoronix runner now sets `PHP_BIN` before calling `phoronix-test-suite.bat`.
+- ForgeCore Bench now has Blender common-path detection for installed Blender binaries.
+- `forgebench doctor` now prints resolved locations and setup URLs for missing optional providers.
+- Added `scripts\Setup-Optional-Benchmark-Providers.ps1` to install PHP, clone/update Phoronix, and attempt Blender installation.
+- `tools\external` is ignored by Git so vendor checkouts/binaries stay local.
+
+Observed machine state:
+
+- PHP 8.4 installed successfully through winget.
+- Phoronix checkout succeeded and doctor reports it as ready.
+- Blender latest and Blender LTS 4.5 winget downloads both returned HTTP 403 from `download.blender.org`; Blender still requires manual install or a working download source.
 
 ## Files Changed In This Pass
 
@@ -180,7 +203,7 @@ Recommended commands:
 dotnet build src\Lcc.App\Lcc.App.csproj -p:UseAppHost=false -o .\artifacts\verify-build
 dotnet build src\Lcc.ForgeCore.Server\Lcc.ForgeCore.Server.csproj -p:UseAppHost=false -o .\artifacts\verify-server-build
 dotnet test src\Lcc.sln --no-restore
-dotnet publish src\Lcc.App\Lcc.App.csproj -c Release -p:UseAppHost=true -o .\artifacts\ForgeCore-Foundry-v0.2.2
+dotnet publish src\Lcc.App\Lcc.App.csproj -c Release -p:UseAppHost=true -o .\artifacts\ForgeCore-Foundry-v0.2.3
 ```
 
 Also run ForgeCore Bench:
@@ -190,12 +213,12 @@ cd tools\forgecore-bench-0.1.0-llm-handoff\forgecore-bench
 $env:PYTHONPATH='src'
 py -m pytest tests
 py -m forgecore_bench doctor
-py -m forgecore_bench run --profile smoke --output-dir '.\verification-runs\ForgeCoreFoundry-v0.2.2' --json
+py -m forgecore_bench run --profile smoke --output-dir '.\verification-runs\ForgeCoreFoundry-v0.2.3' --json
 ```
 
 ## Manual UI Checks
 
-After launching `ForgeCore Foundry v0.2.2`, inspect the Monitor tab:
+After launching `ForgeCore Foundry v0.2.3`, inspect the Monitor tab:
 
 1. Hover each large chart panel and verify the tooltip is wide, borderless, smoky/dark, and more detailed.
 2. Check the x-axis: primary labels should be actual clock time; secondary labels should still show relative time.

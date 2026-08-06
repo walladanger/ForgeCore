@@ -135,6 +135,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "blender": {
             "enabled": False,
             "executable": "blender",
+            "setup_url": "https://projects.blender.org/blender/blender/",
             "device": "GPU",
             "samples": 64,
             "resolution": 512,
@@ -143,6 +144,8 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "phoronix": {
             "enabled": False,
             "executable": "phoronix-test-suite",
+            "php_executable": "php",
+            "setup_url": "https://github.com/phoronix-test-suite/phoronix-test-suite/",
             "profiles": [
                 "pts/openssl",
                 "pts/compress-7zip",

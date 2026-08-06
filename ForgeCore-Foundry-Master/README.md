@@ -27,7 +27,7 @@ Start the complete local stack by double-clicking `Launch-LCC.bat`. It starts Fo
 Current app identity:
 
 ```text
-ForgeCore Foundry v0.2.2
+ForgeCore Foundry v0.2.3
 ```
 
 Important locations:
@@ -86,15 +86,30 @@ Every saved app build must carry a visible app version. When creating a new app 
 For this build, app-side artifacts use the prefix:
 
 ```text
-ForgeCoreFoundry-v0.2.2
+ForgeCoreFoundry-v0.2.3
 ```
 
 Examples:
 
-- `ForgeCoreFoundry-v0.2.2-dashboard-YYYYMMDD-HHMMSS.xlsx`
-- `ForgeCoreFoundry-v0.2.2-benchmarks-export-YYYYMMDD-HHMMSS.csv`
-- `ForgeCoreFoundry-v0.2.2-forgecore-report-YYYYMMDD-HHMMSS.pdf`
-- `ForgeCoreFoundry-v0.2.2-forgecore-server.out.log`
+- `ForgeCoreFoundry-v0.2.3-dashboard-YYYYMMDD-HHMMSS.xlsx`
+- `ForgeCoreFoundry-v0.2.3-benchmarks-export-YYYYMMDD-HHMMSS.csv`
+- `ForgeCoreFoundry-v0.2.3-forgecore-report-YYYYMMDD-HHMMSS.pdf`
+- `ForgeCoreFoundry-v0.2.3-forgecore-server.out.log`
+
+## Optional benchmark providers
+
+ForgeCore Bench supports optional external providers:
+
+- Blender, from `https://projects.blender.org/blender/blender/`, for local Cycles render timing and GPU telemetry.
+- Phoronix Test Suite, from `https://github.com/phoronix-test-suite/phoronix-test-suite/`, for allowlisted CPU, RAM, and graphics benchmark profiles.
+
+Use this helper to attempt local setup:
+
+```powershell
+.\scripts\Setup-Optional-Benchmark-Providers.ps1
+```
+
+If Blender downloads are blocked by the upstream host, install Blender manually and rerun `forgebench doctor`. Phoronix on Windows also requires PHP CLI; the helper installs PHP 8.4 through winget and keeps the Phoronix checkout under `tools\external`, which is intentionally ignored by Git.
 
 This is a standing project rule for future ForgeCore builds and for future app projects unless the user explicitly opts out.
 

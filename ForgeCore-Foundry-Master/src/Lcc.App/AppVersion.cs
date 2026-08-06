@@ -4,10 +4,10 @@ namespace Lcc.App;
 
 public static class AppVersion
 {
-    public const string Number = "0.2.2";
-    public const string AssemblyNumber = "0.2.2.0";
-    public const string DisplayName = "ForgeCore Foundry v0.2.2";
-    public const string FilePrefix = "ForgeCoreFoundry-v0.2.2";
+    public const string Number = "0.2.3";
+    public const string AssemblyNumber = "0.2.3.0";
+    public const string DisplayName = "ForgeCore Foundry v0.2.3";
+    public const string FilePrefix = "ForgeCoreFoundry-v0.2.3";
 
     public static string ArtifactName(string stem, string extension)
     {

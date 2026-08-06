@@ -6,7 +6,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 $forgeRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
-$appVersion = "0.2.2"
+$appVersion = "0.2.3"
 $artifactPrefix = "ForgeCoreFoundry-v$appVersion"
 $solutionRoot = $forgeRoot
 $serverProject = Join-Path $solutionRoot "src\Lcc.ForgeCore.Server\Lcc.ForgeCore.Server.csproj"
