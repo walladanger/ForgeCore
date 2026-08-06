@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ForgeCore Foundry v0.2.3 System Information Capability Tree</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1016;--panel:#141923;--panel2:#1a2130;--ink:#f0f4f8;--muted:#a9b4c2;--line:#2f3948;--gold:#d6a646;--green:#52c98b;--blue:#64b5f6;--red:#ff7a70}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Segoe UI,Arial,sans-serif;line-height:1.5}
+main{width:min(1180px,calc(100% - 32px));margin:0 auto;padding:34px 0 70px}
+h1{font-size:clamp(2rem,4vw,3.4rem);line-height:1.05;margin:0 0 10px}
+h2{font-size:1.15rem;margin:26px 0 10px}
+p{color:var(--muted)}
+.meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:22px 0}
+.stat{background:var(--panel);border:1px solid var(--line);padding:14px;border-radius:8px}
+.stat span{display:block;color:var(--muted);font-size:.74rem;text-transform:uppercase;letter-spacing:.08em}
+.stat strong{display:block;margin-top:4px}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 26px}
+.tag{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:5px 9px;background:var(--panel);font-size:.82rem;color:var(--muted)}
+.core{color:var(--green)}.app{color:var(--blue)}.add{color:var(--gold)}.vendor{color:#c693ff}.admin{color:#ffb86b}.opt{color:#8be9fd}.sensitive{color:var(--red)}
+details{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin:8px 0;padding:0}
+summary{cursor:pointer;padding:12px 14px;font-weight:700;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:before{content:"+";display:inline-block;width:1.2rem;color:var(--gold)}
+details[open]>summary:before{content:"-"}
+.content{padding:0 14px 14px}
+ul{margin:0;padding-left:22px}
+li{margin:4px 0;color:var(--muted)}
+code{background:var(--panel2);padding:2px 5px;border-radius:5px;color:var(--ink)}
+.note{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:14px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:800px){.meta,.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+<h1>ForgeCore Foundry v0.2.3 System Information Capability Tree</h1>
+<p>This is a collapsible menu of the information ForgeCore can collect for future reports. Pick what should be visible, collapsed, export-only, or never collected.</p>
+<div class="meta">
+  <div class="stat"><span>App</span><strong>ForgeCore Foundry v0.2.3</strong></div>
+  <div class="stat"><span>Generated</span><strong>2026-08-06</strong></div>
+  <div class="stat"><span>Format</span><strong>Collapsible HTML</strong></div>
+  <div class="stat"><span>Source Pair</span><strong>TXT master list</strong></div>
+</div>
+<div class="legend">
+  <span class="tag core">[CORE] Collected today</span>
+  <span class="tag app">[APP] In app today</span>
+  <span class="tag add">[ADD] Addable with OS APIs</span>
+  <span class="tag vendor">[VENDOR] Vendor tool</span>
+  <span class="tag admin">[ADMIN] Permission may be needed</span>
+  <span class="tag opt">[OPT-IN] User-controlled</span>
+  <span class="tag sensitive">[SENSITIVE] Redact/approve first</span>
+</div>
+<section class="note">
+  <strong>Collection strategy:</strong>
+  Cross-platform APIs first, OS-native inventory second, vendor telemetry third, external benchmark tools last. Every value should carry source, timestamp, unit, confidence, and whether it is a snapshot, sampled metric, computed metric, or user configuration.
+</section>
+
+<details open><summary>01. Report Metadata</summary><div class="content"><ul>
+<li><span class="core">[CORE]</span> App/version name, bench package version, report schema version</li>
+<li><span class="core">[CORE]</span> Run ID, profile name, run status, overall score</li>
+<li><span class="core">[CORE]</span> Started timestamp, finished timestamp, duration</li>
+<li><span class="add">[ADD]</span> Local timezone, time source, launch action, config path, config hash</li>
+<li><span class="add">[ADD]</span> Git branch, commit, dirty worktree indicator, export paths, warnings</li>
+</ul></div></details>
+
+<details><summary>02. Host Identity</summary><div class="content"><ul>
+<li><span class="core">[CORE]</span> Hostname, OS string, architecture, Python version</li>
+<li><span class="add">[ADD]</span> OS family, edition, build number, kernel version, boot mode, Secure Boot</li>
+<li><span class="add">[ADD]</span> Virtualized vs physical, hypervisor/vendor if virtualized</li>
+<li><span class="sensitive">[SENSITIVE]</span> Device manufacturer/model, BIOS/UEFI, motherboard, serial numbers</li>
+</ul></div></details>
+
+<details><summary>03. CPU</summary><div class="content"><ul>
+<li><span class="core">[CORE]</span> CPU model string, logical core count</li>
+<li><span class="add">[ADD]</span> Physical cores, sockets, SMT, base/current/boost clocks</li>
+<li><span class="add">[ADD]</span> Vendor, family/model/stepping, instruction sets, cache L1/L2/L3, NUMA</li>
+<li><span class="add">[ADD]</span> C-states, turbo/boost, power plan/governor, current and per-core utilization</li>
+<li><span class="vendor">[VENDOR]</span> CPU temperature, package power, AMD/Intel counters</li>
+<li><span class="admin">[ADMIN]</span> Low-level hardware counters</li>
+</ul></div></details>
+
+<details><summary>04. Memory / RAM</summary><div class="content"><ul>
+<li><span class="core">[CORE]</span> Total RAM bytes and GiB</li>
+<li><span class="add">[ADD]</span> Available/used RAM, utilization, pagefile/swap, commit limit</li>
+<li><span class="add">[ADD]</span> Speed, form factor, channel layout, DIMM count, capacity per slot</li>
+<li><span class="add">[ADD]</span> Manufacturer, part number, ECC support/enabled state, compression</li>
+<li><span class="sensitive">[SENSITIVE]</span> DIMM serial numbers</li>
+</ul></div></details>
+
+<details><summary>05. GPU Inventory - Universal</summary><div class="content"><ul>
+<li><span class="core">[CORE]</span> Adapter names, vendor, driver version, total VRAM, device ID, source</li>
+<li><span class="add">[ADD]</span> PCI bus/device/function, architecture, Resizable BAR, integrated/dedicated</li>
+<li><span class="add">[ADD]</span> Displays, resolution, refresh rate, primary display</li>
+<li><span class="add">[ADD]</span> Vulkan, OpenCL, DirectX, Metal, ROCm/HIP, CUDA availability</li>
+<li><span class="sensitive">[SENSITIVE]</span> Full hardware IDs</li>
+</ul></div></details>
+
+<details><summary>06. GPU Telemetry - NVIDIA</summary><div class="content"><ul>
+<li><span class="core">[CORE]</span> GPU index, name, UUID, driver, VRAM, utilization, temperature, power, SM clock</li>
+<li><span class="add">[ADD]</span> Memory/graphics clocks, encoder/decoder use, PCIe generation/width</li>
+<li><span class="add">[ADD]</span> Power limits, fan speed, performance state, throttle reasons</li>
+<li><span class="add">[ADD]</span> Compute mode, MIG, NVLink, BAR1, ECC, retired pages</li>
+<li><span class="opt">[OPT-IN]</span> Per-process GPU memory and utilization</li>
+</ul></div></details>
+
+<details><summary>07. GPU Telemetry - AMD</summary><div class="content"><ul>
+<li><span class="add">[ADD]</span> Name, driver, VRAM, utilization, temperatures, power, clocks, fan</li>
+<li><span class="add">[ADD]</span> PCIe generation/width, ROCm availability, HIP runtime version</li>
+<li><span class="vendor">[VENDOR]</span> rocm-smi and amd-smi data</li>
+</ul></div></details>
+
+<details><summary>08. GPU Telemetry - Intel</summary><div class="content"><ul>
+<li><span class="add">[ADD]</span> Name, driver, dedicated/shared memory, utilization, temperature, power, frequency</li>
+<li><span class="add">[ADD]</span> Media/render engines, Level Zero, OpenCL</li>
+<li><span class="vendor">[VENDOR]</span> intel_gpu_top and oneAPI device info</li>
+</ul></div></details>
+
+<details><summary>09. Storage Inventory</summary><div class="content"><ul>
+<li><span class="add">[ADD]</span> Physical disks, model, vendor, bus type, media type, NVMe/SATA/USB</li>
+<li><span class="add">[ADD]</span> Capacity, partitions, volumes, filesystem, free/used space, mount points</li>
+<li><span class="add">[ADD]</span> TRIM, SMART health, disk temperature</li>
+<li><span class="opt">[OPT-IN]</span> Read/write and random I/O benchmarks</li>
+<li><span class="sensitive">[SENSITIVE]</span> Volume labels and full folder paths</li>
+</ul></div></details>
+
+<details><summary>10. Network</summary><div class="content"><ul>
+<li><span class="add">[ADD]</span> Adapters, model, link speed, connection state, Wi-Fi/Ethernet</li>
+<li><span class="add">[ADD]</span> Wi-Fi signal/protocol, IP version availability, DNS count, gateway presence</li>
+<li><span class="opt">[OPT-IN]</span> LAN latency, internet latency, download/upload speed</li>
+<li><span class="sensitive">[SENSITIVE]</span> MAC, local IP, public IP, SSID, DNS server addresses</li>
+</ul></div></details>
+
+<details><summary>11. Power / Thermals</summary><div class="content"><ul>
+<li><span class="add">[ADD]</span> AC/battery state, battery percent, power plan/governor, sleep/display timeout</li>
+<li><span class="add">[ADD]</span> CPU/GPU/chassis thermal state, fan count/RPM, UPS state</li>
+<li><span class="opt">[OPT-IN]</span> Sustained temperature sampling</li>
+<li><span class="vendor">[VENDOR]</span> Motherboard sensor-chip telemetry</li>
+</ul></div></details>
+
+<details><summary>12. Runtime / AI Stack</summary><div class="content"><ul>
+<li><span class="core">[CORE]</span> LLM endpoint and model configured for LLM tests</li>
+<li><span class="app">[APP]</span> ForgeCore Server URL, active runtime ID, runtime health path</li>
+<li><span class="add">[ADD]</span> Ollama, LM Studio, Lemonade, llama.cpp, CUDA, cuDNN, ROCm, oneAPI</li>
+<li><span class="add">[ADD]</span> Python executable and package-list hash</li>
+<li><span class="opt">[OPT-IN]</span> Full Python package list</li>
+<li><span class="sensitive">[SENSITIVE]</span> API key presence only, local model paths</li>
+</ul></div></details>
+
+<details><summary>13. Benchmark Providers</summary><div class="content"><ul>
+<li><span class="core">[CORE]</span> ForgeCore Bench install and doctor readiness</li>
+<li><span class="add">[ADD]</span> llama.cpp readiness, executable, version, model path</li>
+<li><span class="add">[ADD]</span> Blender readiness, executable, version</li>
+<li><span class="add">[ADD]</span> Phoronix readiness, executable, PHP CLI, PHP version, profile availability</li>
+<li><span class="add">[ADD]</span> OllamaDiffuser readiness</li>
+<li><span class="opt">[OPT-IN]</span> External provider self-tests</li>
+</ul></div></details>
+
+<details><summary>14. Benchmark Results</summary><div class="content"><ul>
+<li><span class="core">[CORE]</span> CPU single/multi throughput, CPU scaling, worker count</li>
+<li><span class="core">[CORE]</span> RAM copy bandwidth, allocation size, integrity result</li>
+<li><span class="add">[ADD]</span> CPU/RAM stability soak, LLM serving/context/cache/tool/quality metrics</li>
+<li><span class="add">[ADD]</span> llama.cpp prompt/generation speed, Blender render time, Phoronix results</li>
+<li><span class="add">[ADD]</span> Diffusion generation latency and error details</li>
+</ul></div></details>
+
+<details><summary>15. Sampling / Logging</summary><div class="content"><ul>
+<li><span class="core">[CORE]</span> Configured telemetry interval</li>
+<li><span class="add">[ADD]</span> Actual measured interval, smallest stable interval, jitter, dropped samples</li>
+<li><span class="add">[ADD]</span> Sampler CPU/memory overhead, per-sensor latency, timestamps, row count, log size</li>
+<li><span class="add">[ADD]</span> Recommended fast, balanced, and long-run logging rates</li>
+<li><span class="opt">[OPT-IN]</span> Raw telemetry CSV export</li>
+</ul></div></details>
+
+<details><summary>16. Processes / Workload Context</summary><div class="content"><ul>
+<li><span class="opt">[OPT-IN]</span> ForgeCore, server, runtime, and bench process IDs</li>
+<li><span class="opt">[OPT-IN]</span> Process CPU, memory, GPU memory, child process tree</li>
+<li><span class="sensitive">[SENSITIVE]</span> Full process list, command lines, usernames, open file paths</li>
+</ul></div></details>
+
+<details><summary>17. Software Environment</summary><div class="content"><ul>
+<li><span class="add">[ADD]</span> .NET SDK/runtime, PowerShell, Git, Visual C++ runtime</li>
+<li><span class="add">[ADD]</span> CUDA toolkit, NVIDIA/AMD/Intel driver packages, package managers</li>
+<li><span class="opt">[OPT-IN]</span> Installed applications summary and PATH diagnostics</li>
+<li><span class="sensitive">[SENSITIVE]</span> Full environment variables and user profile paths</li>
+</ul></div></details>
+
+<details><summary>18. Configuration / Gates</summary><div class="content"><ul>
+<li><span class="core">[CORE]</span> Sanitized benchmark config, rules/gates, rule outcomes</li>
+<li><span class="add">[ADD]</span> Defaulted/overridden config values, profile-to-test mapping</li>
+<li><span class="add">[ADD]</span> Provider enabled state, threshold source/version, baseline target, regression delta</li>
+<li><span class="add">[ADD]</span> Recommendation summary</li>
+</ul></div></details>
+
+<details><summary>19. Security / Privacy Controls</summary><div class="content"><ul>
+<li><span class="add">[ADD]</span> Redaction policy, sensitive fields omitted, export level, local-only mode</li>
+<li><span class="add">[ADD]</span> Network calls made, external executables launched</li>
+<li><span class="add">[ADD]</span> Report contains serials/IPs/process names/file paths yes/no</li>
+<li><span class="add">[ADD]</span> Portability warning</li>
+</ul></div></details>
+
+<details><summary>20. Report Views</summary><div class="content"><ul>
+<li><span class="add">[ADD]</span> Executive summary, hardware summary, full hardware tree</li>
+<li><span class="add">[ADD]</span> Current state snapshot, benchmark table, benchmark timeline, sensor timeline</li>
+<li><span class="add">[ADD]</span> GPU comparison, one-GPU vs two-GPU comparison, baseline comparison</li>
+<li><span class="add">[ADD]</span> Warnings, raw JSON/CSV paths, collapsible details, print view, export manifest</li>
+</ul></div></details>
+
+<section class="grid">
+<div class="note"><strong>Suggested visible defaults:</strong><br>Metadata, host identity without serials, CPU/RAM/GPU summaries, provider readiness, benchmark results, sampling summary, gates and warnings.</div>
+<div class="note"><strong>Require opt-in:</strong><br>Serial numbers, MAC/IP addresses, SSIDs, full process lists, environment variables, model paths, command lines, and raw telemetry logs.</div>
+</section>
+</main>
+</body>
+</html>

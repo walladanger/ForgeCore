@@ -1,0 +1,488 @@
+ForgeCore Foundry v0.2.3
+System Information Capability Tree
+Generated: 2026-08-06
+
+Purpose
+-------
+This is the menu of information ForgeCore can pull from this machine, or from
+another user's machine, for future reports. Use it as a checklist. Tell Codex
+which branches should appear in the benchmark report and which branches should
+stay hidden, optional, or export-only.
+
+Plain text cannot truly collapse/expand sections. This text file uses a tree
+layout for durability. A matching collapsible HTML version is saved next to it:
+
+  ForgeCoreFoundry-v0.2.3-system-info-capability-tree.html
+
+Legend
+------
+[CORE]     Already collected by ForgeCore Bench today.
+[APP]      Already represented somewhere in the ForgeCore app.
+[ADD]      Can be added with normal OS APIs and no special hardware vendor.
+[VENDOR]   Available through vendor tools when present.
+[ADMIN]    May require administrator/root permission for complete detail.
+[OPT-IN]   Should be user-controlled because it may be noisy, private, or slow.
+[SENSITIVE] Can reveal identifying, network, path, serial, or workload details.
+
+Universal Collection Strategy
+-----------------------------
+ForgeCore should use a layered collector model:
+
+1. Cross-platform standard APIs first.
+2. OS-native inventory second.
+3. Vendor-specific telemetry third.
+4. External benchmark tools last.
+5. Every value should include source, timestamp, units, confidence, and whether
+   it is a snapshot, sampled metric, computed metric, or user configuration.
+
+Root
+----
+ForgeCore System Report
+|-- 01. Report Metadata
+|   |-- [CORE] App/version name
+|   |-- [CORE] Bench package version
+|   |-- [CORE] Report schema version
+|   |-- [CORE] Run ID
+|   |-- [CORE] Profile name
+|   |-- [CORE] Run status
+|   |-- [CORE] Overall score
+|   |-- [CORE] Started timestamp
+|   |-- [CORE] Finished timestamp
+|   |-- [CORE] Duration
+|   |-- [ADD] Local timezone
+|   |-- [ADD] Time source used
+|   |-- [ADD] Command or app action that produced the report
+|   |-- [ADD] Config file path
+|   |-- [ADD] Config hash
+|   |-- [ADD] Git branch
+|   |-- [ADD] Git commit
+|   |-- [ADD] Dirty worktree indicator
+|   |-- [ADD] Export file paths
+|   `-- [ADD] Report generation warnings
+|
+|-- 02. Host Identity
+|   |-- [CORE] Hostname
+|   |-- [CORE] Operating system string
+|   |-- [CORE] Architecture
+|   |-- [CORE] Python version used by bench
+|   |-- [ADD] OS family
+|   |-- [ADD] OS edition
+|   |-- [ADD] OS build number
+|   |-- [ADD] Kernel version
+|   |-- [ADD] Boot mode
+|   |-- [ADD] Secure Boot state
+|   |-- [ADD] Virtualized vs physical machine
+|   |-- [ADD] Hypervisor/vendor if virtualized
+|   |-- [SENSITIVE] Device manufacturer
+|   |-- [SENSITIVE] Device model
+|   |-- [SENSITIVE] BIOS/UEFI vendor
+|   |-- [SENSITIVE] BIOS/UEFI version
+|   |-- [SENSITIVE] BIOS/UEFI release date
+|   |-- [SENSITIVE] Motherboard manufacturer
+|   |-- [SENSITIVE] Motherboard model
+|   `-- [SENSITIVE] System serial numbers
+|
+|-- 03. CPU
+|   |-- [CORE] CPU model string
+|   |-- [CORE] Logical core count
+|   |-- [ADD] Physical core count
+|   |-- [ADD] Socket count
+|   |-- [ADD] Threading/SMT enabled state
+|   |-- [ADD] Base clock
+|   |-- [ADD] Current clock
+|   |-- [ADD] Max boost clock
+|   |-- [ADD] CPU vendor
+|   |-- [ADD] CPU family/model/stepping
+|   |-- [ADD] CPU instruction sets
+|   |-- [ADD] Cache L1
+|   |-- [ADD] Cache L2
+|   |-- [ADD] Cache L3
+|   |-- [ADD] NUMA node count
+|   |-- [ADD] C-state availability
+|   |-- [ADD] Turbo/boost enabled state
+|   |-- [ADD] Power plan/governor
+|   |-- [ADD] Current CPU utilization
+|   |-- [ADD] Per-core utilization
+|   |-- [ADD] Per-core frequency
+|   |-- [VENDOR] CPU package temperature
+|   |-- [VENDOR] CPU package power
+|   |-- [VENDOR] AMD/Intel performance counters
+|   |-- [OPT-IN] Background process CPU load during run
+|   `-- [ADMIN] Low-level hardware counters
+|
+|-- 04. Memory / RAM
+|   |-- [CORE] Total RAM bytes
+|   |-- [CORE] Total RAM GiB
+|   |-- [ADD] Available RAM
+|   |-- [ADD] Used RAM
+|   |-- [ADD] Memory utilization percentage
+|   |-- [ADD] Pagefile/swap total
+|   |-- [ADD] Pagefile/swap used
+|   |-- [ADD] Memory speed
+|   |-- [ADD] Memory form factor
+|   |-- [ADD] Memory channel layout if exposed by OS
+|   |-- [ADD] DIMM count
+|   |-- [ADD] DIMM capacity per slot
+|   |-- [ADD] DIMM manufacturer
+|   |-- [ADD] DIMM part number
+|   |-- [SENSITIVE] DIMM serial numbers
+|   |-- [ADD] ECC support state
+|   |-- [ADD] ECC enabled state
+|   |-- [ADD] Memory compression state
+|   |-- [ADD] Commit limit
+|   |-- [ADD] Committed memory
+|   `-- [OPT-IN] Per-process memory consumers
+|
+|-- 05. GPU Inventory - Universal
+|   |-- [CORE] Display adapter names
+|   |-- [CORE] GPU vendor
+|   |-- [CORE] Driver version
+|   |-- [CORE] Total VRAM when available
+|   |-- [CORE] PNP/device ID when available
+|   |-- [CORE] Source used for adapter detection
+|   |-- [ADD] PCI bus/device/function
+|   |-- [ADD] GPU architecture/family
+|   |-- [ADD] Resizable BAR state
+|   |-- [ADD] Dedicated vs integrated GPU
+|   |-- [ADD] Active displays attached
+|   |-- [ADD] Monitor resolution
+|   |-- [ADD] Monitor refresh rate
+|   |-- [ADD] Primary display flag
+|   |-- [ADD] Graphics API support summary
+|   |-- [ADD] Vulkan device list
+|   |-- [ADD] OpenCL device list
+|   |-- [ADD] DirectX feature level on Windows
+|   |-- [ADD] Metal device info on macOS
+|   |-- [ADD] ROCm/HIP device availability on AMD
+|   |-- [ADD] CUDA availability on NVIDIA
+|   `-- [SENSITIVE] Full hardware IDs
+|
+|-- 06. GPU Telemetry - NVIDIA
+|   |-- [CORE] NVIDIA GPU index
+|   |-- [CORE] NVIDIA GPU name
+|   |-- [CORE] NVIDIA UUID
+|   |-- [CORE] NVIDIA driver version
+|   |-- [CORE] Total VRAM
+|   |-- [CORE] Used VRAM
+|   |-- [CORE] GPU utilization
+|   |-- [CORE] GPU temperature
+|   |-- [CORE] Power draw
+|   |-- [CORE] SM/core clock
+|   |-- [ADD] Memory clock
+|   |-- [ADD] Graphics clock
+|   |-- [ADD] Video encoder utilization
+|   |-- [ADD] Video decoder utilization
+|   |-- [ADD] PCIe generation
+|   |-- [ADD] PCIe link width
+|   |-- [ADD] PCIe replay/errors if exposed
+|   |-- [ADD] Power limit
+|   |-- [ADD] Default power limit
+|   |-- [ADD] Min/max power limit
+|   |-- [ADD] Fan speed
+|   |-- [ADD] Performance state
+|   |-- [ADD] Thermal slowdown reason
+|   |-- [ADD] Power throttle reason
+|   |-- [ADD] Compute mode
+|   |-- [ADD] MIG mode when available
+|   |-- [ADD] NVLink state when available
+|   |-- [ADD] BAR1 memory
+|   |-- [ADD] ECC state when supported
+|   |-- [ADD] Retired pages when supported
+|   |-- [OPT-IN] Per-process GPU memory
+|   `-- [OPT-IN] Per-process GPU utilization
+|
+|-- 07. GPU Telemetry - AMD
+|   |-- [ADD] AMD GPU name
+|   |-- [ADD] AMD driver version
+|   |-- [ADD] Total VRAM
+|   |-- [ADD] Used VRAM
+|   |-- [ADD] GPU utilization
+|   |-- [ADD] GPU temperature
+|   |-- [ADD] Junction/hotspot temperature
+|   |-- [ADD] Memory temperature where available
+|   |-- [ADD] Power draw
+|   |-- [ADD] Power cap
+|   |-- [ADD] Core clock
+|   |-- [ADD] Memory clock
+|   |-- [ADD] Fan speed
+|   |-- [ADD] PCIe generation
+|   |-- [ADD] PCIe width
+|   |-- [ADD] ROCm availability
+|   |-- [ADD] HIP runtime version
+|   |-- [VENDOR] rocm-smi data
+|   `-- [VENDOR] amd-smi data
+|
+|-- 08. GPU Telemetry - Intel
+|   |-- [ADD] Intel GPU name
+|   |-- [ADD] Driver version
+|   |-- [ADD] Dedicated/shared memory
+|   |-- [ADD] GPU utilization
+|   |-- [ADD] Media engine utilization
+|   |-- [ADD] Render engine utilization
+|   |-- [ADD] Temperature where available
+|   |-- [ADD] Power where available
+|   |-- [ADD] Frequency
+|   |-- [ADD] Level Zero availability
+|   |-- [ADD] OpenCL availability
+|   |-- [VENDOR] intel_gpu_top data
+|   `-- [VENDOR] oneAPI device info
+|
+|-- 09. Storage Inventory
+|   |-- [ADD] Physical disks
+|   |-- [ADD] Disk model
+|   |-- [ADD] Disk vendor
+|   |-- [ADD] Disk bus type
+|   |-- [ADD] Disk media type
+|   |-- [ADD] NVMe/SATA/USB indicator
+|   |-- [ADD] Capacity
+|   |-- [ADD] Partition layout
+|   |-- [ADD] Volumes
+|   |-- [ADD] Filesystem type
+|   |-- [ADD] Free space
+|   |-- [ADD] Used space
+|   |-- [ADD] Mount points/drive letters
+|   |-- [ADD] TRIM support
+|   |-- [ADD] SMART health summary
+|   |-- [ADD] Disk temperature where available
+|   |-- [OPT-IN] Read/write throughput benchmark
+|   |-- [OPT-IN] Random I/O benchmark
+|   |-- [SENSITIVE] Volume labels
+|   `-- [SENSITIVE] Full folder paths
+|
+|-- 10. Network
+|   |-- [ADD] Network adapters
+|   |-- [ADD] Adapter vendor/model
+|   |-- [ADD] Link speed
+|   |-- [ADD] Connection state
+|   |-- [ADD] Wi-Fi vs Ethernet
+|   |-- [ADD] Wi-Fi signal strength
+|   |-- [ADD] Wi-Fi protocol generation
+|   |-- [ADD] IP version availability
+|   |-- [ADD] DNS server count
+|   |-- [ADD] Default gateway presence
+|   |-- [ADD] Loopback service reachability
+|   |-- [OPT-IN] LAN latency
+|   |-- [OPT-IN] Internet latency
+|   |-- [OPT-IN] Download/upload speed test
+|   |-- [SENSITIVE] MAC addresses
+|   |-- [SENSITIVE] Local IP addresses
+|   |-- [SENSITIVE] Public IP address
+|   |-- [SENSITIVE] SSID name
+|   `-- [SENSITIVE] DNS server addresses
+|
+|-- 11. Power / Thermals
+|   |-- [ADD] AC vs battery state
+|   |-- [ADD] Battery percentage where available
+|   |-- [ADD] Active Windows power plan / Linux governor
+|   |-- [ADD] Sleep/display timeout settings
+|   |-- [ADD] CPU thermal state if OS exposes it
+|   |-- [ADD] GPU thermal state if vendor exposes it
+|   |-- [ADD] Fan count where exposed
+|   |-- [ADD] Fan RPM where exposed
+|   |-- [ADD] Chassis temperature sensors where exposed
+|   |-- [ADD] UPS state if available
+|   |-- [OPT-IN] Sustained temperature sampling
+|   `-- [VENDOR] Motherboard sensor-chip telemetry
+|
+|-- 12. Runtime / AI Stack
+|   |-- [CORE] OpenAI-compatible endpoint configured for LLM tests
+|   |-- [CORE] Model configured for LLM tests
+|   |-- [APP] ForgeCore Server listen URL
+|   |-- [APP] Active runtime ID
+|   |-- [APP] Runtime health path
+|   |-- [ADD] Ollama installed state
+|   |-- [ADD] Ollama version
+|   |-- [ADD] Ollama model list
+|   |-- [ADD] LM Studio server reachability
+|   |-- [ADD] Lemonade server reachability
+|   |-- [ADD] llama.cpp executable detection
+|   |-- [ADD] llama.cpp version
+|   |-- [ADD] CUDA runtime version
+|   |-- [ADD] cuDNN version if visible
+|   |-- [ADD] ROCm version
+|   |-- [ADD] oneAPI version
+|   |-- [ADD] Python executable
+|   |-- [ADD] Python package list hash
+|   |-- [OPT-IN] Full Python package list
+|   |-- [SENSITIVE] API key presence only, never value
+|   `-- [SENSITIVE] Local model paths
+|
+|-- 13. Benchmark Providers
+|   |-- [CORE] ForgeCore Bench package installed
+|   |-- [CORE] ForgeCore Bench doctor readiness
+|   |-- [ADD] llama.cpp readiness
+|   |-- [ADD] llama.cpp model path configured
+|   |-- [ADD] Blender readiness
+|   |-- [ADD] Blender executable path
+|   |-- [ADD] Blender version
+|   |-- [ADD] Phoronix Test Suite readiness
+|   |-- [ADD] Phoronix executable path
+|   |-- [ADD] PHP CLI readiness for Phoronix
+|   |-- [ADD] PHP version
+|   |-- [ADD] Phoronix profile availability
+|   |-- [ADD] OllamaDiffuser endpoint readiness
+|   `-- [OPT-IN] External provider self-tests
+|
+|-- 14. Benchmark Results
+|   |-- [CORE] CPU single-process throughput
+|   |-- [CORE] CPU multi-process throughput
+|   |-- [CORE] CPU scaling ratio
+|   |-- [CORE] Worker count
+|   |-- [CORE] RAM copy bandwidth
+|   |-- [CORE] RAM allocation size
+|   |-- [CORE] RAM integrity result
+|   |-- [ADD] CPU stability soak result
+|   |-- [ADD] LLM request success rate
+|   |-- [ADD] LLM time to first token
+|   |-- [ADD] LLM tokens per second
+|   |-- [ADD] LLM total latency
+|   |-- [ADD] LLM context scaling
+|   |-- [ADD] LLM cache behavior
+|   |-- [ADD] LLM tool-call success rate
+|   |-- [ADD] LLM quality cases
+|   |-- [ADD] llama.cpp prompt processing speed
+|   |-- [ADD] llama.cpp generation speed
+|   |-- [ADD] Blender render time
+|   |-- [ADD] Blender samples per second if available
+|   |-- [ADD] Phoronix hardware results
+|   |-- [ADD] Phoronix graphics results
+|   |-- [ADD] Diffusion image generation latency
+|   `-- [ADD] Diffusion success/error details
+|
+|-- 15. Sampling / Logging
+|   |-- [CORE] Configured telemetry interval
+|   |-- [ADD] Actual measured sample interval
+|   |-- [ADD] Smallest stable sample interval on this machine
+|   |-- [ADD] Sampling jitter
+|   |-- [ADD] Dropped samples
+|   |-- [ADD] Sampler CPU overhead
+|   |-- [ADD] Sampler memory overhead
+|   |-- [ADD] Per-sensor source latency
+|   |-- [ADD] Per-sensor timestamp
+|   |-- [ADD] Log row count
+|   |-- [ADD] Log byte size
+|   |-- [ADD] Retention policy
+|   |-- [ADD] Recommended fast logging rate
+|   |-- [ADD] Recommended balanced logging rate
+|   |-- [ADD] Recommended long-run logging rate
+|   `-- [OPT-IN] Raw telemetry CSV export
+|
+|-- 16. Processes / Workload Context
+|   |-- [OPT-IN] ForgeCore process ID
+|   |-- [OPT-IN] ForgeCore Server process ID
+|   |-- [OPT-IN] Runtime process ID
+|   |-- [OPT-IN] Python bench process ID
+|   |-- [OPT-IN] Process CPU during run
+|   |-- [OPT-IN] Process memory during run
+|   |-- [OPT-IN] Process GPU memory during run
+|   |-- [OPT-IN] Child process tree
+|   |-- [SENSITIVE] Full process list
+|   |-- [SENSITIVE] Process command lines
+|   |-- [SENSITIVE] Usernames owning processes
+|   `-- [SENSITIVE] Open file paths
+|
+|-- 17. Software Environment
+|   |-- [ADD] .NET SDK version
+|   |-- [ADD] .NET runtime versions
+|   |-- [ADD] PowerShell version
+|   |-- [ADD] Git version
+|   |-- [ADD] Visual C++ runtime presence
+|   |-- [ADD] CUDA toolkit presence
+|   |-- [ADD] NVIDIA driver branch
+|   |-- [ADD] AMD driver package version
+|   |-- [ADD] Intel driver package version
+|   |-- [ADD] Package manager availability
+|   |-- [OPT-IN] Installed applications summary
+|   |-- [OPT-IN] PATH diagnostics
+|   |-- [SENSITIVE] Full environment variable list
+|   `-- [SENSITIVE] User profile paths
+|
+|-- 18. Configuration / Gates
+|   |-- [CORE] Sanitized benchmark config
+|   |-- [CORE] Benchmark rules/gates
+|   |-- [CORE] Rule outcomes
+|   |-- [ADD] Which config values were defaulted
+|   |-- [ADD] Which config values were overridden
+|   |-- [ADD] Profile-to-test mapping
+|   |-- [ADD] Optional providers enabled/disabled
+|   |-- [ADD] Threshold source
+|   |-- [ADD] Threshold version
+|   |-- [ADD] Baseline comparison target
+|   |-- [ADD] Regression delta vs baseline
+|   `-- [ADD] Recommendation summary
+|
+|-- 19. Security / Privacy Controls
+|   |-- [ADD] Redaction policy used
+|   |-- [ADD] Sensitive fields omitted
+|   |-- [ADD] User-approved export level
+|   |-- [ADD] Local-only mode indicator
+|   |-- [ADD] Network calls made during run
+|   |-- [ADD] External executables launched
+|   |-- [ADD] Report contains serials yes/no
+|   |-- [ADD] Report contains IPs yes/no
+|   |-- [ADD] Report contains process names yes/no
+|   |-- [ADD] Report contains file paths yes/no
+|   `-- [ADD] Report portability warning
+|
+`-- 20. Report Views
+    |-- [ADD] Executive summary
+    |-- [ADD] Hardware summary
+    |-- [ADD] Full hardware tree
+    |-- [ADD] Current state snapshot
+    |-- [ADD] Benchmark result table
+    |-- [ADD] Benchmark timeline
+    |-- [ADD] Sensor timeline
+    |-- [ADD] GPU comparison view
+    |-- [ADD] One-GPU vs two-GPU comparison
+    |-- [ADD] Baseline comparison
+    |-- [ADD] Problem/warning panel
+    |-- [ADD] Raw JSON link/path
+    |-- [ADD] Raw CSV link/path
+    |-- [ADD] Collapsible details
+    |-- [ADD] Print-friendly view
+    `-- [ADD] Export manifest
+
+Suggested Defaults For The Report
+---------------------------------
+Show by default:
+- Report Metadata
+- Host Identity without serial numbers
+- CPU summary
+- Memory summary
+- GPU inventory
+- GPU telemetry summary
+- Benchmark provider readiness
+- Benchmark results
+- Sampling/logging summary
+- Gates and warnings
+
+Hide behind expandable details:
+- Full CPU details
+- Full memory module details
+- Full GPU telemetry
+- Storage inventory
+- Network summary
+- Software environment
+- Full sanitized config
+- Raw benchmark metrics
+
+Require explicit opt-in:
+- Serial numbers
+- MAC addresses
+- IP addresses
+- SSIDs
+- Full process lists
+- Full environment variables
+- Full model paths
+- Full command lines
+- Raw telemetry logs
+
+Good Next Choices For You
+-------------------------
+1. Mark the branches you always want visible in every report.
+2. Mark the branches you only want in collapsible detail.
+3. Mark the branches that should be export-only.
+4. Mark anything that should never be collected.
+5. Decide whether the report should describe "current state only", "benchmark
+   results only", or both.
+
