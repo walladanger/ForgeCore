@@ -45,6 +45,9 @@ public sealed class TimeSeriesChart : Control
     public static readonly StyledProperty<bool> WallClockLabelsProperty =
         AvaloniaProperty.Register<TimeSeriesChart, bool>(nameof(WallClockLabels), false);
 
+    public static readonly StyledProperty<bool> ShowChronologicalTimeProperty =
+        AvaloniaProperty.Register<TimeSeriesChart, bool>(nameof(ShowChronologicalTime), true);
+
     public IEnumerable<TimeSeriesChartLane> Lanes
     {
         get => _lanes;
@@ -83,9 +86,15 @@ public sealed class TimeSeriesChart : Control
         set => SetValue(WallClockLabelsProperty, value);
     }
 
+    public bool ShowChronologicalTime
+    {
+        get => GetValue(ShowChronologicalTimeProperty);
+        set => SetValue(ShowChronologicalTimeProperty, value);
+    }
+
     static TimeSeriesChart()
     {
-        AffectsRender<TimeSeriesChart>(LanesProperty, WallClockLabelsProperty);
+        AffectsRender<TimeSeriesChart>(LanesProperty, WallClockLabelsProperty, ShowChronologicalTimeProperty);
     }
 
     protected override void OnPointerMoved(PointerEventArgs e)
@@ -122,11 +131,11 @@ public sealed class TimeSeriesChart : Control
         var hoverBrush = new SolidColorBrush(Color.Parse("#DCE7FF"));
         var hoverBgBrush = new SolidColorBrush(Color.Parse("#D40A1018"));
 
-        const double leftAxis = 58;
-        const double rightPad = 14;
+        const double leftAxis = 88;
+        const double rightPad = 18;
         const double topPad = 8;
-        const double bottomAxis = 28;
-        const double laneGap = 12;
+        const double bottomAxis = 48;
+        const double laneGap = 14;
 
         var plotLeft = leftAxis;
         var plotRight = Math.Max(plotLeft + 12, bounds.Width - rightPad);
@@ -148,9 +157,12 @@ public sealed class TimeSeriesChart : Control
             context.DrawLine(new Pen(gridBrush, 1), new Point(rect.Left, rect.Top + rect.Height / 2), new Point(rect.Right, rect.Top + rect.Height / 2));
             context.DrawLine(new Pen(gridBrush, 1), new Point(rect.Left, rect.Bottom), new Point(rect.Right, rect.Bottom));
 
-            DrawText(context, lane.Label, lane.LineBrush, 10, new Point(8, rect.Top), leftAxis - 12);
-            DrawText(context, FormatAxisValue(max, lane.Unit), textBrush, 9, new Point(8, rect.Top + 14), leftAxis - 12);
-            DrawText(context, FormatAxisValue(min, lane.Unit), mutedBrush, 9, new Point(8, rect.Bottom - 12), leftAxis - 12);
+            DrawText(context, lane.Label, lane.LineBrush, 10, new Point(8, rect.Top), leftAxis - 16);
+            DrawText(context, FormatAxisValue(max, lane.Unit), textBrush, 9, new Point(8, rect.Top + 14), leftAxis - 16);
+            if (rect.Height > 26)
+            {
+                DrawText(context, FormatAxisValue(min, lane.Unit), mutedBrush, 8, new Point(8, rect.Bottom - 11), leftAxis - 16);
+            }
 
             if (values.Count < 2)
             {
@@ -183,7 +195,7 @@ public sealed class TimeSeriesChart : Control
             context.DrawEllipse(lane.LineBrush, null, last, 3.2, 3.2);
         }
 
-        var axisY = bounds.Height - bottomAxis + 6;
+        var axisY = bounds.Height - bottomAxis + 4;
         context.DrawLine(new Pen(axisBrush, 1), new Point(plotLeft, axisY), new Point(plotRight, axisY));
 
         var labels = BuildTimeLabels(maxCount);
@@ -191,7 +203,8 @@ public sealed class TimeSeriesChart : Control
         {
             var x = plotLeft + plotWidth * i / (labels.Count - 1);
             context.DrawLine(new Pen(axisBrush, 1), new Point(x, axisY - 4), new Point(x, axisY + 4));
-            DrawText(context, labels[i], textBrush, 9, new Point(x - 18, axisY + 7), 42);
+            DrawText(context, labels[i].Chronological, textBrush, 10, new Point(x - 34, axisY + 8), 74);
+            DrawText(context, labels[i].Relative, mutedBrush, 8, new Point(x - 18, axisY + 23), 42);
         }
 
         if (_isPointerOverPlot && _pointerPosition.X >= plotLeft && _pointerPosition.X <= plotRight &&
@@ -220,12 +233,12 @@ public sealed class TimeSeriesChart : Control
         var bottom = laneRects.Max(item => item.Rect.Bottom);
         context.DrawLine(new Pen(hoverBrush, 1), new Point(crosshairX, top), new Point(crosshairX, bottom));
 
-        var labelX = crosshairX < (plotLeft + plotRight) / 2 ? crosshairX + 8 : crosshairX - 128;
+        var labelX = crosshairX < (plotLeft + plotRight) / 2 ? crosshairX + 8 : crosshairX - 176;
         var labelY = Math.Max(4, _pointerPosition.Y - 18);
         var rowCount = laneRects.Count(item => TryGetNearestValue(item.Values, maxCount, globalIndex, out _));
         var boxHeight = Math.Max(26, 18 + rowCount * 18);
-        context.DrawRectangle(hoverBgBrush, new Pen(new SolidColorBrush(Color.Parse("#5C6474")), 1), new Rect(labelX, labelY, 120, boxHeight), 5);
-        DrawText(context, BuildHoverTimeLabel(maxCount, globalIndex), hoverBrush, 9, new Point(labelX + 7, labelY + 5), 106);
+        context.DrawRectangle(hoverBgBrush, new Pen(new SolidColorBrush(Color.Parse("#5C6474")), 1), new Rect(labelX, labelY, 168, boxHeight), 5);
+        DrawText(context, BuildHoverTimeLabel(maxCount, globalIndex), hoverBrush, 9, new Point(labelX + 7, labelY + 5), 154);
 
         var row = 0;
         foreach (var item in laneRects)
@@ -245,7 +258,7 @@ public sealed class TimeSeriesChart : Control
                 textBrush,
                 9,
                 new Point(labelX + 7, labelY + 22 + row * 18),
-                106);
+                154);
             row++;
         }
     }
@@ -266,10 +279,12 @@ public sealed class TimeSeriesChart : Control
 
     private string BuildHoverTimeLabel(int pointCount, int globalIndex)
     {
-        if (WallClockLabels)
+        if (ShowChronologicalTime || WallClockLabels)
         {
             var secondsAgo = Math.Max(0, pointCount - 1 - globalIndex);
-            return DateTime.Now.AddSeconds(-secondsAgo).ToString("HH:mm:ss", CultureInfo.CurrentCulture);
+            var clock = DateTime.Now.AddSeconds(-secondsAgo).ToString("h:mm:ss tt", CultureInfo.CurrentCulture);
+            var relative = globalIndex >= pointCount - 1 ? "now" : $"-{secondsAgo}s";
+            return $"{clock} / {relative}";
         }
 
         return globalIndex >= pointCount - 1
@@ -277,23 +292,21 @@ public sealed class TimeSeriesChart : Control
             : $"-{pointCount - 1 - globalIndex}s";
     }
 
-    private List<string> BuildTimeLabels(int pointCount)
+    private List<(string Chronological, string Relative)> BuildTimeLabels(int pointCount)
     {
-        if (WallClockLabels)
-        {
-            var now = DateTime.Now;
-            return new List<string>
-            {
-                now.AddSeconds(-60).ToString("HH:mm:ss", CultureInfo.CurrentCulture),
-                now.AddSeconds(-45).ToString("HH:mm:ss", CultureInfo.CurrentCulture),
-                now.AddSeconds(-30).ToString("HH:mm:ss", CultureInfo.CurrentCulture),
-                now.AddSeconds(-15).ToString("HH:mm:ss", CultureInfo.CurrentCulture),
-                now.ToString("HH:mm:ss", CultureInfo.CurrentCulture)
-            };
-        }
-
         var span = Math.Max(60, pointCount);
-        return new List<string> { $"-{span}s", $"-{span * 3 / 4}s", $"-{span / 2}s", $"-{span / 4}s", "now" };
+        var offsets = new[] { span, span * 3 / 4, span / 2, span / 4, 0 };
+        var now = DateTime.Now;
+        return offsets
+            .Select(secondsAgo =>
+            {
+                var chronological = ShowChronologicalTime || WallClockLabels
+                    ? now.AddSeconds(-secondsAgo).ToString("h:mm:ss tt", CultureInfo.CurrentCulture)
+                    : secondsAgo == 0 ? "now" : $"-{secondsAgo}s";
+                var relative = secondsAgo == 0 ? "now" : $"-{secondsAgo}s";
+                return (chronological, relative);
+            })
+            .ToList();
     }
 
     private static (double Min, double Max) GetScale(string unit, IReadOnlyCollection<double> values)

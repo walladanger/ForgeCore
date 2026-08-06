@@ -10,7 +10,7 @@
         x:Class="Lcc.App.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Icon="/Assets/avalonia-logo.ico"
-        Title="ForgeCore Foundry v0.2.1"
+        Title="ForgeCore Foundry v0.2.2"
         Background="{DynamicResource WindowBg}">
 
     <Window.Styles>
@@ -184,13 +184,21 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Margin="0,0,10,10" Background="{DynamicResource PanelBg}" CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Padding="14" MinHeight="255">
+                                    <Border Margin="0,0,10,10" Background="{DynamicResource PanelBg}" CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" Padding="14" MinHeight="320">
                                         <ToolTip.Tip>
-                                            <Border Background="{DynamicResource HeaderBg}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12" MaxWidth="440">
-                                                <StackPanel Spacing="6">
-                                                    <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
-                                                    <TextBlock Text="{Binding Summary}" FontSize="11" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
-                                                    <TextBlock Text="{Binding DetailText}" FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                                            <Border Background="#D9080B12" BorderThickness="0" CornerRadius="16" Padding="18" Width="540" Opacity="0.96">
+                                                <StackPanel Spacing="10">
+                                                    <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="Bold" Foreground="#F7FAFC"/>
+                                                    <TextBlock Text="{Binding Summary}" FontSize="12.5" Foreground="#D9E2F0" TextWrapping="Wrap"/>
+                                                    <TextBlock Text="{Binding DetailText}" FontSize="12" Foreground="#AAB8CF" TextWrapping="Wrap"/>
+                                                    <Border Background="#66000000" CornerRadius="10" Padding="10">
+                                                        <StackPanel Spacing="5">
+                                                            <TextBlock Text="Displayed lanes" FontSize="10" FontWeight="Bold" Foreground="#93C5FD"/>
+                                                            <TextBlock Text="{Binding LaneSummary}" FontSize="11.5" Foreground="#E2E8F0" TextWrapping="Wrap"/>
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <TextBlock Text="Primary bottom scale is chronological clock time. The smaller line underneath keeps the relative -60s / -45s / now readout for quick comparison." FontSize="11.5" Foreground="#F6AD55" TextWrapping="Wrap"/>
+                                                    <TextBlock Text="Each lane has its own vertical scale, so cost, energy, latency, clocks, watts, and percent are not forced onto one misleading y-axis." FontSize="11.5" Foreground="#A7F3D0" TextWrapping="Wrap"/>
                                                 </StackPanel>
                                             </Border>
                                         </ToolTip.Tip>
@@ -202,12 +210,13 @@
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="3" VerticalAlignment="Top">
                                                     <Button Content="⚙" Padding="5,3" FontSize="10" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMuted}" Click="DashboardChartSettings_Click" Tag="{Binding}" ToolTip.Tip="{Binding GearTip}"/>
-                                                    <Button Content="ϟ" Padding="5,3" FontSize="10" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMuted}" Click="DashboardChartSettings_Click" Tag="{Binding}" ToolTip.Tip="{Binding SensorTip}"/>
-                                                    <Button Content="◒" Padding="5,3" FontSize="10" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMuted}" Click="DashboardChartSettings_Click" Tag="{Binding}" ToolTip.Tip="{Binding ViewTip}"/>
+                                                    <Button Content="ϟ" Padding="5,3" FontSize="10" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMuted}" Click="DashboardChartSensorSource_Click" Tag="{Binding}" ToolTip.Tip="{Binding SensorTip}"/>
+                                                    <Button Content="◒" Padding="5,3" FontSize="10" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMuted}" Click="DashboardChartView_Click" Tag="{Binding}" ToolTip.Tip="{Binding ViewTip}"/>
+                                                    <Button Content="⤢" Padding="5,3" FontSize="10" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextMuted}" Click="DashboardChartExpandWindow_Click" Tag="{Binding}" ToolTip.Tip="{Binding ExpandTip}"/>
                                                 </StackPanel>
                                             </Grid>
-                                            <TextBlock Grid.Row="1" Text="Bottom axis is time. Each stacked lane keeps its own y-axis and unit." FontSize="10" Foreground="{DynamicResource TextDim}"/>
-                                            <ctrls:TimeSeriesChart Grid.Row="2" Height="178" Lanes="{Binding Lanes}"/>
+                                            <TextBlock Grid.Row="1" Text="Bottom axis uses actual chronological time first, with relative seconds below it. Each lane keeps its own y-axis and unit." FontSize="10" Foreground="{DynamicResource TextDim}"/>
+                                            <ctrls:TimeSeriesChart Grid.Row="2" Height="230" Lanes="{Binding Lanes}" ShowChronologicalTime="{Binding ShowChronologicalTime}"/>
                                         </Grid>
                                     </Border>
                                 </DataTemplate>

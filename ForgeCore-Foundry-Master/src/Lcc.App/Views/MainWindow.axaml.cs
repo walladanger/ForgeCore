@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -479,9 +480,48 @@ public partial class MainWindow : Window
         if (sender is Control { Tag: DashboardChartPanel panel } &&
             DataContext is MainViewModel vm)
         {
-            vm.Dashboard.NotifyChartSettingsViewed(panel);
-            var dialog = new DashboardChartSettingsWindow(panel);
+            var dialog = new DashboardChartSettingsWindow(panel, DashboardChartSettingsMode.Settings);
             await dialog.ShowDialog(this);
+            vm.Dashboard.NotifyChartSettingsViewed(panel);
+        }
+
+        e.Handled = true;
+    }
+
+    private async void DashboardChartSensorSource_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { Tag: DashboardChartPanel panel } &&
+            DataContext is MainViewModel vm)
+        {
+            var dialog = new DashboardChartSettingsWindow(panel, DashboardChartSettingsMode.SensorSource);
+            await dialog.ShowDialog(this);
+            vm.Dashboard.NotifyChartSettingsViewed(panel);
+        }
+
+        e.Handled = true;
+    }
+
+    private async void DashboardChartView_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { Tag: DashboardChartPanel panel } &&
+            DataContext is MainViewModel vm)
+        {
+            var dialog = new DashboardChartSettingsWindow(panel, DashboardChartSettingsMode.View);
+            await dialog.ShowDialog(this);
+            vm.Dashboard.NotifyChartSettingsViewed(panel);
+        }
+
+        e.Handled = true;
+    }
+
+    private void DashboardChartExpandWindow_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { Tag: DashboardChartPanel panel } &&
+            DataContext is MainViewModel vm)
+        {
+            vm.Dashboard.NotifyChartSettingsViewed(panel);
+            var window = new DashboardChartWindow(panel);
+            window.Show(this);
         }
 
         e.Handled = true;
@@ -731,7 +771,109 @@ public class SensorPanelWindow : Window
     }
 }
 
+public class DashboardChartWindow : Window
+{
+    public DashboardChartWindow(DashboardChartPanel panel)
+    {
+        Title = $"{panel.Title} - ForgeCore Chart";
+        Width = 980;
+        Height = 680;
+        MinWidth = 720;
+        MinHeight = 520;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        Background = new SolidColorBrush(Color.Parse("#CC070A10"));
+        TransparencyLevelHint = new[]
+        {
+            WindowTransparencyLevel.AcrylicBlur,
+            WindowTransparencyLevel.Blur,
+            WindowTransparencyLevel.Transparent
+        };
+
+        var root = new Grid
+        {
+            RowDefinitions = new RowDefinitions("Auto, *, Auto"),
+            RowSpacing = 16,
+            Margin = new Avalonia.Thickness(22)
+        };
+
+        root.Children.Add(new StackPanel
+        {
+            Spacing = 7,
+            Children =
+            {
+                new TextBlock
+                {
+                    Text = panel.Title,
+                    FontSize = 24,
+                    FontWeight = FontWeight.Black,
+                    Foreground = new SolidColorBrush(Color.Parse("#F8FAFC"))
+                },
+                new TextBlock
+                {
+                    Text = panel.Summary,
+                    FontSize = 13,
+                    Foreground = new SolidColorBrush(Color.Parse("#CBD5E1")),
+                    TextWrapping = TextWrapping.Wrap
+                },
+                new TextBlock
+                {
+                    Text = "Actual clock time is the primary bottom scale. Relative seconds remain underneath for quick recent-history reading.",
+                    FontSize = 12,
+                    Foreground = new SolidColorBrush(Color.Parse("#F6AD55")),
+                    TextWrapping = TextWrapping.Wrap
+                }
+            }
+        });
+
+        var chart = new TimeSeriesChart
+        {
+            Lanes = panel.Lanes,
+            ShowChronologicalTime = panel.ShowChronologicalTime,
+            MinHeight = 430
+        };
+        Grid.SetRow(chart, 1);
+        root.Children.Add(chart);
+
+        var footer = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("*, Auto"),
+            ColumnSpacing = 12
+        };
+        footer.Children.Add(new TextBlock
+        {
+            Text = $"Visible lanes: {panel.LaneSummary}",
+            FontSize = 12,
+            Foreground = new SolidColorBrush(Color.Parse("#AAB8CF")),
+            TextWrapping = TextWrapping.Wrap,
+            VerticalAlignment = VerticalAlignment.Center
+        });
+
+        var close = new Button
+        {
+            Content = "Close",
+            Padding = new Avalonia.Thickness(18, 9),
+            CornerRadius = new Avalonia.CornerRadius(9),
+            Background = new SolidColorBrush(Color.Parse("#1E293B")),
+            Foreground = Brushes.White
+        };
+        close.Click += (_, _) => Close();
+        Grid.SetColumn(close, 1);
+        footer.Children.Add(close);
+        Grid.SetRow(footer, 2);
+        root.Children.Add(footer);
+
+        Content = root;
+    }
+}
+
 public enum DashboardPanelSettingsMode
+{
+    Settings,
+    SensorSource,
+    View
+}
+
+public enum DashboardChartSettingsMode
 {
     Settings,
     SensorSource,
@@ -748,12 +890,18 @@ public class DashboardPanelSettingsWindow : Window
             DashboardPanelSettingsMode.View => $"{panel.Title} View",
             _ => $"{panel.Title} Settings"
         };
-        Width = 520;
-        Height = 430;
+        Width = 660;
+        Height = 520;
         MinWidth = 460;
         MinHeight = 360;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Background = new SolidColorBrush(Color.Parse("#0D1017"));
+        Background = new SolidColorBrush(Color.Parse("#CC070A10"));
+        TransparencyLevelHint = new[]
+        {
+            WindowTransparencyLevel.AcrylicBlur,
+            WindowTransparencyLevel.Blur,
+            WindowTransparencyLevel.Transparent
+        };
 
         var sourceBox = new TextBox
         {
@@ -774,27 +922,10 @@ public class DashboardPanelSettingsWindow : Window
             Foreground = new SolidColorBrush(Color.Parse("#E2E8F0"))
         };
 
-        var alerts = new CheckBox
-        {
-            Content = "Enable local warning threshold",
-            IsChecked = panel.AlertsEnabled,
-            Foreground = new SolidColorBrush(Color.Parse("#A0AEC0"))
-        };
-
-        var threshold = new NumericUpDown
-        {
-            Value = (decimal)panel.WarningThreshold,
-            Minimum = 0,
-            Maximum = panel.Unit == "%" ? 100 : 10000,
-            Increment = panel.Unit is "W" or "MHz" ? 10 : 1,
-            Background = new SolidColorBrush(Color.Parse("#0B0F16")),
-            Foreground = new SolidColorBrush(Color.Parse("#E2E8F0"))
-        };
-
         var body = new StackPanel
         {
-            Spacing = 12,
-            Margin = new Avalonia.Thickness(18),
+            Spacing = 14,
+            Margin = new Avalonia.Thickness(24),
             Children =
             {
                 new TextBlock
@@ -808,21 +939,25 @@ public class DashboardPanelSettingsWindow : Window
                 {
                     Text = mode switch
                     {
-                        DashboardPanelSettingsMode.SensorSource => "Choose the label/source shown on this panel. Sensor values still come from real telemetry; this field only documents what you intend to watch.",
-                        DashboardPanelSettingsMode.View => "Choose how this panel should present itself. The compact dashboard currently renders the stable line/readout view; the saved value is restored with the layout profile.",
-                        _ => "Set local display preferences for this panel. Thresholds are labels and warnings only; ForgeCore does not tune hardware from this dialog."
+                        DashboardPanelSettingsMode.SensorSource => "Choose the source label shown on this panel. This now updates the visible panel text immediately. The measured value still comes from real telemetry; this control documents the intended sensor/source.",
+                        DashboardPanelSettingsMode.View => "Choose how this sensor should be presented. The saved value is persisted with the dashboard profile and is shown in status text, even while the compact card keeps the stable line/readout layout.",
+                        _ => "Set local display preferences for this panel. This dialog is intentionally limited to display behavior; ForgeCore will not tune hardware or apply unsafe thresholds from here."
                     },
-                    FontSize = 11,
+                    FontSize = 12,
                     Foreground = new SolidColorBrush(Color.Parse("#A0AEC0")),
+                    TextWrapping = TextWrapping.Wrap
+                },
+                new TextBlock
+                {
+                    Text = $"Current reading: {panel.ValueText} {panel.Unit}. Component: {panel.ComponentLine}. Detail: {panel.DetailLine}",
+                    FontSize = 11.5,
+                    Foreground = new SolidColorBrush(Color.Parse("#CBD5E1")),
                     TextWrapping = TextWrapping.Wrap
                 },
                 BuildDialogLabel("Sensor/source label"),
                 sourceBox,
                 BuildDialogLabel("View mode"),
-                viewMode,
-                alerts,
-                BuildDialogLabel($"Warning threshold ({panel.Unit})"),
-                threshold
+                viewMode
             }
         };
 
@@ -852,9 +987,11 @@ public class DashboardPanelSettingsWindow : Window
         save.Click += (_, _) =>
         {
             panel.SensorSourceOverride = sourceBox.Text ?? "";
+            if (!string.IsNullOrWhiteSpace(sourceBox.Text))
+            {
+                panel.SensorLine = sourceBox.Text.Trim();
+            }
             panel.ViewMode = viewMode.SelectedItem?.ToString() ?? "line";
-            panel.AlertsEnabled = alerts.IsChecked ?? false;
-            panel.WarningThreshold = (double)(threshold.Value ?? 0);
             Close();
         };
         cancel.Click += (_, _) => Close();
@@ -876,57 +1013,84 @@ public class DashboardPanelSettingsWindow : Window
 
 public class DashboardChartSettingsWindow : Window
 {
-    public DashboardChartSettingsWindow(DashboardChartPanel panel)
+    public DashboardChartSettingsWindow(DashboardChartPanel panel, DashboardChartSettingsMode mode)
     {
-        Title = $"{panel.Title} Chart Settings";
-        Width = 560;
-        Height = 430;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Background = new SolidColorBrush(Color.Parse("#0D1017"));
-
-        var lanes = new StackPanel { Spacing = 6 };
-        foreach (var lane in panel.Lanes)
+        Title = mode switch
         {
-            lanes.Children.Add(new Border
+            DashboardChartSettingsMode.SensorSource => $"{panel.Title} Data Sources",
+            DashboardChartSettingsMode.View => $"{panel.Title} View Mode",
+            _ => $"{panel.Title} Chart Settings"
+        };
+        Width = 720;
+        Height = 560;
+        MinWidth = 620;
+        MinHeight = 480;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        Background = new SolidColorBrush(Color.Parse("#CC070A10"));
+        TransparencyLevelHint = new[]
+        {
+            WindowTransparencyLevel.AcrylicBlur,
+            WindowTransparencyLevel.Blur,
+            WindowTransparencyLevel.Transparent
+        };
+
+        var showClock = new CheckBox
+        {
+            Content = "Use chronological clock time as the primary x-axis",
+            IsChecked = panel.ShowChronologicalTime,
+            Foreground = new SolidColorBrush(Color.Parse("#E2E8F0"))
+        };
+
+        var viewMode = new ComboBox
+        {
+            ItemsSource = new[] { "stacked lanes", "all lanes", "primary lane only" },
+            SelectedItem = panel.ViewMode,
+            Background = new SolidColorBrush(Color.Parse("#0B0F16")),
+            Foreground = new SolidColorBrush(Color.Parse("#E2E8F0")),
+            MinWidth = 220
+        };
+
+        var laneChecks = new StackPanel { Spacing = 7 };
+        var visibleLabels = panel.Lanes.Select(lane => lane.Label).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var lane in panel.AllLanes)
+        {
+            var check = new CheckBox
+            {
+                Content = $"{lane.Label} ({lane.Unit})",
+                Tag = lane.Label,
+                IsChecked = visibleLabels.Contains(lane.Label),
+                Foreground = lane.LineBrush
+            };
+            ToolTip.SetTip(check, $"Show or hide the {lane.Label} lane. Its {lane.Unit} values keep their own vertical scale.");
+            laneChecks.Children.Add(new Border
             {
                 Background = new SolidColorBrush(Color.Parse("#141821")),
-                BorderBrush = new SolidColorBrush(Color.Parse("#232A36")),
-                BorderThickness = new Avalonia.Thickness(1),
+                BorderThickness = new Avalonia.Thickness(0),
                 CornerRadius = new Avalonia.CornerRadius(8),
-                Padding = new Avalonia.Thickness(10, 7),
-                Child = new Grid
-                {
-                    ColumnDefinitions = new ColumnDefinitions("*, Auto"),
-                    Children =
-                    {
-                        new TextBlock
-                        {
-                            Text = lane.Label,
-                            FontSize = 12,
-                            FontWeight = FontWeight.SemiBold,
-                            Foreground = lane.LineBrush
-                        },
-                        new TextBlock
-                        {
-                            Text = lane.Unit,
-                            FontSize = 11,
-                            Foreground = new SolidColorBrush(Color.Parse("#A0AEC0")),
-                            HorizontalAlignment = HorizontalAlignment.Right
-                        }
-                    }
-                }
+                Padding = new Avalonia.Thickness(10, 8),
+                Child = check
             });
         }
+
+        var contextText = mode switch
+        {
+            DashboardChartSettingsMode.SensorSource =>
+                "Choose which telemetry lanes feed this chart. This is the control that fixes the old non-working sensor/source button: unchecked lanes disappear from the graph immediately after Save.",
+            DashboardChartSettingsMode.View =>
+                "Choose how much data the chart displays. Primary lane only is useful when a low-magnitude line such as cost or energy needs visual attention without the other lanes nearby.",
+            _ =>
+                "Set the time-axis behavior and review what this chart is explaining. Actual clock time should remain on by default for real-world log comparison before and after hardware changes."
+        };
 
         var root = new Grid
         {
             RowDefinitions = new RowDefinitions("Auto, *, Auto"),
-            RowSpacing = 12,
-            Margin = new Avalonia.Thickness(18)
+            RowSpacing = 16,
+            Margin = new Avalonia.Thickness(24)
         };
         root.Children.Add(new StackPanel
         {
-            Spacing = 6,
+            Spacing = 8,
             Children =
             {
                 new TextBlock
@@ -938,37 +1102,106 @@ public class DashboardChartSettingsWindow : Window
                 },
                 new TextBlock
                 {
-                    Text = panel.DetailText,
-                    FontSize = 11,
+                    Text = contextText,
+                    FontSize = 12.5,
                     Foreground = new SolidColorBrush(Color.Parse("#A0AEC0")),
                     TextWrapping = TextWrapping.Wrap
                 },
                 new TextBlock
                 {
-                    Text = "Hover over the chart to see the nearest sampled value per lane. Mixed units stay separated; unavailable counters remain absent instead of estimated.",
-                    FontSize = 11,
+                    Text = panel.DetailText,
+                    FontSize = 11.5,
+                    Foreground = new SolidColorBrush(Color.Parse("#CBD5E1")),
+                    TextWrapping = TextWrapping.Wrap
+                },
+                new TextBlock
+                {
+                    Text = "Mixed-unit lanes keep independent y-scales. Energy and cost do not share the same vertical scale as tokens/sec or TTFT.",
+                    FontSize = 11.5,
                     Foreground = new SolidColorBrush(Color.Parse("#FF8A00")),
                     TextWrapping = TextWrapping.Wrap
                 }
             }
         });
-        Grid.SetRow(lanes, 1);
-        root.Children.Add(lanes);
 
-        var close = new Button
+        var body = new Border
         {
-            Content = "Close",
-            Padding = new Avalonia.Thickness(16, 8),
+            Background = new SolidColorBrush(Color.Parse("#99101824")),
+            BorderThickness = new Avalonia.Thickness(0),
+            CornerRadius = new Avalonia.CornerRadius(14),
+            Padding = new Avalonia.Thickness(16),
+            Child = new StackPanel
+            {
+                Spacing = 14,
+                Children =
+                {
+                    BuildDialogLabel("Time scale"),
+                    showClock,
+                    BuildDialogLabel("View mode"),
+                    viewMode,
+                    BuildDialogLabel("Displayed data lanes"),
+                    laneChecks
+                }
+            }
+        };
+        Grid.SetRow(body, 1);
+        root.Children.Add(body);
+
+        var footer = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
             HorizontalAlignment = HorizontalAlignment.Right,
+            Spacing = 8
+        };
+        var save = new Button
+        {
+            Content = "Save",
+            Padding = new Avalonia.Thickness(16, 8),
+            CornerRadius = new Avalonia.CornerRadius(8),
+            Background = new SolidColorBrush(Color.Parse("#6E8BFF")),
+            Foreground = Brushes.White,
+            FontWeight = FontWeight.SemiBold
+        };
+        var cancel = new Button
+        {
+            Content = "Cancel",
+            Padding = new Avalonia.Thickness(16, 8),
             CornerRadius = new Avalonia.CornerRadius(8),
             Background = new SolidColorBrush(Color.Parse("#232A36")),
             Foreground = Brushes.White
         };
-        close.Click += (_, _) => Close();
-        Grid.SetRow(close, 2);
-        root.Children.Add(close);
+        save.Click += (_, _) =>
+        {
+            panel.ShowChronologicalTime = showClock.IsChecked ?? true;
+            panel.ApplyViewMode(viewMode.SelectedItem?.ToString() ?? "stacked lanes");
+            if (!panel.ViewMode.Equals("primary lane only", StringComparison.OrdinalIgnoreCase))
+            {
+                var selected = laneChecks.Children
+                    .OfType<Border>()
+                    .Select(border => border.Child)
+                    .OfType<CheckBox>()
+                    .Where(check => check.IsChecked ?? false)
+                    .Select(check => check.Tag?.ToString() ?? "")
+                    .Where(label => !string.IsNullOrWhiteSpace(label));
+                panel.ApplyVisibleLanes(selected);
+            }
+            Close();
+        };
+        cancel.Click += (_, _) => Close();
+        footer.Children.Add(save);
+        footer.Children.Add(cancel);
+        Grid.SetRow(footer, 2);
+        root.Children.Add(footer);
         Content = root;
     }
+
+    private static TextBlock BuildDialogLabel(string text) => new()
+    {
+        Text = text.ToUpperInvariant(),
+        FontSize = 10,
+        FontWeight = FontWeight.Bold,
+        Foreground = new SolidColorBrush(Color.Parse("#718096"))
+    };
 }
 
 public class ForgeCoreReportWindow : Window

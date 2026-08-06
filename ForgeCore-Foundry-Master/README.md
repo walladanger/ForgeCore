@@ -27,7 +27,7 @@ Start the complete local stack by double-clicking `Launch-LCC.bat`. It starts Fo
 Current app identity:
 
 ```text
-ForgeCore Foundry v0.2.1
+ForgeCore Foundry v0.2.2
 ```
 
 Important locations:
@@ -86,15 +86,15 @@ Every saved app build must carry a visible app version. When creating a new app 
 For this build, app-side artifacts use the prefix:
 
 ```text
-ForgeCoreFoundry-v0.2.1
+ForgeCoreFoundry-v0.2.2
 ```
 
 Examples:
 
-- `ForgeCoreFoundry-v0.2.1-dashboard-YYYYMMDD-HHMMSS.xlsx`
-- `ForgeCoreFoundry-v0.2.1-benchmarks-export-YYYYMMDD-HHMMSS.csv`
-- `ForgeCoreFoundry-v0.2.1-forgecore-report-YYYYMMDD-HHMMSS.pdf`
-- `ForgeCoreFoundry-v0.2.1-forgecore-server.out.log`
+- `ForgeCoreFoundry-v0.2.2-dashboard-YYYYMMDD-HHMMSS.xlsx`
+- `ForgeCoreFoundry-v0.2.2-benchmarks-export-YYYYMMDD-HHMMSS.csv`
+- `ForgeCoreFoundry-v0.2.2-forgecore-report-YYYYMMDD-HHMMSS.pdf`
+- `ForgeCoreFoundry-v0.2.2-forgecore-server.out.log`
 
 This is a standing project rule for future ForgeCore builds and for future app projects unless the user explicitly opts out.
 

@@ -8,7 +8,7 @@ This package contains the active ForgeCore Foundry project root. The current pro
 
 Read `CHATGPT_NEXT_TIME_README.md` first for the short restart brief.
 
-Current stage: **Phase 4 cockpit implemented; versioned app/save pass at v0.2.1**.
+Current stage: **Phase 4 cockpit implemented; chart/dialog polish at v0.2.2**.
 
 Latest pushed checkpoint before the v0.2.1 local save:
 
@@ -34,7 +34,7 @@ Primary entry points:
 Current app identity:
 
 ```text
-ForgeCore Foundry v0.2.1
+ForgeCore Foundry v0.2.2
 ```
 
 Standing build/export rule:
@@ -108,7 +108,7 @@ Additional completed work from the other project threads:
 - ForgeCore Server is the local control plane on `http://127.0.0.1:5271`.
 - The Benchmarks tab was redesigned for non-technical users: vertical test panels, selected-test detail rail, hover help, plain-language outcomes, active-panel glow, and in-app report viewing.
 - The app no longer opens ForgeCore Bench HTML reports in Chrome by default; it has a native report popup with CSV/PDF export.
-- Version `0.2.0` was the first explicit versioned save; this save bumps the app to `0.2.1`.
+- Version `0.2.0` was the first explicit versioned save; this save bumps the app to `0.2.2`.
 - Commit `ff4e3d6` implemented the main Phase 4 cockpit work.
 - Commit `2cb5865` fixed dual-GPU benchmark power attribution and added tests.
 - Hardware validation in the later thread saw two RTX 3090 cards, 24,576 MiB each, and confirmed combined power parsing.

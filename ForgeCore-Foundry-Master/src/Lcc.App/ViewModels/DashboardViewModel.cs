@@ -1007,7 +1007,8 @@ public partial class DashboardViewModel : ViewModelBase
 
     public void NotifyChartSettingsViewed(DashboardChartPanel panel)
     {
-        DashboardStatusText = $"{panel.Title} settings opened. Chart hover/crosshair is active on pointer move.";
+        DashboardStatusText = $"{panel.Title} updated. Showing {panel.Lanes.Count} lane(s) in {panel.ViewMode}.";
+        AutoSaveProfile();
     }
 
     private IReadOnlyList<DashboardSensorPanel> CreateOptionalPanels() =>
@@ -1682,6 +1683,14 @@ public partial class DashboardSensorPanel : ObservableObject
         OnPropertyChanged(nameof(CardBorderBrush));
         OnPropertyChanged(nameof(CardBorderThickness));
     }
+
+    partial void OnSensorSourceOverrideChanged(string value)
+    {
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            SensorLine = value.Trim();
+        }
+    }
 }
 
 public sealed partial class LoadedModelStatus : ObservableObject
@@ -1714,8 +1723,10 @@ public sealed partial class LoadedModelStatus : ObservableObject
     private string _healthText = "Checking";
 }
 
-public sealed class DashboardChartPanel
+public sealed partial class DashboardChartPanel : ObservableObject
 {
+    private readonly List<TimeSeriesChartLane> _allLanes;
+
     public DashboardChartPanel(
         string id,
         string title,
@@ -1725,17 +1736,61 @@ public sealed class DashboardChartPanel
         Id = id;
         Title = title;
         Summary = summary;
-        Lanes = lanes;
+        _allLanes = lanes.ToList();
+        Lanes = new ObservableCollection<TimeSeriesChartLane>(_allLanes);
     }
 
     public string Id { get; }
     public string Title { get; }
     public string Summary { get; }
     public string DetailText { get; init; } = "";
+    public IReadOnlyList<TimeSeriesChartLane> AllLanes => _allLanes;
     public ObservableCollection<TimeSeriesChartLane> Lanes { get; }
-    public string GearTip => $"Chart settings for {Title}: time window, smoothing, thresholds, and wall-clock labels.";
-    public string SensorTip => $"Choose which sensors feed {Title}. Mixed units stay in separate lanes.";
-    public string ViewTip => $"View mode for {Title}: stacked lanes now, with normalized overlay reserved for a future profile option.";
+    public string GearTip => $"Chart settings for {Title}: time labels, visible lanes, and display emphasis.";
+    public string SensorTip => $"Choose which lanes feed {Title}. Mixed units stay separated instead of sharing one fake axis.";
+    public string ViewTip => $"View mode for {Title}: stacked lanes, all lanes, or primary lane only.";
+    public string ExpandTip => $"Open {Title} in a larger chart window.";
+    public string LaneSummary => string.Join(", ", Lanes.Select(lane => $"{lane.Label} ({lane.Unit})"));
+
+    [ObservableProperty]
+    private bool _showChronologicalTime = true;
+
+    [ObservableProperty]
+    private string _viewMode = "stacked lanes";
+
+    public void ApplyVisibleLanes(IEnumerable<string> labels)
+    {
+        var selected = labels
+            .Where(label => !string.IsNullOrWhiteSpace(label))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (selected.Count == 0)
+        {
+            selected = _allLanes.Select(lane => lane.Label).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        }
+
+        Lanes.Clear();
+        foreach (var lane in _allLanes.Where(lane => selected.Contains(lane.Label)))
+        {
+            Lanes.Add(lane);
+        }
+
+        OnPropertyChanged(nameof(LaneSummary));
+    }
+
+    public void ApplyViewMode(string viewMode)
+    {
+        ViewMode = string.IsNullOrWhiteSpace(viewMode) ? "stacked lanes" : viewMode;
+        if (ViewMode.Equals("primary lane only", StringComparison.OrdinalIgnoreCase))
+        {
+            ApplyVisibleLanes(new[] { _allLanes.First().Label });
+            return;
+        }
+
+        if (Lanes.Count == 0 || ViewMode.Equals("all lanes", StringComparison.OrdinalIgnoreCase))
+        {
+            ApplyVisibleLanes(_allLanes.Select(lane => lane.Label));
+        }
+    }
 }
 
 public sealed class DashboardProfile
