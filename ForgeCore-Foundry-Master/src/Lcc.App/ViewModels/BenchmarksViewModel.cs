@@ -15,6 +15,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Lcc.App;
 using Lcc.Contracts;
 using Lcc.Benchmarks;
 using Lcc.Configuration;
@@ -140,7 +141,7 @@ public partial class BenchmarksViewModel : ViewModelBase
     private string _forgeCoreModel = "";
 
     [ObservableProperty]
-    private string _forgeCoreOutputDirectory = ".\\verification-runs";
+    private string _forgeCoreOutputDirectory = $".\\verification-runs\\{AppVersion.FilePrefix}";
 
     [ObservableProperty]
     private string _forgeCorePythonPath = "";
@@ -834,7 +835,7 @@ public partial class BenchmarksViewModel : ViewModelBase
         {
             var filePath = Path.Combine(
                 AppContext.BaseDirectory,
-                $"benchmarks-export-{DateTime.Now:yyyyMMdd-HHmmss}.csv");
+                AppVersion.ArtifactName("benchmarks-export", "csv"));
             await _benchmarkService.ExportRunsToCsvAsync(filePath, completed);
             StatusText = $"Exported {completed.Count} run(s) to {filePath}";
         }
@@ -858,7 +859,7 @@ public partial class BenchmarksViewModel : ViewModelBase
         {
             var filePath = Path.Combine(
                 AppContext.BaseDirectory,
-                $"benchmarks-bundle-{DateTime.Now:yyyyMMdd-HHmmss}.json");
+                AppVersion.ArtifactName("benchmarks-bundle", "json"));
             await _benchmarkService.ExportRunsToJsonAsync(filePath, completed);
             StatusText = $"Exported {completed.Count} run(s) to JSON bundle: {filePath}";
         }

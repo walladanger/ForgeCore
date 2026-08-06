@@ -4,12 +4,12 @@
 
 Read [CHATGPT_NEXT_TIME_README.md](CHATGPT_NEXT_TIME_README.md) first when reopening this project in ChatGPT or Codex.
 
-Current stage: **Phase 3 complete / Phase 4 kickoff**.
+Current stage: **Phase 4 cockpit implemented; versioned packaging/save pass in progress**.
 
-Latest pushed checkpoint at handoff:
+Latest pushed checkpoint before this save:
 
 ```text
-3a96b46 Move ForgeCore Foundry to next stage
+2cb5865 Make benchmark power sampling multi-GPU aware
 ```
 
 Branch:
@@ -23,6 +23,12 @@ opencode/phase-2-to-3
 This directory is the single product root for ForgeCore Foundry. All active source, tests, launchers, release artifacts, documentation, and supporting benchmark tools live below this folder.
 
 Start the complete local stack by double-clicking `Launch-LCC.bat`. It starts ForgeCore Server, waits for its health endpoint, opens the local provider console, and then starts the Avalonia desktop application.
+
+Current app identity:
+
+```text
+ForgeCore Foundry v0.2.1
+```
 
 Important locations:
 
@@ -44,7 +50,7 @@ ForgeCore Foundry is a C#/.NET control plane for monitoring, configuring, benchm
 The current target is:
 
 - Windows 11
-- One NVIDIA RTX 3090
+- Dual NVIDIA RTX 3090 baseline, when both cards are visible to the driver
 - Automatic detection of all accessible GPUs
 - ForgeCore-owned inference server
 - Ollama as an optional backend
@@ -66,6 +72,31 @@ The architecture must remain ready for:
 - Additional coding agents
 - MCP and skill profiles
 - External wall-power meters
+
+## Versioned builds, logs, exports, and shortcuts
+
+Every saved app build must carry a visible app version. When creating a new app version:
+
+1. Bump the version number before saving the build.
+2. Put the version number in the app name/window title and .NET app metadata.
+3. Include the version number in every file created by app-side exports and logs.
+4. Put ForgeCore Bench output launched by the app under a versioned output folder.
+5. Create or update a Desktop shortcut for that exact app version.
+
+For this build, app-side artifacts use the prefix:
+
+```text
+ForgeCoreFoundry-v0.2.1
+```
+
+Examples:
+
+- `ForgeCoreFoundry-v0.2.1-dashboard-YYYYMMDD-HHMMSS.xlsx`
+- `ForgeCoreFoundry-v0.2.1-benchmarks-export-YYYYMMDD-HHMMSS.csv`
+- `ForgeCoreFoundry-v0.2.1-forgecore-report-YYYYMMDD-HHMMSS.pdf`
+- `ForgeCoreFoundry-v0.2.1-forgecore-server.out.log`
+
+This is a standing project rule for future ForgeCore builds and for future app projects unless the user explicitly opts out.
 
 ## Technology
 
@@ -123,7 +154,7 @@ dotnet test src\Lcc.sln --no-restore
 
 ## Current implementation milestone
 
-The current milestone is Phase 4 kickoff.
+The current milestone is Phase 4 cockpit implemented plus versioned save/release hygiene.
 
 Already present:
 
@@ -140,3 +171,15 @@ Already present:
 - Handover package and roadmap
 
 Next work should improve interaction depth, persisted layouts, export quality, benchmark migration to the ForgeCore endpoint, and provider/agent ecosystem support. Do not implement unsafe GPU tuning or destructive runtime changes without explicit approval.
+
+## Compiled thread context, 2026-08-06
+
+Recent project threads establish the current source of truth:
+
+- ForgeCore is the canonical local control plane and owns `http://127.0.0.1:5271`; Ollama is optional, not the app's required center.
+- The master product folder is `D:\GITHUB\ForgeCore\ForgeCore-Foundry-Master`; use `D:\GITHUB\ForgeCore` as the live GitHub copy.
+- Phase 4 cockpit work is implemented: multi-GPU-aware dashboard aggregation, chart hover/crosshair, persisted panel ordering, settings dialogs, ForgeCore `/v1` benchmark path, multi-sheet Excel export, cleaner PDF report, runtime registry, provider health, runtime switch validation, and Codex/OpenCode integration surfaces.
+- The latest dual-GPU correction is commit `2cb5865`: benchmark power attribution sums all visible NVIDIA GPU board-power readings instead of only GPU 0.
+- A later hardware validation saw two RTX 3090 cards visible to NVIDIA tooling, each with 24,576 MiB VRAM, and confirmed combined board-power parsing.
+- ForgeCore Bench has been verified from a clean wheel install; its app-side output directory is now versioned by default.
+- The user wants every future saved app build to bump the version, include the version in app/export/log names, and create a matching Desktop shortcut for testing.

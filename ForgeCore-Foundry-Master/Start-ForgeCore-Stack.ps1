@@ -6,12 +6,14 @@ param(
 $ErrorActionPreference = "Stop"
 
 $forgeRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+$appVersion = "0.2.1"
+$artifactPrefix = "ForgeCoreFoundry-v$appVersion"
 $solutionRoot = $forgeRoot
 $serverProject = Join-Path $solutionRoot "src\Lcc.ForgeCore.Server\Lcc.ForgeCore.Server.csproj"
 $desktopProject = Join-Path $solutionRoot "src\Lcc.App\Lcc.App.csproj"
 $logDirectory = Join-Path $forgeRoot "artifacts\development-logs"
-$serverOutLog = Join-Path $logDirectory "forgecore-server.out.log"
-$serverErrorLog = Join-Path $logDirectory "forgecore-server.err.log"
+$serverOutLog = Join-Path $logDirectory "$artifactPrefix-forgecore-server.out.log"
+$serverErrorLog = Join-Path $logDirectory "$artifactPrefix-forgecore-server.err.log"
 
 function Test-ForgeCoreHealth {
     try {
@@ -68,7 +70,7 @@ if ($ServerOnly) {
     exit 0
 }
 
-Write-Host "Starting LLM Control Center..."
+Write-Host "Starting ForgeCore Foundry v$appVersion..."
 if (-not $NoBrowser) {
     Start-Process "http://127.0.0.1:5271"
 }

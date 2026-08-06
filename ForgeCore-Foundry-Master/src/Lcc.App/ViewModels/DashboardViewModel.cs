@@ -16,6 +16,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Lcc.App;
 using Lcc.App.Controls;
 using Lcc.Benchmarks;
 using Lcc.Contracts;
@@ -924,7 +925,7 @@ public partial class DashboardViewModel : ViewModelBase
     [RelayCommand]
     private async Task ExportJsonProfile()
     {
-        var path = Path.Combine(GetExportDirectory(), $"ForgeCore-dashboard-{DateTime.Now:yyyyMMdd-HHmmss}.json");
+        var path = Path.Combine(GetExportDirectory(), AppVersion.ArtifactName("dashboard-profile", "json"));
         await File.WriteAllTextAsync(path, JsonSerializer.Serialize(CreateCurrentProfile(), JsonOptions), _cts.Token);
         DashboardStatusText = $"Exported JSON profile to {path}";
     }
@@ -932,7 +933,7 @@ public partial class DashboardViewModel : ViewModelBase
     [RelayCommand]
     private async Task ExportCsv()
     {
-        var path = Path.Combine(GetExportDirectory(), $"ForgeCore-dashboard-metrics-{DateTime.Now:yyyyMMdd-HHmmss}.csv");
+        var path = Path.Combine(GetExportDirectory(), AppVersion.ArtifactName("dashboard-metrics", "csv"));
         var builder = new StringBuilder();
         builder.AppendLine("panel,metric,value,unit,source,detail");
         foreach (var panel in SensorPanels)
@@ -967,7 +968,7 @@ public partial class DashboardViewModel : ViewModelBase
     [RelayCommand]
     private async Task ExportExcel()
     {
-        var path = Path.Combine(GetExportDirectory(), $"ForgeCore-dashboard-{DateTime.Now:yyyyMMdd-HHmmss}.xlsx");
+        var path = Path.Combine(GetExportDirectory(), AppVersion.ArtifactName("dashboard", "xlsx"));
         await Task.Run(() => WriteXlsx(path), _cts.Token);
         DashboardStatusText = $"Exported Excel workbook to {path}";
     }
@@ -975,7 +976,7 @@ public partial class DashboardViewModel : ViewModelBase
     [RelayCommand]
     private async Task ExportPdf()
     {
-        var path = Path.Combine(GetExportDirectory(), $"ForgeCore-dashboard-{DateTime.Now:yyyyMMdd-HHmmss}.pdf");
+        var path = Path.Combine(GetExportDirectory(), AppVersion.ArtifactName("dashboard", "pdf"));
         await File.WriteAllBytesAsync(path, BuildPdfReport(), _cts.Token);
         DashboardStatusText = $"Exported PDF report to {path}";
     }

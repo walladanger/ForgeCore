@@ -1,6 +1,6 @@
 # ForgeCore Foundry Next Agent Handover
 
-Generated: 2026-08-05
+Generated: 2026-08-06
 
 ## Start Here
 
@@ -8,12 +8,12 @@ This package contains the active ForgeCore Foundry project root. The current pro
 
 Read `CHATGPT_NEXT_TIME_README.md` first for the short restart brief.
 
-Current stage: **Phase 3 complete / Phase 4 kickoff**.
+Current stage: **Phase 4 cockpit implemented; versioned app/save pass at v0.2.1**.
 
-Latest pushed checkpoint at handoff:
+Latest pushed checkpoint before the v0.2.1 local save:
 
 ```text
-3a96b46 Move ForgeCore Foundry to next stage
+2cb5865 Make benchmark power sampling multi-GPU aware
 ```
 
 Branch:
@@ -31,9 +31,23 @@ Primary entry points:
 - `src/Lcc.ForgeCore.Server` is the local OpenAI-compatible ForgeCore Server.
 - `tools/forgecore-bench-0.1.0-llm-handoff` contains the Python benchmark tool and existing run/report artifacts.
 
+Current app identity:
+
+```text
+ForgeCore Foundry v0.2.1
+```
+
+Standing build/export rule:
+
+- Bump the app version number before each saved app build.
+- Put the app version in the app name/window title and .NET version metadata.
+- Include the app version in every app-created export/log filename.
+- Keep ForgeCore Bench app-launched output under a versioned folder.
+- Create a Desktop shortcut for the exact new app version.
+
 ## Current State
 
-The latest work focused on redesigning the Monitor dashboard and wiring live inference telemetry into ForgeCore Server.
+The latest compiled thread context confirms the Monitor redesign, Phase 4 integration, dual-GPU benchmark power correction, and versioned-save policy.
 
 Implemented:
 
@@ -88,6 +102,17 @@ Implemented:
   - Time to first token
   - Total latency
   - Prompt/completion/total tokens
+
+Additional completed work from the other project threads:
+
+- ForgeCore Server is the local control plane on `http://127.0.0.1:5271`.
+- The Benchmarks tab was redesigned for non-technical users: vertical test panels, selected-test detail rail, hover help, plain-language outcomes, active-panel glow, and in-app report viewing.
+- The app no longer opens ForgeCore Bench HTML reports in Chrome by default; it has a native report popup with CSV/PDF export.
+- Version `0.2.0` was the first explicit versioned save; this save bumps the app to `0.2.1`.
+- Commit `ff4e3d6` implemented the main Phase 4 cockpit work.
+- Commit `2cb5865` fixed dual-GPU benchmark power attribution and added tests.
+- Hardware validation in the later thread saw two RTX 3090 cards, 24,576 MiB each, and confirmed combined power parsing.
+- Preserve local runtime edits in `src/Lcc.ForgeCore.Server/forgecore.json`; do not reset user-selected runtime/provider configuration just to clean the tree.
   - Output tokens/sec
   - Streaming vs non-streaming
   - Last model/runtime/request time

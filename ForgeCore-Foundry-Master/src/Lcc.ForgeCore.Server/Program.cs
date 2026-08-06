@@ -44,7 +44,7 @@ app.MapGet("/health", async (
         (await supervisor.GetStatusAsync(active, true, cancellationToken)).IsReachable;
     return Results.Ok(new HealthResponse(
         "ForgeCore Foundry",
-        "0.2.0",
+        "0.2.1",
         reachable ? "ready" : "degraded",
         options.ActiveRuntimeId,
         reachable,

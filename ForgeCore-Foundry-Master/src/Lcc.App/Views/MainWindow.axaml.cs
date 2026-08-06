@@ -8,6 +8,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using Lcc.App;
 using Lcc.App.Controls;
 using Lcc.App.Themes;
 using Lcc.App.ViewModels;
@@ -1142,7 +1143,7 @@ public class ForgeCoreReportWindow : Window
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = "Export ForgeCore report CSV",
-            SuggestedFileName = $"forgecore-report-{DateTime.Now:yyyyMMdd-HHmmss}.csv",
+            SuggestedFileName = AppVersion.ArtifactName("forgecore-report", "csv"),
             FileTypeChoices = new[]
             {
                 new FilePickerFileType("CSV file") { Patterns = new[] { "*.csv" } }
@@ -1164,7 +1165,7 @@ public class ForgeCoreReportWindow : Window
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = "Export ForgeCore report PDF",
-            SuggestedFileName = $"forgecore-report-{DateTime.Now:yyyyMMdd-HHmmss}.pdf",
+            SuggestedFileName = AppVersion.ArtifactName("forgecore-report", "pdf"),
             FileTypeChoices = new[]
             {
                 new FilePickerFileType("PDF file") { Patterns = new[] { "*.pdf" } }
