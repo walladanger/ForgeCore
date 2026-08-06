@@ -10,7 +10,7 @@
         x:Class="Lcc.App.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Icon="/Assets/avalonia-logo.ico"
-        Title="ForgeCore Foundry v0.2.3"
+        Title="ForgeCore Foundry v0.2.4"
         Background="{DynamicResource WindowBg}">
 
     <Window.Styles>

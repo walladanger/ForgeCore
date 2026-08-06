@@ -9,7 +9,7 @@ This handover captures the Monitor chart/dialog polish requested from the screen
 The active app version after the follow-up optional-provider pass is:
 
 ```text
-ForgeCore Foundry v0.2.3
+ForgeCore Foundry v0.2.4
 ```
 
 The live repository is:
@@ -146,7 +146,7 @@ The app was bumped from `v0.2.1` to `v0.2.2` across:
 The versioned app executable should publish as:
 
 ```text
-ForgeCoreFoundry-v0.2.3.exe
+ForgeCoreFoundry-v0.2.4.exe
 ```
 
 ## Added In v0.2.3
@@ -171,6 +171,20 @@ Observed machine state:
 - PHP 8.4 installed successfully through winget.
 - Phoronix checkout succeeded and doctor reports it as ready.
 - Blender latest and Blender LTS 4.5 winget downloads both returned HTTP 403 from `download.blender.org`; Blender still requires manual install or a working download source.
+
+## Added In v0.2.4
+
+The user asked for colors to identify metric families instead of individual metric accents.
+
+Changes made:
+
+- CPU remains cyan.
+- RAM remains purple.
+- GPU load, GPU power, and GPU core clock share green.
+- VRAM and GPU memory clock share orange.
+- GPU temperature remains yellow as the thermal family.
+- LLM live telemetry and LLM benchmark metrics share blue.
+- The grouped colors apply to sensor cards, optional LLM panels, restored panels, settings lane checkboxes, and stacked chart lanes.
 
 ## Files Changed In This Pass
 
@@ -203,7 +217,7 @@ Recommended commands:
 dotnet build src\Lcc.App\Lcc.App.csproj -p:UseAppHost=false -o .\artifacts\verify-build
 dotnet build src\Lcc.ForgeCore.Server\Lcc.ForgeCore.Server.csproj -p:UseAppHost=false -o .\artifacts\verify-server-build
 dotnet test src\Lcc.sln --no-restore
-dotnet publish src\Lcc.App\Lcc.App.csproj -c Release -p:UseAppHost=true -o .\artifacts\ForgeCore-Foundry-v0.2.3
+dotnet publish src\Lcc.App\Lcc.App.csproj -c Release -p:UseAppHost=true -o .\artifacts\ForgeCore-Foundry-v0.2.4
 ```
 
 Also run ForgeCore Bench:
@@ -213,12 +227,12 @@ cd tools\forgecore-bench-0.1.0-llm-handoff\forgecore-bench
 $env:PYTHONPATH='src'
 py -m pytest tests
 py -m forgecore_bench doctor
-py -m forgecore_bench run --profile smoke --output-dir '.\verification-runs\ForgeCoreFoundry-v0.2.3' --json
+py -m forgecore_bench run --profile smoke --output-dir '.\verification-runs\ForgeCoreFoundry-v0.2.4' --json
 ```
 
 ## Manual UI Checks
 
-After launching `ForgeCore Foundry v0.2.3`, inspect the Monitor tab:
+After launching `ForgeCore Foundry v0.2.4`, inspect the Monitor tab:
 
 1. Hover each large chart panel and verify the tooltip is wide, borderless, smoky/dark, and more detailed.
 2. Check the x-axis: primary labels should be actual clock time; secondary labels should still show relative time.
