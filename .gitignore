@@ -53,6 +53,7 @@ Desktop.ini
 appsettings.local.json
 
 # Codex/local runtime artifacts
+.memory/
 .codex-remote-attachments/
 **/.venv/
 **/verification-runs/
