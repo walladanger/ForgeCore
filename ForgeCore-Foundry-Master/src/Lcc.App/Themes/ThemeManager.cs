@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Media;
@@ -105,6 +106,79 @@ public static class ThemeManager
         catch { return null; }
     }
 
+    public static ThemePreset CreateFromWindowsTheme(string sourceName, string themeText)
+    {
+        var colors = ParseWindowsThemeColors(themeText);
+        var window = colors.GetValueOrDefault("Window", (248, 250, 252));
+        var text = colors.GetValueOrDefault("WindowText", (226, 232, 240));
+        var background = colors.GetValueOrDefault("Background", window);
+        var face = colors.GetValueOrDefault("ButtonFace", window);
+        var muted = colors.GetValueOrDefault("GrayText", Blend(text, window, 0.45));
+        var highlight = colors.GetValueOrDefault("Highlight", colors.GetValueOrDefault("HotTrackingColor", (0, 240, 255)));
+        var menu = colors.GetValueOrDefault("Menu", face);
+        var isDark = Luminance(background) < 0.45 || Luminance(window) < 0.45;
+        var safeName = Path.GetFileNameWithoutExtension(sourceName);
+
+        if (isDark)
+        {
+            return new ThemePreset
+            {
+                Name = $"Windows {safeName}",
+                Description = "Imported from a Windows .theme color palette",
+                WindowBg = Hex(Blend(background, (0, 0, 0), 0.68)),
+                PanelBg = Hex(Blend(menu, (255, 255, 255), 0.08)),
+                HeaderBg = Hex(Blend(background, (0, 0, 0), 0.82)),
+                CardBg = Hex(Blend(face, (255, 255, 255), 0.06)),
+                BorderColor = Hex(Blend(highlight, (20, 24, 33), 0.38)),
+                TextBoxBg = Hex(Blend(background, (0, 0, 0), 0.78)),
+                TextPrimary = Hex(EnsureReadable(text, background, true)),
+                TextSecondary = Hex(Blend(EnsureReadable(text, background, true), muted, 0.68)),
+                TextMuted = Hex(muted),
+                TextDim = Hex(Blend(muted, background, 0.72)),
+                TextDark = Hex(Blend(muted, background, 0.5)),
+                AccentCyan = Hex(highlight),
+                AccentPurple = Hex(RotateAccent(highlight, 88)),
+                AccentGreen = Hex(RotateAccent(highlight, 148)),
+                AccentOrange = Hex(RotateAccent(highlight, 236)),
+                AccentYellow = Hex(RotateAccent(highlight, 204)),
+                AccentBlue = Hex(RotateAccent(highlight, 32)),
+                StatusSuccess = "#3DD6A8",
+                StatusWarning = "#F2B441",
+                StatusError = "#FF4444",
+                HeaderStyle = "windows-theme",
+                PanelStyle = "windows-theme"
+            };
+        }
+
+        return new ThemePreset
+        {
+            Name = $"Windows {safeName}",
+            Description = "Imported from a Windows .theme color palette",
+            WindowBg = Hex(Blend(window, (0, 0, 0), 0.04)),
+            PanelBg = Hex(window),
+            HeaderBg = Hex(Blend(menu, (0, 0, 0), 0.08)),
+            CardBg = Hex(Blend(face, window, 0.86)),
+            BorderColor = Hex(Blend(text, window, 0.18)),
+            TextBoxBg = Hex(Blend(window, (0, 0, 0), 0.03)),
+            TextPrimary = Hex(EnsureReadable(text, window, false)),
+            TextSecondary = Hex(Blend(EnsureReadable(text, window, false), muted, 0.64)),
+            TextMuted = Hex(muted),
+            TextDim = Hex(Blend(muted, window, 0.58)),
+            TextDark = Hex(Blend(text, window, 0.44)),
+            AccentCyan = Hex(highlight),
+            AccentPurple = Hex(RotateAccent(highlight, 88)),
+            AccentGreen = Hex(RotateAccent(highlight, 148)),
+            AccentOrange = Hex(RotateAccent(highlight, 236)),
+            AccentYellow = Hex(RotateAccent(highlight, 204)),
+            AccentBlue = Hex(RotateAccent(highlight, 32)),
+            StatusSuccess = "#059669",
+            StatusWarning = "#D97706",
+            StatusError = "#DC2626",
+            HeaderStyle = "windows-theme",
+            PanelStyle = "windows-theme"
+        };
+    }
+
     public static void DeletePreset(string name)
     {
         if (!Directory.Exists(PresetsDir)) return;
@@ -112,6 +186,100 @@ public static class ThemeManager
         var path = Path.Combine(PresetsDir, $"{safeName}.json");
         if (File.Exists(path)) File.Delete(path);
     }
+
+    private static Dictionary<string, (int R, int G, int B)> ParseWindowsThemeColors(string themeText)
+    {
+        var result = new Dictionary<string, (int R, int G, int B)>(StringComparer.OrdinalIgnoreCase);
+        var inColors = false;
+        foreach (var rawLine in themeText.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None))
+        {
+            var line = rawLine.Trim();
+            if (line.Length == 0 || line.StartsWith(';'))
+            {
+                continue;
+            }
+
+            if (line.StartsWith('[') && line.EndsWith(']'))
+            {
+                inColors = line.Equals("[Control Panel\\Colors]", StringComparison.OrdinalIgnoreCase);
+                continue;
+            }
+
+            if (!inColors)
+            {
+                continue;
+            }
+
+            var equals = line.IndexOf('=');
+            if (equals <= 0)
+            {
+                continue;
+            }
+
+            var key = line[..equals].Trim();
+            var value = line[(equals + 1)..].Trim().Trim('"');
+            if (TryParseWindowsRgb(value, out var rgb))
+            {
+                result[key] = rgb;
+            }
+        }
+
+        return result;
+    }
+
+    private static bool TryParseWindowsRgb(string value, out (int R, int G, int B) rgb)
+    {
+        rgb = default;
+        var parts = value.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length < 3)
+        {
+            return false;
+        }
+
+        if (!int.TryParse(parts[0], out var r) ||
+            !int.TryParse(parts[1], out var g) ||
+            !int.TryParse(parts[2], out var b))
+        {
+            return false;
+        }
+
+        rgb = (ClampByte(r), ClampByte(g), ClampByte(b));
+        return true;
+    }
+
+    private static (int R, int G, int B) EnsureReadable((int R, int G, int B) text, (int R, int G, int B) background, bool darkBackground)
+    {
+        var contrast = Math.Abs(Luminance(text) - Luminance(background));
+        if (contrast >= 0.36)
+        {
+            return text;
+        }
+
+        return darkBackground ? (242, 246, 252) : (26, 32, 44);
+    }
+
+    private static (int R, int G, int B) Blend((int R, int G, int B) foreground, (int R, int G, int B) background, double amount)
+    {
+        amount = Math.Clamp(amount, 0, 1);
+        return (
+            ClampByte((int)Math.Round(foreground.R * amount + background.R * (1 - amount))),
+            ClampByte((int)Math.Round(foreground.G * amount + background.G * (1 - amount))),
+            ClampByte((int)Math.Round(foreground.B * amount + background.B * (1 - amount))));
+    }
+
+    private static (int R, int G, int B) RotateAccent((int R, int G, int B) color, int degrees)
+    {
+        var channels = new[] { color.R, color.G, color.B };
+        var shift = Math.Abs(degrees / 80) % 3;
+        return (channels[shift], channels[(shift + 1) % 3], channels[(shift + 2) % 3]);
+    }
+
+    private static double Luminance((int R, int G, int B) color) =>
+        (0.2126 * color.R + 0.7152 * color.G + 0.0722 * color.B) / 255.0;
+
+    private static string Hex((int R, int G, int B) color) => $"#{color.R:X2}{color.G:X2}{color.B:X2}";
+
+    private static int ClampByte(int value) => Math.Clamp(value, 0, 255);
 
     public static ThemePreset CreateDefault() => new()
     {

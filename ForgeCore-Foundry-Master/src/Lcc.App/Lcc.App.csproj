@@ -4,13 +4,13 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <AssemblyName>ForgeCoreFoundry-v0.2.5</AssemblyName>
-    <Product>ForgeCore Foundry v0.2.5</Product>
-    <FileDescription>ForgeCore Foundry v0.2.5</FileDescription>
-    <Version>0.2.5</Version>
-    <AssemblyVersion>0.2.5.0</AssemblyVersion>
-    <FileVersion>0.2.5.0</FileVersion>
-    <InformationalVersion>0.2.5</InformationalVersion>
+    <AssemblyName>ForgeCoreFoundry-v0.2.6</AssemblyName>
+    <Product>ForgeCore Foundry v0.2.6</Product>
+    <FileDescription>ForgeCore Foundry v0.2.6</FileDescription>
+    <Version>0.2.6</Version>
+    <AssemblyVersion>0.2.6.0</AssemblyVersion>
+    <FileVersion>0.2.6.0</FileVersion>
+    <InformationalVersion>0.2.6</InformationalVersion>
   </PropertyGroup>
 
   <ItemGroup>

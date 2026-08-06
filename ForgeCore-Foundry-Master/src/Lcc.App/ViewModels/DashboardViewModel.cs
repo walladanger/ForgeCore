@@ -29,12 +29,12 @@ namespace Lcc.App.ViewModels;
 public partial class DashboardViewModel : ViewModelBase
 {
     private const int MaxHistoryPoints = 90;
-    private const string CpuAccent = "AccentCyan";
-    private const string RamAccent = "AccentPurple";
-    private const string GpuAccent = "AccentGreen";
-    private const string VramAccent = "AccentOrange";
-    private const string ThermalAccent = "AccentYellow";
-    private const string LlmAccent = "AccentBlue";
+    private const string ComputeAccent = "MetricCompute";
+    private const string MemoryAccent = "MetricMemory";
+    private const string ThermalAccent = "MetricThermal";
+    private const string PowerAccent = "MetricPower";
+    private const string LlmAccent = "MetricLlm";
+    private const string ErrorAccent = "MetricError";
 
     private readonly TelemetrySamplingService _samplingService;
     private readonly OllamaRuntimeAdapter _ollamaAdapter;
@@ -260,7 +260,7 @@ public partial class DashboardViewModel : ViewModelBase
     private void BuildSensorPanels()
     {
         SensorPanels.Clear();
-        SensorPanels.Add(new DashboardSensorPanel("cpu", "CPU", "SYSTEM LOAD", "%", CpuAccent, CpuHistory)
+        SensorPanels.Add(new DashboardSensorPanel("cpu", "CPU", "SYSTEM LOAD", "%", ComputeAccent, CpuHistory)
         {
             Purpose = "How busy the processor is right now.",
             SensorLine = "Host processor scheduling pressure.",
@@ -268,7 +268,7 @@ public partial class DashboardViewModel : ViewModelBase
             DetailLine = "Lower idle numbers mean the workstation has CPU room left for background agents, serving, and desktop work.",
             HoverDetail = "CPU load is sampled from Windows performance counters. Watch this with GPU and RAM: high CPU with low GPU can mean the model/runtime is waiting on host-side work."
         });
-        SensorPanels.Add(new DashboardSensorPanel("ram", "RAM", "SYSTEM MEMORY", "%", RamAccent, RamHistory)
+        SensorPanels.Add(new DashboardSensorPanel("ram", "RAM", "SYSTEM MEMORY", "%", MemoryAccent, RamHistory)
         {
             Purpose = "How much physical memory is occupied.",
             SensorLine = "Physical memory utilization.",
@@ -276,7 +276,7 @@ public partial class DashboardViewModel : ViewModelBase
             DetailLine = "High RAM use can force paging and make every local model feel slower, even when the GPU looks calm.",
             HoverDetail = "RAM utilization comes from Windows memory status. This panel should be read beside VRAM: RAM pressure often appears when models, browsers, and tools compete for host memory."
         });
-        SensorPanels.Add(new DashboardSensorPanel("gpu", "GPU", "GRAPHICS LOAD", "%", GpuAccent, GpuHistory)
+        SensorPanels.Add(new DashboardSensorPanel("gpu", "GPU", "GRAPHICS LOAD", "%", ComputeAccent, GpuHistory)
         {
             Purpose = "How hard the graphics processor is working.",
             SensorLine = "NVIDIA GPU utilization.",
@@ -284,7 +284,7 @@ public partial class DashboardViewModel : ViewModelBase
             DetailLine = "Higher numbers mean more graphics, compute, or inference work is actively landing on the GPU.",
             HoverDetail = "GPU utilization is collected through nvidia-smi when available. Compare it with power and clocks: high load plus low clock can point to thermal or power limits."
         });
-        SensorPanels.Add(new DashboardSensorPanel("vram", "VRAM", "GRAPHICS MEMORY", "%", VramAccent, VramHistory)
+        SensorPanels.Add(new DashboardSensorPanel("vram", "VRAM", "GRAPHICS MEMORY", "%", MemoryAccent, VramHistory)
         {
             Purpose = "How much dedicated GPU memory is in use.",
             SensorLine = VramUsedText,
@@ -300,7 +300,7 @@ public partial class DashboardViewModel : ViewModelBase
             DetailLine = "Rising temperature during long runs can explain sudden drops in speed or clock rate.",
             HoverDetail = "Temperature is reported by NVIDIA telemetry. Watch this during long benchmarks and diffusion runs; a slow climb can indicate cooling limits."
         });
-        SensorPanels.Add(new DashboardSensorPanel("gpu-power", "GPU POWER", "POWER DRAW", "W", GpuAccent, PowerHistory)
+        SensorPanels.Add(new DashboardSensorPanel("gpu-power", "GPU POWER", "POWER DRAW", "W", PowerAccent, PowerHistory)
         {
             Purpose = "How much electrical power the GPU is drawing.",
             SensorLine = "Instantaneous board power.",
@@ -308,7 +308,7 @@ public partial class DashboardViewModel : ViewModelBase
             DetailLine = "Power spikes usually line up with active generation, rendering, or compute bursts.",
             HoverDetail = "Power is read from NVIDIA telemetry and is also used by benchmark energy/cost estimates when available."
         });
-        SensorPanels.Add(new DashboardSensorPanel("gpu-core-clock", "CORE CLOCK", "GPU SPEED", "MHz", GpuAccent, CoreClockHistory)
+        SensorPanels.Add(new DashboardSensorPanel("gpu-core-clock", "CORE CLOCK", "GPU SPEED", "MHz", ComputeAccent, CoreClockHistory)
         {
             Purpose = "How fast the GPU core is clocking.",
             SensorLine = "Graphics/compute core frequency.",
@@ -316,7 +316,7 @@ public partial class DashboardViewModel : ViewModelBase
             DetailLine = "A low clock under high load can mean the card is waiting, throttling, or power constrained.",
             HoverDetail = "Core clock is useful beside utilization, power, and temperature. A healthy busy card usually shows load, power, and clock rising together."
         });
-        SensorPanels.Add(new DashboardSensorPanel("gpu-memory-clock", "MEM CLOCK", "VRAM SPEED", "MHz", VramAccent, MemoryClockHistory)
+        SensorPanels.Add(new DashboardSensorPanel("gpu-memory-clock", "MEM CLOCK", "VRAM SPEED", "MHz", MemoryAccent, MemoryClockHistory)
         {
             Purpose = "How fast GPU memory is clocking.",
             SensorLine = "Dedicated VRAM clock frequency.",
@@ -337,10 +337,10 @@ public partial class DashboardViewModel : ViewModelBase
             "Separate percent lanes for host load, graphics load, system memory, and dedicated video memory.",
             new ObservableCollection<TimeSeriesChartLane>
             {
-                new("CPU", "%", CpuHistory, BrushForGroup(CpuAccent)),
-                new("GPU", "%", GpuHistory, BrushForGroup(GpuAccent)),
-                new("RAM", "%", RamHistory, BrushForGroup(RamAccent)),
-                new("VRAM", "%", VramHistory, BrushForGroup(VramAccent))
+                new("CPU", "%", CpuHistory, BrushForGroup(ComputeAccent)),
+                new("GPU", "%", GpuHistory, BrushForGroup(ComputeAccent)),
+                new("RAM", "%", RamHistory, BrushForGroup(MemoryAccent)),
+                new("VRAM", "%", VramHistory, BrushForGroup(MemoryAccent))
             })
         {
             DetailText = "This answers the first non-technical question: is the machine busier because of the processor, the graphics card, or memory pressure?"
@@ -351,10 +351,10 @@ public partial class DashboardViewModel : ViewModelBase
             "Power, temperature, core clock, and memory clock each keep their own y-scale.",
             new ObservableCollection<TimeSeriesChartLane>
             {
-                new("Power", "W", PowerHistory, BrushForGroup(GpuAccent)),
+                new("Power", "W", PowerHistory, BrushForGroup(PowerAccent)),
                 new("Temp", "C", TemperatureHistory, BrushForGroup(ThermalAccent)),
-                new("Core", "MHz", CoreClockHistory, BrushForGroup(GpuAccent)),
-                new("Memory", "MHz", MemoryClockHistory, BrushForGroup(VramAccent))
+                new("Core", "MHz", CoreClockHistory, BrushForGroup(ComputeAccent)),
+                new("Memory", "MHz", MemoryClockHistory, BrushForGroup(MemoryAccent))
             })
         {
             DetailText = "If GPU load is high but clocks collapse, the card may be thermally or power limited. If clocks rise and tokens/sec still stays flat, the runtime may be bottlenecked elsewhere."
@@ -369,7 +369,7 @@ public partial class DashboardViewModel : ViewModelBase
                 new("TTFT", "ms", TtftHistory, BrushForGroup(LlmAccent)),
                 new("Latency", "ms", LatencyHistory, BrushForGroup(LlmAccent)),
                 new("Requests", "req/min", RequestRateHistory, BrushForGroup(LlmAccent)),
-                new("Errors", "%", ErrorRateHistory, BrushFrom("#D44747"))
+                new("Errors", "%", ErrorRateHistory, BrushForGroup(ErrorAccent))
             })
         {
             DetailText = "This is the active-model view: faster machine, faster RAM, or more graphics should show up as better tokens/sec, lower TTFT, or lower total latency."
@@ -382,8 +382,8 @@ public partial class DashboardViewModel : ViewModelBase
             {
                 new("tok/s", "tok/s", BenchmarkTokensPerSecondHistory, BrushForGroup(LlmAccent)),
                 new("TTFT", "ms", BenchmarkTtftHistory, BrushForGroup(LlmAccent)),
-                new("Energy", "Wh", BenchmarkEnergyHistory, BrushForGroup(GpuAccent)),
-                new("Cost", "USD", BenchmarkCostHistory, BrushForGroup(GpuAccent))
+                new("Energy", "Wh", BenchmarkEnergyHistory, BrushForGroup(PowerAccent)),
+                new("Cost", "USD", BenchmarkCostHistory, BrushForGroup(PowerAccent))
             })
         {
             DetailText = "This pulls the benchmark page back into Monitor. It is slower moving than live proxy telemetry, but better for comparing profiles and hardware changes."
@@ -490,12 +490,12 @@ public partial class DashboardViewModel : ViewModelBase
 
     private static IBrush BrushForGroup(string accentResourceKey) => new SolidColorBrush(Color.Parse(accentResourceKey switch
     {
-        CpuAccent => "#00F0FF",
-        RamAccent => "#D800FF",
-        GpuAccent => "#00FF66",
-        VramAccent => "#FF8A00",
+        ComputeAccent => "#00F0FF",
+        MemoryAccent => "#D800FF",
         ThermalAccent => "#F2B441",
-        LlmAccent => "#6E8BFF",
+        PowerAccent => "#FF8A00",
+        LlmAccent => "#00FF66",
+        ErrorAccent => "#D44747",
         _ => "#6E8BFF"
     }));
 
@@ -1077,7 +1077,7 @@ public partial class DashboardViewModel : ViewModelBase
     {
         var defaultPanels = new Dictionary<string, Func<DashboardSensorPanel>>(StringComparer.OrdinalIgnoreCase)
         {
-            ["cpu"] = () => new DashboardSensorPanel("cpu", "CPU", "SYSTEM LOAD", "%", CpuAccent, CpuHistory)
+            ["cpu"] = () => new DashboardSensorPanel("cpu", "CPU", "SYSTEM LOAD", "%", ComputeAccent, CpuHistory)
             {
                 Purpose = "How busy the processor is right now.",
                 SensorLine = "Host processor scheduling pressure.",
@@ -1085,7 +1085,7 @@ public partial class DashboardViewModel : ViewModelBase
                 DetailLine = "Lower idle numbers mean the workstation has CPU room left for background agents, serving, and desktop work.",
                 HoverDetail = "CPU load is sampled from Windows performance counters. Watch this with GPU and RAM: high CPU with low GPU can mean the model/runtime is waiting on host-side work."
             },
-            ["ram"] = () => new DashboardSensorPanel("ram", "RAM", "SYSTEM MEMORY", "%", RamAccent, RamHistory)
+            ["ram"] = () => new DashboardSensorPanel("ram", "RAM", "SYSTEM MEMORY", "%", MemoryAccent, RamHistory)
             {
                 Purpose = "How much physical memory is occupied.",
                 SensorLine = "Physical memory utilization.",
@@ -1093,7 +1093,7 @@ public partial class DashboardViewModel : ViewModelBase
                 DetailLine = "High RAM use can force paging and make every local model feel slower, even when the GPU looks calm.",
                 HoverDetail = "RAM utilization comes from Windows memory status. This panel should be read beside VRAM: RAM pressure often appears when models, browsers, and tools compete for host memory."
             },
-            ["gpu"] = () => new DashboardSensorPanel("gpu", "GPU", "GRAPHICS LOAD", "%", GpuAccent, GpuHistory)
+            ["gpu"] = () => new DashboardSensorPanel("gpu", "GPU", "GRAPHICS LOAD", "%", ComputeAccent, GpuHistory)
             {
                 Purpose = "How hard the graphics processor is working.",
                 SensorLine = "NVIDIA GPU utilization.",
@@ -1101,7 +1101,7 @@ public partial class DashboardViewModel : ViewModelBase
                 DetailLine = "Higher numbers mean more graphics, compute, or inference work is actively landing on the GPU.",
                 HoverDetail = "GPU utilization is collected through nvidia-smi when available. With multiple visible GPUs this panel reports the average utilization across sampled cards."
             },
-            ["vram"] = () => new DashboardSensorPanel("vram", "VRAM", "GRAPHICS MEMORY", "%", VramAccent, VramHistory)
+            ["vram"] = () => new DashboardSensorPanel("vram", "VRAM", "GRAPHICS MEMORY", "%", MemoryAccent, VramHistory)
             {
                 Purpose = "How much dedicated GPU memory is in use.",
                 SensorLine = VramUsedText,
@@ -1117,7 +1117,7 @@ public partial class DashboardViewModel : ViewModelBase
                 DetailLine = "Rising temperature during long runs can explain sudden drops in speed or clock rate.",
                 HoverDetail = "Temperature is reported by NVIDIA telemetry. With multiple visible GPUs this panel shows the hottest sampled card."
             },
-            ["gpu-power"] = () => new DashboardSensorPanel("gpu-power", "GPU POWER", "POWER DRAW", "W", GpuAccent, PowerHistory)
+            ["gpu-power"] = () => new DashboardSensorPanel("gpu-power", "GPU POWER", "POWER DRAW", "W", PowerAccent, PowerHistory)
             {
                 Purpose = "How much electrical power the GPU is drawing.",
                 SensorLine = "Instantaneous board power.",
@@ -1125,7 +1125,7 @@ public partial class DashboardViewModel : ViewModelBase
                 DetailLine = "Power spikes usually line up with active generation, rendering, or compute bursts.",
                 HoverDetail = "Power is read from NVIDIA telemetry. With multiple visible GPUs this panel sums board power across sampled cards."
             },
-            ["gpu-core-clock"] = () => new DashboardSensorPanel("gpu-core-clock", "CORE CLOCK", "GPU SPEED", "MHz", GpuAccent, CoreClockHistory)
+            ["gpu-core-clock"] = () => new DashboardSensorPanel("gpu-core-clock", "CORE CLOCK", "GPU SPEED", "MHz", ComputeAccent, CoreClockHistory)
             {
                 Purpose = "How fast the GPU core is clocking.",
                 SensorLine = "Graphics/compute core frequency.",
@@ -1133,7 +1133,7 @@ public partial class DashboardViewModel : ViewModelBase
                 DetailLine = "A low clock under high load can mean the card is waiting, throttling, or power constrained.",
                 HoverDetail = "Core clock is useful beside utilization, power, and temperature. Multiple visible GPUs are averaged."
             },
-            ["gpu-memory-clock"] = () => new DashboardSensorPanel("gpu-memory-clock", "MEM CLOCK", "VRAM SPEED", "MHz", VramAccent, MemoryClockHistory)
+            ["gpu-memory-clock"] = () => new DashboardSensorPanel("gpu-memory-clock", "MEM CLOCK", "VRAM SPEED", "MHz", MemoryAccent, MemoryClockHistory)
             {
                 Purpose = "How fast GPU memory is clocking.",
                 SensorLine = "Dedicated VRAM clock frequency.",
@@ -1643,11 +1643,12 @@ public partial class DashboardSensorPanel : ObservableObject
     public string AccentResourceKey { get; }
     public IBrush AccentBrush => new SolidColorBrush(AccentResourceKey switch
     {
-        "AccentCyan" => Color.Parse("#00F0FF"),
-        "AccentPurple" => Color.Parse("#D800FF"),
-        "AccentGreen" => Color.Parse("#00FF66"),
-        "AccentOrange" => Color.Parse("#FF8A00"),
-        "AccentYellow" => Color.Parse("#F2B441"),
+        "MetricCompute" or "AccentCyan" => Color.Parse("#00F0FF"),
+        "MetricMemory" or "AccentPurple" => Color.Parse("#D800FF"),
+        "MetricThermal" or "AccentYellow" => Color.Parse("#F2B441"),
+        "MetricPower" or "AccentOrange" => Color.Parse("#FF8A00"),
+        "MetricLlm" or "AccentGreen" => Color.Parse("#00FF66"),
+        "MetricError" => Color.Parse("#D44747"),
         "AccentBlue" => Color.Parse("#6E8BFF"),
         _ => Color.Parse("#6E8BFF")
     });

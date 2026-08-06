@@ -108,7 +108,7 @@ public partial class MainWindow : Window
 
         var loadBtn = new Button
         {
-            Content = "Load Preset from File...",
+            Content = "Load JSON or Windows .theme...",
             HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Left,
             Padding = new Avalonia.Thickness(8, 6),
             CornerRadius = new Avalonia.CornerRadius(6),
@@ -316,7 +316,9 @@ public partial class MainWindow : Window
             AllowMultiple = false,
             FileTypeFilter = new[]
             {
-                new FilePickerFileType("JSON Files") { Patterns = new[] { "*.json" } }
+                new FilePickerFileType("Theme Files") { Patterns = new[] { "*.json", "*.theme" } },
+                new FilePickerFileType("ForgeCore JSON") { Patterns = new[] { "*.json" } },
+                new FilePickerFileType("Windows Theme") { Patterns = new[] { "*.theme" } }
             }
         });
 
@@ -326,11 +328,17 @@ public partial class MainWindow : Window
             {
                 using var stream = await files[0].OpenReadAsync();
                 using var reader = new System.IO.StreamReader(stream);
-                var json = await reader.ReadToEndAsync();
-                var preset = System.Text.Json.JsonSerializer.Deserialize<ThemePreset>(json);
+                var content = await reader.ReadToEndAsync();
+                var preset = files[0].Name.EndsWith(".theme", StringComparison.OrdinalIgnoreCase)
+                    ? ThemeManager.CreateFromWindowsTheme(files[0].Name, content)
+                    : System.Text.Json.JsonSerializer.Deserialize<ThemePreset>(content);
                 if (preset != null)
                 {
                     ThemeManager.Apply(preset);
+                    if (files[0].Name.EndsWith(".theme", StringComparison.OrdinalIgnoreCase))
+                    {
+                        ThemeManager.SavePreset(preset);
+                    }
                 }
             }
             catch (Exception ex)
@@ -426,7 +434,7 @@ public partial class MainWindow : Window
             DataContext is MainViewModel vm)
         {
             vm.Dashboard.SelectSensorPanel(panel);
-            var window = new SensorPanelWindow(panel);
+            var window = new SensorPanelWindow(panel, vm.Dashboard);
             window.Show(this);
         }
 
@@ -520,7 +528,7 @@ public partial class MainWindow : Window
             DataContext is MainViewModel vm)
         {
             vm.Dashboard.NotifyChartSettingsViewed(panel);
-            var window = new DashboardChartWindow(panel);
+            var window = new DashboardChartWindow(panel, vm.Dashboard);
             window.Show(this);
         }
 
@@ -582,7 +590,7 @@ public partial class MainWindow : Window
 
 public class SensorPanelWindow : Window
 {
-    public SensorPanelWindow(DashboardSensorPanel panel)
+    public SensorPanelWindow(DashboardSensorPanel panel, DashboardViewModel dashboard)
     {
         Title = $"{panel.Title} Sensor Detail";
         Width = 620;
@@ -632,9 +640,24 @@ public class SensorPanelWindow : Window
             Spacing = 4,
             Children =
             {
-                BuildIconButton("⚙", panel.GearTip),
-                BuildIconButton("ϟ", panel.SensorTip),
-                BuildIconButton("◒", panel.ViewTip)
+                BuildIconButton("⚙", panel.GearTip, async () =>
+                {
+                    var dialog = new DashboardPanelSettingsWindow(panel, DashboardPanelSettingsMode.Settings);
+                    await dialog.ShowDialog(this);
+                    dashboard.NotifyPanelSettingsChanged(panel, "settings saved.");
+                }),
+                BuildIconButton("ϟ", panel.SensorTip, async () =>
+                {
+                    var dialog = new DashboardPanelSettingsWindow(panel, DashboardPanelSettingsMode.SensorSource);
+                    await dialog.ShowDialog(this);
+                    dashboard.NotifyPanelSettingsChanged(panel, "sensor source saved.");
+                }),
+                BuildIconButton("◒", panel.ViewTip, async () =>
+                {
+                    var dialog = new DashboardPanelSettingsWindow(panel, DashboardPanelSettingsMode.View);
+                    await dialog.ShowDialog(this);
+                    dashboard.NotifyPanelSettingsChanged(panel, "view settings saved.");
+                })
             }
         };
         Grid.SetColumn(controls, 1);
@@ -708,7 +731,7 @@ public class SensorPanelWindow : Window
         Content = root;
     }
 
-    private static Button BuildIconButton(string content, string tip)
+    private static Button BuildIconButton(string content, string tip, Func<Task> action)
     {
         var button = new Button
         {
@@ -720,6 +743,11 @@ public class SensorPanelWindow : Window
             BorderThickness = new Avalonia.Thickness(0)
         };
         ToolTip.SetTip(button, tip);
+        button.Click += async (_, e) =>
+        {
+            e.Handled = true;
+            await action();
+        };
         return button;
     }
 
@@ -773,7 +801,7 @@ public class SensorPanelWindow : Window
 
 public class DashboardChartWindow : Window
 {
-    public DashboardChartWindow(DashboardChartPanel panel)
+    public DashboardChartWindow(DashboardChartPanel panel, DashboardViewModel dashboard)
     {
         Title = $"{panel.Title} - ForgeCore Chart";
         Width = 980;
@@ -796,7 +824,12 @@ public class DashboardChartWindow : Window
             Margin = new Avalonia.Thickness(22)
         };
 
-        root.Children.Add(new StackPanel
+        var header = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("*, Auto"),
+            ColumnSpacing = 12
+        };
+        header.Children.Add(new StackPanel
         {
             Spacing = 7,
             Children =
@@ -831,6 +864,40 @@ public class DashboardChartWindow : Window
             ShowChronologicalTime = panel.ShowChronologicalTime,
             MinHeight = 430
         };
+
+        var controls = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 4,
+            VerticalAlignment = VerticalAlignment.Top,
+            Children =
+            {
+                BuildChartIconButton("⚙", panel.GearTip, async () =>
+                {
+                    var dialog = new DashboardChartSettingsWindow(panel, DashboardChartSettingsMode.Settings);
+                    await dialog.ShowDialog(this);
+                    RefreshExpandedChart(panel, chart);
+                    dashboard.NotifyChartSettingsViewed(panel);
+                }),
+                BuildChartIconButton("ϟ", panel.SensorTip, async () =>
+                {
+                    var dialog = new DashboardChartSettingsWindow(panel, DashboardChartSettingsMode.SensorSource);
+                    await dialog.ShowDialog(this);
+                    RefreshExpandedChart(panel, chart);
+                    dashboard.NotifyChartSettingsViewed(panel);
+                }),
+                BuildChartIconButton("◒", panel.ViewTip, async () =>
+                {
+                    var dialog = new DashboardChartSettingsWindow(panel, DashboardChartSettingsMode.View);
+                    await dialog.ShowDialog(this);
+                    RefreshExpandedChart(panel, chart);
+                    dashboard.NotifyChartSettingsViewed(panel);
+                })
+            }
+        };
+        Grid.SetColumn(controls, 1);
+        header.Children.Add(controls);
+        root.Children.Add(header);
         Grid.SetRow(chart, 1);
         root.Children.Add(chart);
 
@@ -863,6 +930,33 @@ public class DashboardChartWindow : Window
         root.Children.Add(footer);
 
         Content = root;
+    }
+
+    private static Button BuildChartIconButton(string content, string tip, Func<Task> action)
+    {
+        var button = new Button
+        {
+            Content = content,
+            Padding = new Avalonia.Thickness(8, 5),
+            CornerRadius = new Avalonia.CornerRadius(7),
+            Background = Brushes.Transparent,
+            Foreground = new SolidColorBrush(Color.Parse("#A0AEC0")),
+            BorderThickness = new Avalonia.Thickness(0)
+        };
+        ToolTip.SetTip(button, tip);
+        button.Click += async (_, e) =>
+        {
+            e.Handled = true;
+            await action();
+        };
+        return button;
+    }
+
+    private static void RefreshExpandedChart(DashboardChartPanel panel, TimeSeriesChart chart)
+    {
+        chart.Lanes = panel.Lanes;
+        chart.ShowChronologicalTime = panel.ShowChronologicalTime;
+        chart.InvalidateVisual();
     }
 }
 

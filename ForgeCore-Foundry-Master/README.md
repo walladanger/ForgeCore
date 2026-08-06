@@ -9,7 +9,7 @@ Current stage: **Phase 4 cockpit implemented; versioned packaging/save pass in p
 Latest pushed checkpoint before this save:
 
 ```text
-2cb5865 Make benchmark power sampling multi-GPU aware
+b3eb072 Add in-app server editor and GPU-rich reports
 ```
 
 Branch:
@@ -27,7 +27,7 @@ Start the complete local stack by double-clicking `Launch-LCC.bat`. It starts Fo
 Current app identity:
 
 ```text
-ForgeCore Foundry v0.2.5
+ForgeCore Foundry v0.2.6
 ```
 
 Important locations:
@@ -86,15 +86,15 @@ Every saved app build must carry a visible app version. When creating a new app 
 For this build, app-side artifacts use the prefix:
 
 ```text
-ForgeCoreFoundry-v0.2.5
+ForgeCoreFoundry-v0.2.6
 ```
 
 Examples:
 
-- `ForgeCoreFoundry-v0.2.5-dashboard-YYYYMMDD-HHMMSS.xlsx`
-- `ForgeCoreFoundry-v0.2.5-benchmarks-export-YYYYMMDD-HHMMSS.csv`
-- `ForgeCoreFoundry-v0.2.5-forgecore-report-YYYYMMDD-HHMMSS.pdf`
-- `ForgeCoreFoundry-v0.2.5-forgecore-server.out.log`
+- `ForgeCoreFoundry-v0.2.6-dashboard-YYYYMMDD-HHMMSS.xlsx`
+- `ForgeCoreFoundry-v0.2.6-benchmarks-export-YYYYMMDD-HHMMSS.csv`
+- `ForgeCoreFoundry-v0.2.6-forgecore-report-YYYYMMDD-HHMMSS.pdf`
+- `ForgeCoreFoundry-v0.2.6-forgecore-server.out.log`
 
 ## Optional benchmark providers
 
@@ -112,6 +112,10 @@ Use this helper to attempt local setup:
 If Blender downloads are blocked by the upstream host, install Blender manually and rerun `forgebench doctor`. Phoronix on Windows also requires PHP CLI; the helper installs PHP 8.4 through winget and keeps the Phoronix checkout under `tools\external`, which is intentionally ignored by Git.
 
 This is a standing project rule for future ForgeCore builds and for future app projects unless the user explicitly opts out.
+
+## Themes
+
+The Theme menu keeps ForgeCore JSON presets and can also import standard Windows `.theme` files. A Windows theme import reads the `[Control Panel\Colors]` palette, maps it into ForgeCore's app colors, applies it immediately, and saves it as a reusable ForgeCore preset.
 
 ## Technology
 
