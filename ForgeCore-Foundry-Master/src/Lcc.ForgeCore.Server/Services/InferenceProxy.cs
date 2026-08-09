@@ -18,15 +18,18 @@ public sealed class InferenceProxy
     private readonly ForgeCoreConfigStore _configStore;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly InferenceTelemetryService _telemetry;
+    private readonly ILogger<InferenceProxy> _logger;
 
     public InferenceProxy(
         ForgeCoreConfigStore configStore,
         IHttpClientFactory httpClientFactory,
-        InferenceTelemetryService telemetry)
+        InferenceTelemetryService telemetry,
+        ILogger<InferenceProxy> logger)
     {
         _configStore = configStore;
         _httpClientFactory = httpClientFactory;
         _telemetry = telemetry;
+        _logger = logger;
     }
 
     public async Task ProxyAsync(HttpContext context, string route, CancellationToken cancellationToken)
@@ -40,6 +43,7 @@ public sealed class InferenceProxy
         var runtime = _configStore.GetActiveRuntime();
         if (runtime is null)
         {
+            _logger.LogWarning("Rejected {Route}: no enabled active runtime is configured.", route);
             await WriteUnavailableAsync(context, "No enabled active runtime is configured.", cancellationToken);
             return;
         }
@@ -94,6 +98,12 @@ public sealed class InferenceProxy
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
         {
+            _logger.LogWarning(
+                exception,
+                "Proxying {Route} to runtime {RuntimeId} at {Target} failed.",
+                route,
+                runtime.Id,
+                target);
             await WriteUnavailableAsync(
                 context,
                 $"Active runtime '{runtime.DisplayName}' is unavailable at {runtime.BaseUrl}.",
@@ -174,9 +184,10 @@ public sealed class InferenceProxy
                 streaming = stream.ValueKind == JsonValueKind.True;
             }
         }
-        catch
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException)
         {
-            // Non-JSON requests can still be proxied; they just do not contribute model metadata.
+            // Non-JSON or unexpectedly shaped requests can still be proxied; they just do not
+            // contribute model metadata.
         }
     }
 
@@ -243,7 +254,7 @@ public sealed class InferenceProxy
             }
             return true;
         }
-        catch
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException)
         {
             return false;
         }

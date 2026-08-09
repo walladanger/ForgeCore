@@ -4,12 +4,21 @@ using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Lcc.Contracts;
 
 namespace Lcc.Gpu.Nvidia;
 
 public class NvidiaHardwareInventoryProvider : IHardwareInventoryProvider
 {
+    private readonly ILogger<NvidiaHardwareInventoryProvider> _logger;
+
+    public NvidiaHardwareInventoryProvider(ILogger<NvidiaHardwareInventoryProvider>? logger = null)
+    {
+        _logger = logger ?? NullLogger<NvidiaHardwareInventoryProvider>.Instance;
+    }
+
     public async Task<IEnumerable<HardwareDevice>> GetDevicesAsync(CancellationToken cancellationToken)
     {
         var devices = new List<HardwareDevice>();
@@ -64,6 +73,7 @@ public class NvidiaHardwareInventoryProvider : IHardwareInventoryProvider
             process.StartInfo.Arguments = "--query-gpu=index,name,uuid,memory.total --format=csv,noheader";
             process.StartInfo.UseShellExecute = false;
             process.StartInfo.RedirectStandardOutput = true;
+            process.StartInfo.RedirectStandardError = true;
             process.StartInfo.CreateNoWindow = true;
 
             process.Start();
@@ -72,19 +82,33 @@ public class NvidiaHardwareInventoryProvider : IHardwareInventoryProvider
             var delayTask = Task.Delay(2000, cancellationToken);
 
             var finished = await Task.WhenAny(readTask, delayTask);
-            if (finished == readTask)
-            {
-                await process.WaitForExitAsync(cancellationToken);
-                return await readTask;
-            }
-            else
+            if (finished != readTask)
             {
                 process.Kill();
+                _logger.LogWarning("nvidia-smi inventory query timed out after 2 seconds.");
                 return string.Empty;
             }
+
+            await process.WaitForExitAsync(cancellationToken);
+            if (process.ExitCode != 0)
+            {
+                var error = await process.StandardError.ReadToEndAsync(cancellationToken);
+                _logger.LogWarning(
+                    "nvidia-smi inventory query exited with code {ExitCode}: {Error}",
+                    process.ExitCode,
+                    error.Trim());
+                return string.Empty;
+            }
+
+            return await readTask;
         }
-        catch
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            _logger.LogDebug(exception, "nvidia-smi is unavailable; reporting no NVIDIA devices.");
             return string.Empty;
         }
     }

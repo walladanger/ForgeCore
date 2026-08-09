@@ -1,5 +1,6 @@
 using ForgeCore.Server.Models;
 using ForgeCore.Server.Services;
+using Microsoft.AspNetCore.Diagnostics;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -29,6 +30,32 @@ builder.WebHost.UseUrls(
 builder.Services.AddSingleton(configStore);
 
 var app = builder.Build();
+
+// Unhandled endpoint failures must produce a logged, structured error instead of an empty 500.
+app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
+{
+    var feature = context.Features.Get<IExceptionHandlerFeature>();
+    var logger = context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("ForgeCore.Server");
+    logger.LogError(feature?.Error, "Unhandled error while handling {Method} {Path}.", context.Request.Method, context.Request.Path);
+
+    if (context.Response.HasStarted)
+    {
+        return;
+    }
+
+    context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+
+    // The exception message can carry internal paths and endpoints, so it stays in the log only.
+    await context.Response.WriteAsJsonAsync(new
+    {
+        error = new
+        {
+            message = "Unexpected server error. See the ForgeCore server log for details.",
+            type = "forgecore_internal_error"
+        }
+    });
+}));
+
 app.UseDefaultFiles();
 app.UseStaticFiles();
 

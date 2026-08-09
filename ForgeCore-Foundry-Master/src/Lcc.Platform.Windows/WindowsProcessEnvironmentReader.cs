@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Lcc.Contracts;
 
 namespace Lcc.Platform.Windows;
@@ -12,6 +14,13 @@ namespace Lcc.Platform.Windows;
 /// </summary>
 public class WindowsProcessEnvironmentReader : IProcessEnvironmentReader
 {
+    private readonly ILogger<WindowsProcessEnvironmentReader> _logger;
+
+    public WindowsProcessEnvironmentReader(ILogger<WindowsProcessEnvironmentReader>? logger = null)
+    {
+        _logger = logger ?? NullLogger<WindowsProcessEnvironmentReader>.Instance;
+    }
+
     public bool IsSupported => RuntimeInformation.IsOSPlatform(OSPlatform.Windows) && IntPtr.Size == 8;
 
     public IReadOnlyDictionary<string, string> ReadEnvironment(int processId)
@@ -52,8 +61,12 @@ public class WindowsProcessEnvironmentReader : IProcessEnvironmentReader
             byte[] raw = ReadBytes(hProcess, new IntPtr(envAddr), envSize);
             return ParseEnvironmentBlock(raw, env);
         }
-        catch
+        catch (Exception exception)
         {
+            _logger.LogWarning(
+                exception,
+                "Could not read the environment block of process {ProcessId}; falling back to persisted values.",
+                processId);
             return env;
         }
         finally

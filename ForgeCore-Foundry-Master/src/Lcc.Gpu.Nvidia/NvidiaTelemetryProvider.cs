@@ -5,12 +5,21 @@ using System.Globalization;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Lcc.Contracts;
 
 namespace Lcc.Gpu.Nvidia;
 
 public class NvidiaTelemetryProvider : ITelemetryProvider
 {
+    private readonly ILogger<NvidiaTelemetryProvider> _logger;
+
+    public NvidiaTelemetryProvider(ILogger<NvidiaTelemetryProvider>? logger = null)
+    {
+        _logger = logger ?? NullLogger<NvidiaTelemetryProvider>.Instance;
+    }
+
     public string Name => "NvidiaTelemetryProvider";
 
     public async Task<IEnumerable<MetricSample>> CollectSamplesAsync(CancellationToken cancellationToken)
@@ -39,9 +48,10 @@ public class NvidiaTelemetryProvider : ITelemetryProvider
                     samples.AddRange(parsed);
                 }
             }
-            catch
+            catch (Exception exception)
             {
-                // Soft fail on parsing individual lines
+                // A malformed row must not drop the samples parsed from the other GPUs.
+                _logger.LogWarning(exception, "Could not parse nvidia-smi row: {Row}", line);
             }
         }
 
@@ -156,27 +166,42 @@ public class NvidiaTelemetryProvider : ITelemetryProvider
             process.StartInfo.Arguments = "--query-gpu=index,name,uuid,utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw,clocks.current.graphics,clocks.current.memory --format=csv,noheader";
             process.StartInfo.UseShellExecute = false;
             process.StartInfo.RedirectStandardOutput = true;
+            process.StartInfo.RedirectStandardError = true;
             process.StartInfo.CreateNoWindow = true;
 
             process.Start();
-            
+
             var readTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
             var delayTask = Task.Delay(2000, cancellationToken);
 
             var finished = await Task.WhenAny(readTask, delayTask);
-            if (finished == readTask)
-            {
-                await process.WaitForExitAsync(cancellationToken);
-                return await readTask;
-            }
-            else
+            if (finished != readTask)
             {
                 process.Kill();
+                _logger.LogWarning("nvidia-smi telemetry query timed out after 2 seconds.");
                 return string.Empty;
             }
+
+            await process.WaitForExitAsync(cancellationToken);
+            if (process.ExitCode != 0)
+            {
+                var error = await process.StandardError.ReadToEndAsync(cancellationToken);
+                _logger.LogWarning(
+                    "nvidia-smi telemetry query exited with code {ExitCode}: {Error}",
+                    process.ExitCode,
+                    error.Trim());
+                return string.Empty;
+            }
+
+            return await readTask;
         }
-        catch
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            _logger.LogDebug(exception, "nvidia-smi is unavailable; no GPU telemetry will be collected.");
             return string.Empty;
         }
     }

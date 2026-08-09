@@ -7,6 +7,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Lcc.Contracts;
 
 namespace Lcc.Configuration;
@@ -30,14 +32,20 @@ public class OllamaConfigurationHandler : IConfigurationTransactionHandler
     private readonly HttpClient _httpClient;
     private readonly IProcessEnvironmentReader _processEnvironmentReader;
     private readonly string _baseUrl;
+    private readonly ILogger<OllamaConfigurationHandler> _logger;
     private readonly Dictionary<string, string> _previousValues = new();
 
     public string HandlerName => "Ollama";
 
-    public OllamaConfigurationHandler(HttpClient httpClient, IProcessEnvironmentReader processEnvironmentReader, string baseUrl = "http://localhost:11434")
+    public OllamaConfigurationHandler(
+        HttpClient httpClient,
+        IProcessEnvironmentReader processEnvironmentReader,
+        string baseUrl = "http://localhost:11434",
+        ILogger<OllamaConfigurationHandler>? logger = null)
     {
         _httpClient = httpClient;
         _processEnvironmentReader = processEnvironmentReader;
+        _logger = logger ?? NullLogger<OllamaConfigurationHandler>.Instance;
         _baseUrl = baseUrl.TrimEnd('/');
     }
 
@@ -326,8 +334,13 @@ public class OllamaConfigurationHandler : IConfigurationTransactionHandler
             var response = await _httpClient.GetAsync($"{_baseUrl}/api/tags", cancellationToken);
             return response.IsSuccessStatusCode;
         }
-        catch
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(exception, "Ollama health check failed for {BaseUrl}.", _baseUrl);
             return false;
         }
     }
@@ -348,8 +361,13 @@ public class OllamaConfigurationHandler : IConfigurationTransactionHandler
             var json = JsonNode.Parse(body);
             return !string.IsNullOrEmpty(json?["response"]?.ToString());
         }
-        catch
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(exception, "Ollama smoke inference failed for {BaseUrl}.", _baseUrl);
             return false;
         }
     }
@@ -403,8 +421,13 @@ public class OllamaConfigurationHandler : IConfigurationTransactionHandler
             }
             return false;
         }
-        catch
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(exception, "Could not read the Ollama model catalog from {BaseUrl}.", _baseUrl);
             return false;
         }
     }

@@ -7,6 +7,8 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using System.Threading.Tasks;
+using Lcc.App.Diagnostics;
 using Lcc.App.ViewModels;
 using Lcc.App.Views;
 using Lcc.Contracts;
@@ -96,32 +98,29 @@ public partial class App : Application
 
             _serviceProvider = services.BuildServiceProvider();
 
-            // Initialize database
-            var dataStore = _serviceProvider.GetRequiredService<IAppDataStore>();
-            try
-            {
-                dataStore.InitializeAsync().GetAwaiter().GetResult();
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Database initialization failed: {ex.Message}");
-            }
+            AppDiagnostics.Configure(_serviceProvider.GetRequiredService<ILoggerFactory>());
+            var logger = AppDiagnostics.CreateLogger<App>();
+            RegisterGlobalExceptionHandlers(logger);
 
-            // Start telemetry sampling
+            // Storage is initialized before any view model starts polling it, otherwise the
+            // dashboard queries tables that do not exist yet.
+            var dataStore = _serviceProvider.GetRequiredService<IAppDataStore>();
+            var dbManager = _serviceProvider.GetRequiredService<DatabaseManager>();
+            var storageFailure = InitializeStorage(logger, dataStore, dbManager);
+
+            // Sampling starts before the view models are built: the dashboard snapshots
+            // TelemetrySamplingService.IsRunning in its constructor.
             _samplingService = _serviceProvider.GetRequiredService<TelemetrySamplingService>();
             _samplingService.Start();
 
             _mainViewModel = _serviceProvider.GetRequiredService<MainViewModel>();
-            // Ensure database tables are created before telemetry sampling starts
-            var dbManager = _serviceProvider.GetRequiredService<DatabaseManager>();
-            dbManager.InitializeAsync().GetAwaiter().GetResult();
-            _mainViewModel.InitializeAsync().ContinueWith(t =>
+            if (storageFailure != null)
             {
-                if (t.IsFaulted)
-                {
-                    Console.WriteLine($"ViewModel initialization failed: {t.Exception?.GetBaseException().Message}");
-                }
-            });
+                _mainViewModel.StartupErrorText = storageFailure;
+                _mainViewModel.Dashboard.DashboardStatusText = storageFailure;
+            }
+
+            AppDiagnostics.Observe(_mainViewModel.InitializeAsync(), nameof(App), "View model initialization");
 
             desktop.MainWindow = new MainWindow
             {
@@ -130,15 +129,63 @@ public partial class App : Application
 
             desktop.Exit += async (sender, args) =>
             {
-                if (_samplingService != null)
+                // This handler is async void: a fault here would otherwise crash the process on exit.
+                try
                 {
-                    await _samplingService.StopAsync();
+                    if (_samplingService != null)
+                    {
+                        await _samplingService.StopAsync();
+                    }
+                    _mainViewModel?.Dashboard.Dispose();
+                    _mainViewModel?.Benchmarks.Dispose();
                 }
-                _mainViewModel?.Dashboard.Dispose();
-                _mainViewModel?.Benchmarks.Dispose();
+                catch (Exception exception)
+                {
+                    logger.LogError(exception, "Shutdown cleanup failed.");
+                }
             };
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private static void RegisterGlobalExceptionHandlers(ILogger logger)
+    {
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            if (args.ExceptionObject is Exception exception)
+            {
+                logger.LogCritical(exception, "Unhandled exception (terminating: {IsTerminating}).", args.IsTerminating);
+            }
+            else
+            {
+                logger.LogCritical("Unhandled non-exception fault (terminating: {IsTerminating}).", args.IsTerminating);
+            }
+        };
+
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            logger.LogError(args.Exception, "Unobserved background task exception.");
+            args.SetObserved();
+        };
+    }
+
+    /// <summary>
+    /// Initializes both storage layers and returns a user-facing message when either fails,
+    /// so a broken database surfaces in the UI instead of only failing later reads and writes.
+    /// </summary>
+    private static string? InitializeStorage(ILogger logger, IAppDataStore dataStore, DatabaseManager databaseManager)
+    {
+        try
+        {
+            dataStore.InitializeAsync().GetAwaiter().GetResult();
+            databaseManager.InitializeAsync().GetAwaiter().GetResult();
+            return null;
+        }
+        catch (Exception exception)
+        {
+            logger.LogCritical(exception, "Database initialization failed; history and audit features are unavailable.");
+            return $"Database initialization failed: {exception.Message}. History and audit features are unavailable.";
+        }
     }
 }

@@ -10,6 +10,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Lcc.Contracts;
 
 namespace Lcc.Benchmarks;
@@ -21,6 +23,7 @@ public class ForgeCoreOpenAiBenchmarkRunner : IBenchmarkRunner
 {
     private readonly HttpClient _httpClient;
     private readonly NvidiaPowerMeter _powerMeter;
+    private readonly ILogger<ForgeCoreOpenAiBenchmarkRunner> _logger;
     private readonly string _baseUrl;
 
     public string RuntimeName => "ForgeCore Server (/v1)";
@@ -28,10 +31,12 @@ public class ForgeCoreOpenAiBenchmarkRunner : IBenchmarkRunner
     public ForgeCoreOpenAiBenchmarkRunner(
         HttpClient httpClient,
         NvidiaPowerMeter powerMeter,
-        string baseUrl = "http://127.0.0.1:5271/v1")
+        string baseUrl = "http://127.0.0.1:5271/v1",
+        ILogger<ForgeCoreOpenAiBenchmarkRunner>? logger = null)
     {
         _httpClient = httpClient;
         _powerMeter = powerMeter;
+        _logger = logger ?? NullLogger<ForgeCoreOpenAiBenchmarkRunner>.Instance;
         _baseUrl = (Environment.GetEnvironmentVariable("FORGECORE_BENCHMARK_ENDPOINT") ?? baseUrl).TrimEnd('/');
     }
 
@@ -88,6 +93,7 @@ public class ForgeCoreOpenAiBenchmarkRunner : IBenchmarkRunner
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            _logger.LogError(ex, "Benchmark {Definition} failed against {BaseUrl}.", definition.Id, _baseUrl);
             result.Status = BenchmarkRunStatus.Failed;
             result.Error = ex.Message;
             result.FinishedAt = DateTime.UtcNow;
@@ -243,9 +249,10 @@ public class ForgeCoreOpenAiBenchmarkRunner : IBenchmarkRunner
                 }
             }
         }
-        catch
+        catch (Exception exception) when (exception is not OperationCanceledException)
         {
             // Offline; return empty.
+            _logger.LogDebug(exception, "Could not list models from {BaseUrl}.", _baseUrl);
         }
 
         return models.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(model => model).ToList();

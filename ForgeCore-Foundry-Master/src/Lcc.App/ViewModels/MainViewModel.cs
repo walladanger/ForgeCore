@@ -25,6 +25,9 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty]
     private string _configDirectory = "";
 
+    [ObservableProperty]
+    private string _startupErrorText = "";
+
     public MainViewModel(
         DashboardViewModel dashboard,
         ConfigurationViewModel configuration,

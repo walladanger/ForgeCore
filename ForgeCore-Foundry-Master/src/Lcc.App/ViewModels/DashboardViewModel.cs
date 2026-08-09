@@ -16,7 +16,9 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
 using Lcc.App;
+using Lcc.App.Diagnostics;
 using Lcc.App.Controls;
 using Lcc.Benchmarks;
 using Lcc.Contracts;
@@ -41,6 +43,7 @@ public partial class DashboardViewModel : ViewModelBase
     private readonly CodexAgentAdapter _codexAdapter;
     private readonly BenchmarkService _benchmarkService;
     private readonly IEnumerable<IHardwareInventoryProvider> _inventoryProviders;
+    private readonly ILogger<DashboardViewModel> _logger;
     private readonly CancellationTokenSource _cts = new();
     private readonly HttpClient _httpClient = new() { Timeout = TimeSpan.FromSeconds(2) };
     private int _optionalPanelCursor;
@@ -233,13 +236,15 @@ public partial class DashboardViewModel : ViewModelBase
         OllamaRuntimeAdapter ollamaAdapter,
         CodexAgentAdapter codexAdapter,
         BenchmarkService benchmarkService,
-        IEnumerable<IHardwareInventoryProvider> inventoryProviders)
+        IEnumerable<IHardwareInventoryProvider> inventoryProviders,
+        ILogger<DashboardViewModel> logger)
     {
         _samplingService = samplingService;
         _ollamaAdapter = ollamaAdapter;
         _codexAdapter = codexAdapter;
         _benchmarkService = benchmarkService;
         _inventoryProviders = inventoryProviders;
+        _logger = logger;
 
         _isSampling = _samplingService.IsRunning;
         _statusText = _isSampling ? "Sampling Active" : "Sampling Paused";
@@ -251,10 +256,19 @@ public partial class DashboardViewModel : ViewModelBase
         RestoreProfile(ActiveProfileName);
         _samplingService.SamplesReceived += OnSamplesReceived;
 
-        Task.Run(InitializeHardwareInfoAsync);
-        Task.Run(StartDiscoveryPollingLoop);
-        Task.Run(StartInferenceTelemetryPollingLoop);
-        Task.Run(StartBenchmarkHistoryPollingLoop);
+        StartBackgroundWork(InitializeHardwareInfoAsync, "Hardware inventory discovery");
+        StartBackgroundWork(StartDiscoveryPollingLoop, "Runtime discovery polling");
+        StartBackgroundWork(StartInferenceTelemetryPollingLoop, "Inference telemetry polling");
+        StartBackgroundWork(StartBenchmarkHistoryPollingLoop, "Benchmark history polling");
+    }
+
+    /// <summary>
+    /// Runs a background loop and logs any fault, so a dashboard feed that dies is diagnosable
+    /// instead of leaving stale values on screen with no trace.
+    /// </summary>
+    private void StartBackgroundWork(Func<Task> work, string description)
+    {
+        AppDiagnostics.Observe(Task.Run(work), nameof(DashboardViewModel), description);
     }
 
     private void BuildSensorPanels()
@@ -585,9 +599,11 @@ public partial class DashboardViewModel : ViewModelBase
                 }
                 RefreshSensorPanels();
             }
-            catch
+            catch (Exception exception)
             {
-                // Soft fail on inventory errors
+                _logger.LogWarning(exception, "Hardware inventory provider {Provider} failed.", provider.GetType().Name);
+                Dispatcher.UIThread.Post(() =>
+                    DashboardStatusText = $"Hardware inventory from {provider.GetType().Name} is unavailable: {exception.Message}");
             }
         }
     }
@@ -596,44 +612,57 @@ public partial class DashboardViewModel : ViewModelBase
     {
         while (!_cts.Token.IsCancellationRequested)
         {
-            bool ollamaOnline = await _ollamaAdapter.CheckOnlineAsync(_cts.Token);
-            var loadedModels = await _ollamaAdapter.GetLoadedModelsAsync(_cts.Token);
-            bool codexInstalled = _codexAdapter.IsInstalled();
-            string ollamaMem = "";
-            if (ollamaOnline)
+            try
             {
-                var pid = Lcc.Configuration.OllamaConfigurationHandler.FindOllamaProcessId();
-                if (pid.HasValue)
+                bool ollamaOnline = await _ollamaAdapter.CheckOnlineAsync(_cts.Token);
+                var loadedModels = await _ollamaAdapter.GetLoadedModelsAsync(_cts.Token);
+                bool codexInstalled = _codexAdapter.IsInstalled();
+                string ollamaMem = "";
+                if (ollamaOnline)
                 {
-                    try
+                    var pid = Lcc.Configuration.OllamaConfigurationHandler.FindOllamaProcessId();
+                    if (pid.HasValue)
                     {
-                        using var p = System.Diagnostics.Process.GetProcessById(pid.Value);
-                        ollamaMem = $"  {Math.Round(p.WorkingSet64 / (1024.0 * 1024.0))} MB RSS";
-                    }
-                    catch
-                    {
-                        // Process may have exited between check and lookup.
+                        try
+                        {
+                            using var p = System.Diagnostics.Process.GetProcessById(pid.Value);
+                            ollamaMem = $"  {Math.Round(p.WorkingSet64 / (1024.0 * 1024.0))} MB RSS";
+                        }
+                        catch (Exception exception)
+                        {
+                            // Process may have exited between check and lookup.
+                            _logger.LogDebug(exception, "Could not read memory usage for Ollama process {ProcessId}.", pid.Value);
+                        }
                     }
                 }
-            }
 
-            Dispatcher.UIThread.Post(() =>
+                Dispatcher.UIThread.Post(() =>
+                {
+                    OllamaStatus = ollamaOnline ? "Online" : "Offline";
+                    OllamaLoadedModel = ollamaOnline
+                        ? (loadedModels.Any() ? string.Join(", ", loadedModels) : "None (Idle)")
+                        : "N/A";
+                    OllamaMemory = ollamaMem;
+                    CodexStatus = codexInstalled ? "Installed" : "Not Found";
+                    LoadedModel.RuntimeName = "Ollama / ForgeCore";
+                    LoadedModel.RuntimeState = ollamaOnline ? "Online" : "Offline";
+                    LoadedModel.ModelName = OllamaLoadedModel;
+                    LoadedModel.ModelState = loadedModels.Any() ? "Running" : "Idle";
+                    LoadedModel.Endpoint = "http://127.0.0.1:5271/v1";
+                    LoadedModel.MemoryText = string.IsNullOrWhiteSpace(ollamaMem) ? "RSS unavailable" : ollamaMem.Trim();
+                    LoadedModel.HealthText = ollamaOnline ? "Backend healthy" : "Backend unavailable";
+                    LoadedModel.ContextLength = LoadedModel.ContextLength == "unknown" ? "runtime reported" : LoadedModel.ContextLength;
+                });
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                OllamaStatus = ollamaOnline ? "Online" : "Offline";
-                OllamaLoadedModel = ollamaOnline
-                    ? (loadedModels.Any() ? string.Join(", ", loadedModels) : "None (Idle)")
-                    : "N/A";
-                OllamaMemory = ollamaMem;
-                CodexStatus = codexInstalled ? "Installed" : "Not Found";
-                LoadedModel.RuntimeName = "Ollama / ForgeCore";
-                LoadedModel.RuntimeState = ollamaOnline ? "Online" : "Offline";
-                LoadedModel.ModelName = OllamaLoadedModel;
-                LoadedModel.ModelState = loadedModels.Any() ? "Running" : "Idle";
-                LoadedModel.Endpoint = "http://127.0.0.1:5271/v1";
-                LoadedModel.MemoryText = string.IsNullOrWhiteSpace(ollamaMem) ? "RSS unavailable" : ollamaMem.Trim();
-                LoadedModel.HealthText = ollamaOnline ? "Backend healthy" : "Backend unavailable";
-                LoadedModel.ContextLength = LoadedModel.ContextLength == "unknown" ? "runtime reported" : LoadedModel.ContextLength;
-            });
+                _logger.LogWarning(exception, "Runtime discovery poll failed; the loop keeps running.");
+                Dispatcher.UIThread.Post(() =>
+                {
+                    OllamaStatus = "Unknown";
+                    LoadedModel.HealthText = $"Discovery failed: {exception.Message}";
+                });
+            }
 
             try
             {
@@ -663,8 +692,9 @@ public partial class DashboardViewModel : ViewModelBase
                     Dispatcher.UIThread.Post(() => ApplyInferenceSnapshot(snapshot));
                 }
             }
-            catch
+            catch (Exception exception) when (exception is not OperationCanceledException)
             {
+                _logger.LogDebug(exception, "ForgeCore proxy telemetry poll failed.");
                 Dispatcher.UIThread.Post(() =>
                 {
                     LlmSummaryText = "ForgeCore proxy telemetry is waiting for the server or the first /v1 request.";
@@ -744,11 +774,12 @@ public partial class DashboardViewModel : ViewModelBase
                 var runs = await _benchmarkService.GetRecentRunsAsync(50, _cts.Token);
                 Dispatcher.UIThread.Post(() => ApplyBenchmarkHistory(runs));
             }
-            catch
+            catch (Exception exception) when (exception is not OperationCanceledException)
             {
+                _logger.LogWarning(exception, "Benchmark history poll failed.");
                 Dispatcher.UIThread.Post(() =>
                 {
-                    BenchmarkSummaryText = "Benchmark history is unavailable right now.";
+                    BenchmarkSummaryText = $"Benchmark history is unavailable right now: {exception.Message}";
                 });
             }
 
@@ -1189,6 +1220,7 @@ public partial class DashboardViewModel : ViewModelBase
         }
         catch (Exception ex)
         {
+            _logger.LogWarning(ex, "Could not restore dashboard profile {Profile}.", profileName);
             DashboardStatusText = $"Could not restore dashboard profile: {ex.Message}";
         }
         finally
@@ -1206,9 +1238,10 @@ public partial class DashboardViewModel : ViewModelBase
                 var path = Path.Combine(GetDashboardSettingsDirectory(), $"{SanitizeFileName(ActiveProfileName)}.json");
                 await File.WriteAllTextAsync(path, JsonSerializer.Serialize(CreateCurrentProfile(), JsonOptions), _cts.Token);
             }
-            catch
+            catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 // Layout auto-save is best effort; explicit Save Profile reports errors through the UI path.
+                _logger.LogWarning(exception, "Dashboard layout auto-save failed for profile {Profile}.", ActiveProfileName);
             }
         });
     }
@@ -1227,9 +1260,10 @@ public partial class DashboardViewModel : ViewModelBase
                 }
             }
         }
-        catch
+        catch (Exception exception)
         {
             // Profile discovery should never block the live dashboard.
+            _logger.LogWarning(exception, "Could not enumerate saved dashboard profiles.");
         }
     }
 

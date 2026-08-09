@@ -36,7 +36,28 @@ public class TelemetrySamplingService
 
         _logger.LogInformation("Starting telemetry sampling service with interval {Interval}", Interval);
         _cts = new CancellationTokenSource();
-        _runTask = Task.Run(() => RunLoopAsync(_cts.Token), _cts.Token);
+        _runTask = Task.Run(() => RunLoopWithFaultLoggingAsync(_cts.Token), _cts.Token);
+    }
+
+    /// <summary>
+    /// StopAsync may never be called, so a fault that ends the loop is logged here rather than
+    /// staying hidden in the task until it is awaited.
+    /// </summary>
+    private async Task RunLoopWithFaultLoggingAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await RunLoopAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            _logger.LogCritical(exception, "Telemetry sampling loop stopped because of an unhandled error.");
+            throw;
+        }
     }
 
     public async Task StopAsync()
