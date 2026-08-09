@@ -44,11 +44,13 @@ app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
     }
 
     context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+
+    // The exception message can carry internal paths and endpoints, so it stays in the log only.
     await context.Response.WriteAsJsonAsync(new
     {
         error = new
         {
-            message = feature?.Error.Message ?? "Unexpected server error.",
+            message = "Unexpected server error. See the ForgeCore server log for details.",
             type = "forgecore_internal_error"
         }
     });

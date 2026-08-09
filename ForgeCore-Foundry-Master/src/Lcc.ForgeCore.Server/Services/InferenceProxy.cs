@@ -184,9 +184,10 @@ public sealed class InferenceProxy
                 streaming = stream.ValueKind == JsonValueKind.True;
             }
         }
-        catch (JsonException)
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException)
         {
-            // Non-JSON requests can still be proxied; they just do not contribute model metadata.
+            // Non-JSON or unexpectedly shaped requests can still be proxied; they just do not
+            // contribute model metadata.
         }
     }
 
@@ -253,7 +254,7 @@ public sealed class InferenceProxy
             }
             return true;
         }
-        catch (JsonException)
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException)
         {
             return false;
         }

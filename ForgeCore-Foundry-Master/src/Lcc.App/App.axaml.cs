@@ -108,15 +108,17 @@ public partial class App : Application
             var dbManager = _serviceProvider.GetRequiredService<DatabaseManager>();
             var storageFailure = InitializeStorage(logger, dataStore, dbManager);
 
+            // Sampling starts before the view models are built: the dashboard snapshots
+            // TelemetrySamplingService.IsRunning in its constructor.
+            _samplingService = _serviceProvider.GetRequiredService<TelemetrySamplingService>();
+            _samplingService.Start();
+
             _mainViewModel = _serviceProvider.GetRequiredService<MainViewModel>();
             if (storageFailure != null)
             {
                 _mainViewModel.StartupErrorText = storageFailure;
                 _mainViewModel.Dashboard.DashboardStatusText = storageFailure;
             }
-
-            _samplingService = _serviceProvider.GetRequiredService<TelemetrySamplingService>();
-            _samplingService.Start();
 
             AppDiagnostics.Observe(_mainViewModel.InitializeAsync(), nameof(App), "View model initialization");
 
