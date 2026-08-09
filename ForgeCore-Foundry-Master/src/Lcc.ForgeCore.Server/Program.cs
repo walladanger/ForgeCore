@@ -1,4 +1,6 @@
+using System.Collections;
 using ForgeCore.Server.Models;
+using ForgeCore.Server.Security;
 using ForgeCore.Server.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -23,12 +25,19 @@ builder.Services
     });
 
 var configStore = new ForgeCoreConfigStore(builder.Environment);
-builder.WebHost.UseUrls(
-    Environment.GetEnvironmentVariable("FORGECORE_URLS")
-    ?? configStore.ListenUrl);
+var listenUrls = Environment.GetEnvironmentVariable("FORGECORE_URLS") ?? configStore.ListenUrl;
+var security = ForgeCoreSecurityOptions.Create(
+    listenUrls,
+    Environment.GetEnvironmentVariables()
+        .Cast<DictionaryEntry>()
+        .ToDictionary(entry => (string)entry.Key, entry => entry.Value as string));
+builder.WebHost.UseUrls(listenUrls);
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = security.MaxRequestBytes);
 builder.Services.AddSingleton(configStore);
+builder.Services.AddSingleton(security);
 
 var app = builder.Build();
+app.UseMiddleware<ForgeCoreSecurityMiddleware>(security);
 app.UseDefaultFiles();
 app.UseStaticFiles();
 

@@ -51,6 +51,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Lcc.Benchmarks.Tests", "..\
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Lcc.ForgeCore.Server", "Lcc.ForgeCore.Server\Lcc.ForgeCore.Server.csproj", "{1AA62B4B-7788-4594-8E13-192AB8CCCE57}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Lcc.ForgeCore.Server.Tests", "..\tests\Lcc.ForgeCore.Server.Tests\Lcc.ForgeCore.Server.Tests.csproj", "{C60BBCB2-6A1D-4991-8300-E33D9163E9F2}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -349,6 +351,18 @@ Global
 		{1AA62B4B-7788-4594-8E13-192AB8CCCE57}.Release|x64.Build.0 = Release|Any CPU
 		{1AA62B4B-7788-4594-8E13-192AB8CCCE57}.Release|x86.ActiveCfg = Release|Any CPU
 		{1AA62B4B-7788-4594-8E13-192AB8CCCE57}.Release|x86.Build.0 = Release|Any CPU
+		{C60BBCB2-6A1D-4991-8300-E33D9163E9F2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C60BBCB2-6A1D-4991-8300-E33D9163E9F2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C60BBCB2-6A1D-4991-8300-E33D9163E9F2}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{C60BBCB2-6A1D-4991-8300-E33D9163E9F2}.Debug|x64.Build.0 = Debug|Any CPU
+		{C60BBCB2-6A1D-4991-8300-E33D9163E9F2}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{C60BBCB2-6A1D-4991-8300-E33D9163E9F2}.Debug|x86.Build.0 = Debug|Any CPU
+		{C60BBCB2-6A1D-4991-8300-E33D9163E9F2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C60BBCB2-6A1D-4991-8300-E33D9163E9F2}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C60BBCB2-6A1D-4991-8300-E33D9163E9F2}.Release|x64.ActiveCfg = Release|Any CPU
+		{C60BBCB2-6A1D-4991-8300-E33D9163E9F2}.Release|x64.Build.0 = Release|Any CPU
+		{C60BBCB2-6A1D-4991-8300-E33D9163E9F2}.Release|x86.ActiveCfg = Release|Any CPU
+		{C60BBCB2-6A1D-4991-8300-E33D9163E9F2}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

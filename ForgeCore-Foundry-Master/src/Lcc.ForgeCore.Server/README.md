@@ -34,4 +34,15 @@ The configuration is stored in `forgecore.json`. `FORGECORE_CONFIG` can point to
 - `POST /v1/completions`
 - `POST /v1/embeddings`
 
-The server binds to localhost by default. Authentication and remote-network hardening are still required before exposing it beyond the local machine.
+## Security
+
+The control-plane API can launch local processes, so it is protected as follows.
+
+- The server binds to loopback by default. A loopback listener only answers requests whose `Host` header is a loopback name, which blocks DNS-rebinding attacks from a browser.
+- Binding to a non-loopback address (for example `FORGECORE_URLS=http://0.0.0.0:5271`) requires `FORGECORE_API_KEY`; the server refuses to start otherwise.
+- When `FORGECORE_API_KEY` is set, `/api/*` and `/v1/*` require `X-ForgeCore-Key: <key>` or `Authorization: Bearer <key>`. `/health` and the console stay open. The web console prompts for the key and stores it in `localStorage`.
+- State-changing `/api/*` requests carrying a cross-origin `Origin` header are rejected.
+- A ForgeCore bearer key is never forwarded to the inference backend; any other `Authorization` header still is.
+- Request bodies are capped at 32 MB, overridable with `FORGECORE_MAX_REQUEST_BYTES`.
+
+Runtime definitions are validated on write: the id must match the route and `[A-Za-z0-9._-]{1,64}`, the base URL must be `http`/`https` without embedded credentials, and the health path must stay relative to the base URL.

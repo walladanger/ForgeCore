@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using ForgeCore.Server.Models;
+using ForgeCore.Server.Security;
 
 namespace ForgeCore.Server.Services;
 
@@ -18,15 +19,18 @@ public sealed class InferenceProxy
     private readonly ForgeCoreConfigStore _configStore;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly InferenceTelemetryService _telemetry;
+    private readonly ForgeCoreSecurityOptions _security;
 
     public InferenceProxy(
         ForgeCoreConfigStore configStore,
         IHttpClientFactory httpClientFactory,
-        InferenceTelemetryService telemetry)
+        InferenceTelemetryService telemetry,
+        ForgeCoreSecurityOptions security)
     {
         _configStore = configStore;
         _httpClientFactory = httpClientFactory;
         _telemetry = telemetry;
+        _security = security;
     }
 
     public async Task ProxyAsync(HttpContext context, string route, CancellationToken cancellationToken)
@@ -51,8 +55,24 @@ public sealed class InferenceProxy
         var streaming = false;
         if (context.Request.ContentLength is > 0 || context.Request.Headers.ContainsKey("Transfer-Encoding"))
         {
+            if (context.Request.ContentLength > _security.MaxRequestBytes)
+            {
+                context.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
+                return;
+            }
+
             using var body = new MemoryStream();
-            await context.Request.Body.CopyToAsync(body, cancellationToken);
+            try
+            {
+                await context.Request.Body
+                    .CopyToAsync(new BoundedStream(body, _security.MaxRequestBytes), cancellationToken);
+            }
+            catch (InvalidOperationException)
+            {
+                context.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
+                return;
+            }
+
             requestBody = body.ToArray();
             TryReadRequestShape(requestBody, out modelName, out streaming);
             request.Content = new ByteArrayContent(requestBody);
@@ -62,7 +82,9 @@ public sealed class InferenceProxy
             }
         }
 
-        if (context.Request.Headers.TryGetValue("Authorization", out var authorization))
+        // The caller may have authenticated to ForgeCore itself; that credential must not reach the backend.
+        if (context.Request.Headers.TryGetValue("Authorization", out var authorization) &&
+            !IsForgeCoreCredential(authorization.ToString()))
         {
             request.Headers.TryAddWithoutValidation("Authorization", authorization.ToArray());
         }
@@ -151,6 +173,58 @@ public sealed class InferenceProxy
         }
 
         return usage;
+    }
+
+    private bool IsForgeCoreCredential(string authorization) =>
+        _security.ApiKey is not null &&
+        authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(authorization[7..].Trim(), _security.ApiKey, StringComparison.Ordinal);
+
+    private sealed class BoundedStream : Stream
+    {
+        private readonly Stream _inner;
+        private readonly long _limit;
+        private long _written;
+
+        public BoundedStream(Stream inner, long limit)
+        {
+            _inner = inner;
+            _limit = limit;
+        }
+
+        public override bool CanRead => false;
+        public override bool CanSeek => false;
+        public override bool CanWrite => true;
+        public override long Length => _inner.Length;
+        public override long Position { get => _inner.Position; set => throw new NotSupportedException(); }
+        public override void Flush() => _inner.Flush();
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count) =>
+            Write(buffer.AsSpan(offset, count));
+
+        public override void Write(ReadOnlySpan<byte> buffer)
+        {
+            Track(buffer.Length);
+            _inner.Write(buffer);
+        }
+
+        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            Track(buffer.Length);
+            return _inner.WriteAsync(buffer, cancellationToken);
+        }
+
+        private void Track(int count)
+        {
+            _written += count;
+            if (_written > _limit)
+            {
+                throw new InvalidOperationException("Request body exceeds the configured ForgeCore limit.");
+            }
+        }
     }
 
     private static void TryReadRequestShape(byte[] body, out string modelName, out bool streaming)

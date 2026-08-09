@@ -61,10 +61,7 @@ public sealed class ForgeCoreConfigStore
 
     public async Task<bool> UpdateRuntimeAsync(string runtimeId, RuntimeDefinition updated, CancellationToken cancellationToken)
     {
-        if (!string.Equals(runtimeId, updated.Id, StringComparison.OrdinalIgnoreCase) ||
-            string.IsNullOrWhiteSpace(updated.Id) ||
-            !Uri.TryCreate(updated.BaseUrl, UriKind.Absolute, out var endpoint) ||
-            endpoint.Scheme is not ("http" or "https"))
+        if (!RuntimeDefinitionValidator.IsValid(runtimeId, updated))
         {
             return false;
         }

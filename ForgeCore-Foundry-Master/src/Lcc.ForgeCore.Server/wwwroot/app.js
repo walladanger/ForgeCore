@@ -7,14 +7,33 @@ const cancelButton = document.querySelector("#cancel-button");
 let runtimes = [];
 let editingRuntime = null;
 
-async function request(url, options = {}) {
-  const response = await fetch(url, {
-    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+const API_KEY_STORAGE = "forgecore.apiKey";
+
+function apiKeyHeaders() {
+  const key = window.localStorage.getItem(API_KEY_STORAGE);
+  return key ? { "X-ForgeCore-Key": key } : {};
+}
+
+async function send(url, options) {
+  return fetch(url, {
+    headers: { "Content-Type": "application/json", ...apiKeyHeaders(), ...(options.headers || {}) },
     ...options
   });
+}
+
+async function request(url, options = {}) {
+  let response = await send(url, options);
+  if (response.status === 401) {
+    const key = window.prompt("ForgeCore API key");
+    if (key) {
+      window.localStorage.setItem(API_KEY_STORAGE, key);
+      response = await send(url, options);
+    }
+  }
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(body.error || body.message || `Request failed (${response.status})`);
+    const error = body.error && typeof body.error === "object" ? body.error.message : body.error;
+    throw new Error(error || body.message || `Request failed (${response.status})`);
   }
   return response.status === 204 ? null : response.json();
 }
