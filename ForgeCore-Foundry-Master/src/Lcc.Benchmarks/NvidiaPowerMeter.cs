@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Lcc.Contracts;
+using Lcc.Core.Diagnostics;
 
 namespace Lcc.Benchmarks;
 
@@ -151,25 +151,12 @@ public class NvidiaPowerMeter
 
     public async Task<double?> ReadPowerAsync(CancellationToken cancellationToken)
     {
-        try
-        {
-            using var process = new Process();
-            process.StartInfo.FileName = "nvidia-smi";
-            process.StartInfo.Arguments = "--query-gpu=power.draw --format=csv,noheader,nounits";
-            process.StartInfo.UseShellExecute = false;
-            process.StartInfo.RedirectStandardOutput = true;
-            process.StartInfo.CreateNoWindow = true;
-            process.Start();
+        var output = await NvidiaSmi.QueryAsync(
+            "--query-gpu=power.draw --format=csv,noheader,nounits",
+            timeout: null,
+            cancellationToken);
 
-            var output = await process.StandardOutput.ReadToEndAsync(cancellationToken);
-            await process.WaitForExitAsync(cancellationToken);
-
-            return ParsePowerOutput(output);
-        }
-        catch
-        {
-            return null;
-        }
+        return ParsePowerOutput(output);
     }
 
     /// <summary>

@@ -9,6 +9,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Lcc.Contracts;
+using Lcc.Core.Serialization;
+using Lcc.Core.Text;
 
 namespace Lcc.Benchmarks;
 
@@ -177,8 +179,8 @@ public class BenchmarkService
         {
             lines.Add(string.Join(",",
                 r.StartedAt.ToString("o"),
-                CsvEscape(r.DefinitionName),
-                CsvEscape(r.Model),
+                CsvText.Escape(r.DefinitionName),
+                CsvText.Escape(r.Model),
                 r.RunNumber,
                 r.PromptTokens,
                 r.GeneratedTokens,
@@ -190,7 +192,7 @@ public class BenchmarkService
                 r.IdleBaselineWatts?.ToString("0.###", CultureInfo.InvariantCulture) ?? "",
                 r.EnergyWattHours.ToString("0.######", CultureInfo.InvariantCulture),
                 r.AttributedEnergyWattHours.ToString("0.######", CultureInfo.InvariantCulture),
-                CsvEscape(r.PowerSource),
+                CsvText.Escape(r.PowerSource),
                 r.RatePerKwhUsd.ToString("0.#######", CultureInfo.InvariantCulture),
                 r.EstimatedCostUsd.ToString("0.#######", CultureInfo.InvariantCulture)));
         }
@@ -206,21 +208,6 @@ public class BenchmarkService
         _logger.LogInformation("Exported {Count} benchmark runs to {Path}", completed.Count, filePath);
         return filePath;
     }
-
-    private static string CsvEscape(string value)
-    {
-        if (value.Contains(',') || value.Contains('"') || value.Contains('\n') || value.Contains('\r'))
-        {
-            return "\"" + value.Replace("\"", "\"\"") + "\"";
-        }
-        return value;
-    }
-
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-    };
 
     /// <summary>
     /// Exports runs as a self-describing JSON bundle with machine metadata
@@ -241,7 +228,7 @@ public class BenchmarkService
             Runs = completed
         };
 
-        var json = JsonSerializer.Serialize(bundle, JsonOptions);
+        var json = JsonSerializer.Serialize(bundle, JsonDefaults.CamelCaseIndented);
         var preamble = Encoding.UTF8.GetPreamble();
         await using (var stream = File.Create(filePath))
         {
@@ -263,7 +250,7 @@ public class BenchmarkService
         CancellationToken cancellationToken = default)
     {
         var json = await File.ReadAllTextAsync(filePath, cancellationToken);
-        var bundle = JsonSerializer.Deserialize<BenchmarkExportBundle>(json, JsonOptions);
+        var bundle = JsonSerializer.Deserialize<BenchmarkExportBundle>(json, JsonDefaults.CamelCaseIndented);
         if (bundle?.Runs == null || bundle.Runs.Count == 0)
         {
             _logger.LogWarning("Import file {Path} contained no runs", filePath);

@@ -100,18 +100,9 @@ public class ForgeCoreServerConfigurationHandler : IConfigurationTransactionHand
     public Task<ConfigurationChangeReport> PreflightAsync(string settingKey, string requestedValue, CancellationToken cancellationToken)
     {
         var report = new ConfigurationChangeReport(settingKey, requestedValue);
-        var descriptor = SupportedSettings.FirstOrDefault(s => s.Key == settingKey);
-        if (descriptor == null)
+        if (!ConfigurationHandlerSupport.TryValidate(
+                SupportedSettings, settingKey, requestedValue, report, $"Setting '{settingKey}' is not supported.", out _))
         {
-            report.State = ConfigurationChangeState.Unsupported;
-            report.Message = $"Setting '{settingKey}' is not supported.";
-            return Task.FromResult(report);
-        }
-
-        if (!descriptor.IsValidValue(requestedValue, out var error))
-        {
-            report.State = ConfigurationChangeState.Failed;
-            report.Message = error ?? "Invalid value.";
             return Task.FromResult(report);
         }
 
@@ -153,19 +144,15 @@ public class ForgeCoreServerConfigurationHandler : IConfigurationTransactionHand
 
     public Task<ConfigurationChangeReport> ReadbackAsync(string settingKey, string requestedValue, CancellationToken cancellationToken)
     {
-        var effective = GetCurrentEffectiveValue(settingKey);
-        return Task.FromResult(new ConfigurationChangeReport(settingKey, requestedValue)
-        {
-            SavedValue = requestedValue,
-            EffectiveValue = effective,
-            VerifiedValue = string.Equals(requestedValue, effective, StringComparison.OrdinalIgnoreCase) ? effective : null,
-            State = string.Equals(requestedValue, effective, StringComparison.OrdinalIgnoreCase)
-                ? ConfigurationChangeState.Verified
-                : ConfigurationChangeState.Saved,
-            Message = string.Equals(requestedValue, effective, StringComparison.OrdinalIgnoreCase)
-                ? "Verified from ForgeCore settings."
-                : $"Saved ({requestedValue}); effective value is '{effective}'."
-        });
+        var report = new ConfigurationChangeReport(settingKey, requestedValue);
+        ConfigurationHandlerSupport.ReportEnvironmentReadback(
+            report,
+            requestedValue,
+            GetCurrentEffectiveValue(settingKey),
+            "Verified from ForgeCore settings.",
+            (requested, effective) => $"Saved ({requested}); effective value is '{effective}'.");
+
+        return Task.FromResult(report);
     }
 
     public Task<ConfigurationChangeReport> RollbackAsync(string settingKey, CancellationToken cancellationToken)
@@ -185,13 +172,7 @@ public class ForgeCoreServerConfigurationHandler : IConfigurationTransactionHand
     {
         try
         {
-            var endpoint = GetCurrentEffectiveValue(SettingRuntimeEndpoint);
-            if (string.IsNullOrWhiteSpace(endpoint))
-            {
-                endpoint = SupportedSettings.First(s => s.Key == SettingRuntimeEndpoint).DefaultValue ?? "";
-            }
-
-            var response = await _httpClient.GetAsync(endpoint.TrimEnd('/') + "/models", cancellationToken);
+            var response = await _httpClient.GetAsync(ResolveRuntimeEndpoint() + "/models", cancellationToken);
             return response.IsSuccessStatusCode;
         }
         catch
@@ -204,12 +185,6 @@ public class ForgeCoreServerConfigurationHandler : IConfigurationTransactionHand
     {
         try
         {
-            var endpoint = GetCurrentEffectiveValue(SettingRuntimeEndpoint);
-            if (string.IsNullOrWhiteSpace(endpoint))
-            {
-                endpoint = SupportedSettings.First(s => s.Key == SettingRuntimeEndpoint).DefaultValue ?? "";
-            }
-
             var model = GetCurrentEffectiveValue(SettingSelectedModel);
             if (string.IsNullOrWhiteSpace(model))
             {
@@ -218,13 +193,24 @@ public class ForgeCoreServerConfigurationHandler : IConfigurationTransactionHand
 
             var payload = JsonSerializer.Serialize(new { model, prompt = "Say 'ok'.", stream = false });
             using var content = new StringContent(payload, System.Text.Encoding.UTF8, "application/json");
-            var response = await _httpClient.PostAsync(endpoint.TrimEnd('/') + "/chat/completions", content, cancellationToken);
+            var response = await _httpClient.PostAsync(ResolveRuntimeEndpoint() + "/chat/completions", content, cancellationToken);
             return response.IsSuccessStatusCode;
         }
         catch
         {
             return false;
         }
+    }
+
+    private static string ResolveRuntimeEndpoint()
+    {
+        var endpoint = GetCurrentEffectiveValue(SettingRuntimeEndpoint);
+        if (string.IsNullOrWhiteSpace(endpoint))
+        {
+            endpoint = SupportedSettings.First(s => s.Key == SettingRuntimeEndpoint).DefaultValue ?? "";
+        }
+
+        return endpoint.TrimEnd('/');
     }
 
     public IReadOnlyList<RuntimeEndpointDescriptor> GetRuntimeInventory() => _runtimeInventory;
@@ -236,26 +222,19 @@ public class ForgeCoreServerConfigurationHandler : IConfigurationTransactionHand
     }
 
     public static void ApplyEnvironmentVariable(string name, string value)
-    {
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            return;
-        }
-
-        Environment.SetEnvironmentVariable(name, string.IsNullOrWhiteSpace(value) ? null : value, EnvironmentVariableTarget.User);
-    }
+        => ConfigurationHandlerSupport.ApplyEnvironmentVariable(name, value);
 
     public static string GetCurrentEffectiveValue(string settingKey)
     {
-        return settingKey switch
+        var envName = GetEnvironmentVariableName(settingKey);
+        if (string.IsNullOrEmpty(envName))
         {
-            SettingRuntimeType => Environment.GetEnvironmentVariable("FORGECORE_RUNTIME_TYPE", EnvironmentVariableTarget.User) ?? "forgecore",
-            SettingRuntimeEndpoint => Environment.GetEnvironmentVariable("FORGECORE_RUNTIME_ENDPOINT", EnvironmentVariableTarget.User) ?? "http://127.0.0.1:5271/v1",
-            SettingSelectedModel => Environment.GetEnvironmentVariable("FORGECORE_DEFAULT_MODEL", EnvironmentVariableTarget.User) ?? "",
-            SettingDataTableMode => Environment.GetEnvironmentVariable("FORGECORE_SETTINGS_TABLE_MODE", EnvironmentVariableTarget.User) ?? "detailed",
-            SettingApiBaseUrl => Environment.GetEnvironmentVariable("FORGECORE_CONTROL_PLANE_URL", EnvironmentVariableTarget.User) ?? "http://127.0.0.1:5271",
-            _ => ""
-        };
+            return "";
+        }
+
+        return Environment.GetEnvironmentVariable(envName, EnvironmentVariableTarget.User)
+            ?? ConfigurationHandlerSupport.FindDescriptor(SupportedSettings, settingKey)?.DefaultValue
+            ?? "";
     }
 
     private static string GetEnvironmentVariableName(string settingKey)

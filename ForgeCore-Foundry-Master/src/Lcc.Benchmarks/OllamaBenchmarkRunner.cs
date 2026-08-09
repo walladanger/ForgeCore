@@ -16,93 +16,25 @@ namespace Lcc.Benchmarks;
 /// Runs a benchmark definition against an Ollama endpoint, measuring time to
 /// first token, tokens per second, and (via the power meter) power/energy.
 /// </summary>
-public class OllamaBenchmarkRunner : IBenchmarkRunner
+public class OllamaBenchmarkRunner : BenchmarkRunnerBase
 {
     private readonly HttpClient _httpClient;
-    private readonly NvidiaPowerMeter _powerMeter;
     private readonly string _baseUrl;
 
-    public string RuntimeName => "Ollama";
+    public override string RuntimeName => "Ollama";
 
     public OllamaBenchmarkRunner(HttpClient httpClient, NvidiaPowerMeter powerMeter, string baseUrl = "http://localhost:11434")
+        : base(powerMeter)
     {
         _httpClient = httpClient;
-        _powerMeter = powerMeter;
         _baseUrl = baseUrl.TrimEnd('/');
     }
 
-    public async Task<BenchmarkRunResult> RunAsync(
-        BenchmarkDefinition definition,
-        string model,
-        IReadOnlyDictionary<string, string>? options,
-        CancellationToken cancellationToken)
-    {
-        var result = new BenchmarkRunResult
-        {
-            DefinitionId = definition.Id,
-            DefinitionName = definition.Name,
-            RuntimeName = RuntimeName,
-            Model = model,
-            StartedAt = DateTime.UtcNow,
-            Status = BenchmarkRunStatus.Running
-        };
-
-        // Snapshot the context used for comparison validity.
-        if (options != null)
-        {
-            foreach (var (key, value) in options)
-            {
-                result.SettingsSnapshot.Add(new SettingSnapshot { Key = key, Value = value });
-            }
-        }
-
-        var maxTokens = options != null && options.TryGetValue("num_predict", out var np) && int.TryParse(np, out var npv)
-            ? npv
-            : definition.MaxTokens ?? 128;
-        var temperature = options != null && options.TryGetValue("temperature", out var t) && double.TryParse(t, out var tv)
-            ? tv
-            : definition.Temperature ?? 0.7;
-        var keepAlive = options != null && options.TryGetValue("keep_alive", out var ka)
-            ? ka
-            : "5m";
-
-        try
-        {
-            var power = await _powerMeter.MeasureWhileAsync(
-                async ct =>
-                {
-                    await RunSingleGenerationAsync(result, definition, model, maxTokens, temperature, keepAlive, ct);
-                },
-                TimeSpan.FromMilliseconds(250),
-                TimeSpan.FromSeconds(1.5),
-                cancellationToken);
-
-            result.AvgPowerWatts = power.AvgPowerWatts;
-            result.PeakPowerWatts = power.PeakPowerWatts;
-            result.EnergyWattHours = power.EnergyWattHours;
-            result.IdleBaselineWatts = power.IdleBaselineWatts;
-            result.AttributedEnergyWattHours = power.AttributedEnergyWattHours;
-            result.PowerSource = power.Source == PowerSourceKind.DeviceTelemetry ? "DeviceTelemetry" : "Unknown";
-            result.Status = BenchmarkRunStatus.Completed;
-            result.FinishedAt = DateTime.UtcNow;
-            return result;
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            result.Status = BenchmarkRunStatus.Failed;
-            result.Error = ex.Message;
-            result.FinishedAt = DateTime.UtcNow;
-            return result;
-        }
-    }
-
-    private async Task RunSingleGenerationAsync(
+    protected override async Task GenerateAsync(
         BenchmarkRunResult result,
         BenchmarkDefinition definition,
         string model,
-        int maxTokens,
-        double temperature,
-        string keepAlive,
+        IReadOnlyDictionary<string, string>? options,
         CancellationToken cancellationToken)
     {
         var requestBody = new
@@ -112,10 +44,10 @@ public class OllamaBenchmarkRunner : IBenchmarkRunner
             stream = false,
             options = new
             {
-                num_predict = maxTokens,
-                temperature
+                num_predict = ResolveMaxTokens(definition, options),
+                temperature = ResolveTemperature(definition, options)
             },
-            keep_alive = keepAlive
+            keep_alive = ResolveOption(options, "keep_alive", "5m")
         };
 
         var stopwatch = Stopwatch.StartNew();
@@ -153,7 +85,7 @@ public class OllamaBenchmarkRunner : IBenchmarkRunner
         result.Error = string.Empty;
     }
 
-    public async Task<List<string>> GetAvailableModelsAsync(CancellationToken cancellationToken)
+    public override async Task<List<string>> GetAvailableModelsAsync(CancellationToken cancellationToken)
     {
         var models = new List<string>();
         try

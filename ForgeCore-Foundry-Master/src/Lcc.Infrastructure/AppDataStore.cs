@@ -6,13 +6,14 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
 using Lcc.Contracts;
+using Lcc.Core.Serialization;
 
 namespace Lcc.Infrastructure;
 
 public class AppDataStore : IAppDataStore
 {
     private readonly string _connectionString;
-    private readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web);
+    private readonly JsonSerializerOptions _jsonOptions = JsonDefaults.Web;
 
     public AppDataStore(string dbPath)
     {

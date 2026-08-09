@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Media;
+using Lcc.Core.Serialization;
 
 namespace Lcc.App.Themes;
 
@@ -82,7 +83,7 @@ public static class ThemeManager
     public static void SavePreset(ThemePreset preset)
     {
         Directory.CreateDirectory(PresetsDir);
-        var json = JsonSerializer.Serialize(preset, new JsonSerializerOptions { WriteIndented = true });
+        var json = JsonSerializer.Serialize(preset, JsonDefaults.Indented);
         var safeName = string.Join("_", preset.Name.Split(Path.GetInvalidFileNameChars()));
         File.WriteAllText(Path.Combine(PresetsDir, $"{safeName}.json"), json);
     }
@@ -91,7 +92,7 @@ public static class ThemeManager
     {
         preset.Name = "Custom";
         Directory.CreateDirectory(PresetsDir);
-        var json = JsonSerializer.Serialize(preset, new JsonSerializerOptions { WriteIndented = true });
+        var json = JsonSerializer.Serialize(preset, JsonDefaults.Indented);
         File.WriteAllText(CustomFile, json);
     }
 

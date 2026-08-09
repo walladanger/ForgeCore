@@ -20,6 +20,7 @@ using Lcc.App;
 using Lcc.App.Controls;
 using Lcc.Benchmarks;
 using Lcc.Contracts;
+using Lcc.Core.Text;
 using Lcc.Telemetry;
 using Lcc.Runtime.Ollama;
 using Lcc.Agent.Codex;
@@ -956,12 +957,12 @@ public partial class DashboardViewModel : ViewModelBase
         foreach (var panel in SensorPanels)
         {
             builder.AppendLine(string.Join(",",
-                Csv(panel.Title),
-                Csv(panel.Id),
+                CsvText.Quote(panel.Title),
+                CsvText.Quote(panel.Id),
                 panel.Value.ToString("0.###", CultureInfo.InvariantCulture),
-                Csv(panel.Unit),
-                Csv(panel.SensorLine),
-                Csv(panel.DetailLine)));
+                CsvText.Quote(panel.Unit),
+                CsvText.Quote(panel.SensorLine),
+                CsvText.Quote(panel.DetailLine)));
         }
 
         builder.AppendLine();
@@ -1304,8 +1305,6 @@ public partial class DashboardViewModel : ViewModelBase
         var sanitized = new string(chars).Trim();
         return string.IsNullOrWhiteSpace(sanitized) ? "dashboard-profile" : sanitized;
     }
-
-    private static string Csv(string value) => $"\"{value.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
 
     private void WriteXlsx(string path)
     {
