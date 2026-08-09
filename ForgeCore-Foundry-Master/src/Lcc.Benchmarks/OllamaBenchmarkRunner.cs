@@ -8,6 +8,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Lcc.Contracts;
 
 namespace Lcc.Benchmarks;
@@ -20,14 +22,20 @@ public class OllamaBenchmarkRunner : IBenchmarkRunner
 {
     private readonly HttpClient _httpClient;
     private readonly NvidiaPowerMeter _powerMeter;
+    private readonly ILogger<OllamaBenchmarkRunner> _logger;
     private readonly string _baseUrl;
 
     public string RuntimeName => "Ollama";
 
-    public OllamaBenchmarkRunner(HttpClient httpClient, NvidiaPowerMeter powerMeter, string baseUrl = "http://localhost:11434")
+    public OllamaBenchmarkRunner(
+        HttpClient httpClient,
+        NvidiaPowerMeter powerMeter,
+        string baseUrl = "http://localhost:11434",
+        ILogger<OllamaBenchmarkRunner>? logger = null)
     {
         _httpClient = httpClient;
         _powerMeter = powerMeter;
+        _logger = logger ?? NullLogger<OllamaBenchmarkRunner>.Instance;
         _baseUrl = baseUrl.TrimEnd('/');
     }
 
@@ -89,6 +97,7 @@ public class OllamaBenchmarkRunner : IBenchmarkRunner
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            _logger.LogError(ex, "Benchmark {Definition} failed against {BaseUrl}.", definition.Id, _baseUrl);
             result.Status = BenchmarkRunStatus.Failed;
             result.Error = ex.Message;
             result.FinishedAt = DateTime.UtcNow;
@@ -172,9 +181,10 @@ public class OllamaBenchmarkRunner : IBenchmarkRunner
                 if (!string.IsNullOrEmpty(name)) models.Add(name);
             }
         }
-        catch
+        catch (Exception exception) when (exception is not OperationCanceledException)
         {
             // Offline; return empty.
+            _logger.LogDebug(exception, "Could not list Ollama models from {BaseUrl}.", _baseUrl);
         }
         return models;
     }

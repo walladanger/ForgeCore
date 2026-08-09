@@ -170,8 +170,13 @@ public sealed class RuntimeSupervisor : IAsyncDisposable
             using var response = await client.GetAsync(healthUri, timeout.Token);
             return response.IsSuccessStatusCode;
         }
-        catch
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            _logger.LogDebug(exception, "Health probe for runtime {RuntimeId} failed.", runtime.Id);
             return false;
         }
     }

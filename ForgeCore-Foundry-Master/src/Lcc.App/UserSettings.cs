@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text.Json;
+using Lcc.App.Diagnostics;
 
 namespace Lcc.App
 {
@@ -32,8 +33,12 @@ namespace Lcc.App
                 var json = File.ReadAllText(SettingsFilePath);
                 return JsonSerializer.Deserialize<UserSettings>(json) ?? new UserSettings();
             }
-            catch
+            catch (Exception exception)
             {
+                AppDiagnostics.ReportWarning(
+                    nameof(UserSettings),
+                    exception,
+                    $"Could not read settings from {SettingsFilePath}; falling back to defaults.");
                 return new UserSettings();
             }
         }

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Media;
+using Lcc.App.Diagnostics;
 
 namespace Lcc.App.Themes;
 
@@ -74,7 +75,10 @@ public static class ThemeManager
                 var preset = JsonSerializer.Deserialize<ThemePreset>(json);
                 if (preset != null) presets.Add(preset);
             }
-            catch { }
+            catch (Exception exception)
+            {
+                AppDiagnostics.ReportWarning(nameof(ThemeManager), exception, $"Skipped unreadable theme preset {file}.");
+            }
         }
         return presets;
     }
@@ -103,7 +107,11 @@ public static class ThemeManager
             var json = File.ReadAllText(CustomFile);
             return JsonSerializer.Deserialize<ThemePreset>(json);
         }
-        catch { return null; }
+        catch (Exception exception)
+        {
+            AppDiagnostics.ReportWarning(nameof(ThemeManager), exception, $"Could not load custom theme {CustomFile}.");
+            return null;
+        }
     }
 
     public static ThemePreset CreateFromWindowsTheme(string sourceName, string themeText)

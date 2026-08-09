@@ -6,6 +6,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Lcc.Contracts;
 
 namespace Lcc.Configuration;
@@ -23,14 +25,16 @@ public class ForgeCoreServerConfigurationHandler : IConfigurationTransactionHand
     public const string SettingApiBaseUrl = "control_plane_url";
 
     private readonly HttpClient _httpClient;
+    private readonly ILogger<ForgeCoreServerConfigurationHandler> _logger;
     private readonly Dictionary<string, string> _previousValues = new();
     private readonly List<RuntimeEndpointDescriptor> _runtimeInventory;
 
     public string HandlerName => "ForgeCore Server";
 
-    public ForgeCoreServerConfigurationHandler(HttpClient httpClient)
+    public ForgeCoreServerConfigurationHandler(HttpClient httpClient, ILogger<ForgeCoreServerConfigurationHandler>? logger = null)
     {
         _httpClient = httpClient;
+        _logger = logger ?? NullLogger<ForgeCoreServerConfigurationHandler>.Instance;
         _runtimeInventory = new List<RuntimeEndpointDescriptor>
         {
             new() { Id = "forgecore", DisplayName = "ForgeCore Server", RuntimeType = "openai-compatible", BaseUrl = "http://127.0.0.1:5271/v1", IsDefault = true },
@@ -192,10 +196,23 @@ public class ForgeCoreServerConfigurationHandler : IConfigurationTransactionHand
             }
 
             var response = await _httpClient.GetAsync(endpoint.TrimEnd('/') + "/models", cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                _logger.LogWarning(
+                    "Health check against {Endpoint} returned {StatusCode}.",
+                    endpoint,
+                    (int)response.StatusCode);
+            }
+
             return response.IsSuccessStatusCode;
         }
-        catch
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(exception, "Health check for the active ForgeCore runtime failed.");
             return false;
         }
     }
@@ -219,10 +236,23 @@ public class ForgeCoreServerConfigurationHandler : IConfigurationTransactionHand
             var payload = JsonSerializer.Serialize(new { model, prompt = "Say 'ok'.", stream = false });
             using var content = new StringContent(payload, System.Text.Encoding.UTF8, "application/json");
             var response = await _httpClient.PostAsync(endpoint.TrimEnd('/') + "/chat/completions", content, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                _logger.LogWarning(
+                    "Smoke inference against {Endpoint} returned {StatusCode}.",
+                    endpoint,
+                    (int)response.StatusCode);
+            }
+
             return response.IsSuccessStatusCode;
         }
-        catch
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(exception, "Smoke inference against the active ForgeCore runtime failed.");
             return false;
         }
     }

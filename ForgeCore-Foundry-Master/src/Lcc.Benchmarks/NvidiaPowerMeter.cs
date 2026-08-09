@@ -5,6 +5,8 @@ using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Lcc.Contracts;
 
 namespace Lcc.Benchmarks;
@@ -19,18 +21,21 @@ namespace Lcc.Benchmarks;
 public class NvidiaPowerMeter
 {
     private readonly Func<CancellationToken, Task<double?>> _powerSource;
+    private readonly ILogger<NvidiaPowerMeter> _logger;
 
     public string MeterName => "NvidiaPowerMeter";
 
-    public NvidiaPowerMeter()
+    public NvidiaPowerMeter(ILogger<NvidiaPowerMeter>? logger = null)
     {
         _powerSource = ReadPowerAsync;
+        _logger = logger ?? NullLogger<NvidiaPowerMeter>.Instance;
     }
 
     /// <summary>Constructor for tests: supplies a synthetic power reader.</summary>
-    public NvidiaPowerMeter(Func<CancellationToken, Task<double?>> powerSource)
+    public NvidiaPowerMeter(Func<CancellationToken, Task<double?>> powerSource, ILogger<NvidiaPowerMeter>? logger = null)
     {
         _powerSource = powerSource;
+        _logger = logger ?? NullLogger<NvidiaPowerMeter>.Instance;
     }
 
     /// <summary>
@@ -164,10 +169,21 @@ public class NvidiaPowerMeter
             var output = await process.StandardOutput.ReadToEndAsync(cancellationToken);
             await process.WaitForExitAsync(cancellationToken);
 
+            if (process.ExitCode != 0)
+            {
+                _logger.LogWarning("nvidia-smi power query exited with code {ExitCode}.", process.ExitCode);
+                return null;
+            }
+
             return ParsePowerOutput(output);
         }
-        catch
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            _logger.LogDebug(exception, "nvidia-smi is unavailable; power measurement is reported as unknown.");
             return null;
         }
     }

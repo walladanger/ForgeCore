@@ -11,6 +11,7 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Lcc.App;
 using Lcc.App.Controls;
+using Lcc.App.Diagnostics;
 using Lcc.App.Themes;
 using Lcc.App.ViewModels;
 using Lcc.Contracts;
@@ -1483,8 +1484,16 @@ public class ForgeCoreReportWindow : Window
             return;
         }
 
-        await _benchmarks.ExportForgeCoreReportCsvAsync(file.Path.LocalPath);
-        _statusText.Text = $"CSV exported: {file.Path.LocalPath}";
+        try
+        {
+            await _benchmarks.ExportForgeCoreReportCsvAsync(file.Path.LocalPath);
+            _statusText.Text = $"CSV exported: {file.Path.LocalPath}";
+        }
+        catch (Exception exception)
+        {
+            AppDiagnostics.ReportError(nameof(ForgeCoreReportWindow), exception, "CSV export failed.");
+            _statusText.Text = $"CSV export failed: {exception.Message}";
+        }
     }
 
     private async void ExportPdf_Click(object? sender, RoutedEventArgs e)
@@ -1505,8 +1514,16 @@ public class ForgeCoreReportWindow : Window
             return;
         }
 
-        await _benchmarks.ExportForgeCoreReportPdfAsync(file.Path.LocalPath);
-        _statusText.Text = $"PDF exported: {file.Path.LocalPath}";
+        try
+        {
+            await _benchmarks.ExportForgeCoreReportPdfAsync(file.Path.LocalPath);
+            _statusText.Text = $"PDF exported: {file.Path.LocalPath}";
+        }
+        catch (Exception exception)
+        {
+            AppDiagnostics.ReportError(nameof(ForgeCoreReportWindow), exception, "PDF export failed.");
+            _statusText.Text = $"PDF export failed: {exception.Message}";
+        }
     }
 }
 
