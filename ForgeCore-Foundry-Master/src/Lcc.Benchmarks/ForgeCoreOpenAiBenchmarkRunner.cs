@@ -17,90 +17,31 @@ namespace Lcc.Benchmarks;
 /// <summary>
 /// Runs app-stored benchmarks through ForgeCore Server's OpenAI-compatible /v1 endpoint.
 /// </summary>
-public class ForgeCoreOpenAiBenchmarkRunner : IBenchmarkRunner
+public class ForgeCoreOpenAiBenchmarkRunner : BenchmarkRunnerBase
 {
     private readonly HttpClient _httpClient;
-    private readonly NvidiaPowerMeter _powerMeter;
     private readonly string _baseUrl;
 
-    public string RuntimeName => "ForgeCore Server (/v1)";
+    public override string RuntimeName => "ForgeCore Server (/v1)";
 
     public ForgeCoreOpenAiBenchmarkRunner(
         HttpClient httpClient,
         NvidiaPowerMeter powerMeter,
         string baseUrl = "http://127.0.0.1:5271/v1")
+        : base(powerMeter)
     {
         _httpClient = httpClient;
-        _powerMeter = powerMeter;
         _baseUrl = (Environment.GetEnvironmentVariable("FORGECORE_BENCHMARK_ENDPOINT") ?? baseUrl).TrimEnd('/');
     }
 
-    public async Task<BenchmarkRunResult> RunAsync(
-        BenchmarkDefinition definition,
-        string model,
-        IReadOnlyDictionary<string, string>? options,
-        CancellationToken cancellationToken)
-    {
-        var result = new BenchmarkRunResult
-        {
-            DefinitionId = definition.Id,
-            DefinitionName = definition.Name,
-            RuntimeName = RuntimeName,
-            Model = model,
-            StartedAt = DateTime.UtcNow,
-            Status = BenchmarkRunStatus.Running
-        };
+    protected override IEnumerable<SettingSnapshot> GetBaseSettingsSnapshot()
+        => new[] { new SettingSnapshot { Key = "endpoint", Value = _baseUrl } };
 
-        result.SettingsSnapshot.Add(new SettingSnapshot { Key = "endpoint", Value = _baseUrl });
-        if (options != null)
-        {
-            foreach (var (key, value) in options)
-            {
-                result.SettingsSnapshot.Add(new SettingSnapshot { Key = key, Value = value });
-            }
-        }
-
-        var maxTokens = options != null && options.TryGetValue("num_predict", out var np) && int.TryParse(np, out var npv)
-            ? npv
-            : definition.MaxTokens ?? 128;
-        var temperature = options != null && options.TryGetValue("temperature", out var t) &&
-                          double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out var tv)
-            ? tv
-            : definition.Temperature ?? 0.7;
-
-        try
-        {
-            var power = await _powerMeter.MeasureWhileAsync(
-                async ct => await RunStreamingChatCompletionAsync(result, definition, model, maxTokens, temperature, ct),
-                TimeSpan.FromMilliseconds(250),
-                TimeSpan.FromSeconds(1.5),
-                cancellationToken);
-
-            result.AvgPowerWatts = power.AvgPowerWatts;
-            result.PeakPowerWatts = power.PeakPowerWatts;
-            result.EnergyWattHours = power.EnergyWattHours;
-            result.IdleBaselineWatts = power.IdleBaselineWatts;
-            result.AttributedEnergyWattHours = power.AttributedEnergyWattHours;
-            result.PowerSource = power.Source == PowerSourceKind.DeviceTelemetry ? "DeviceTelemetry" : "Unknown";
-            result.Status = BenchmarkRunStatus.Completed;
-            result.FinishedAt = DateTime.UtcNow;
-            return result;
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            result.Status = BenchmarkRunStatus.Failed;
-            result.Error = ex.Message;
-            result.FinishedAt = DateTime.UtcNow;
-            return result;
-        }
-    }
-
-    private async Task RunStreamingChatCompletionAsync(
+    protected override async Task GenerateAsync(
         BenchmarkRunResult result,
         BenchmarkDefinition definition,
         string model,
-        int maxTokens,
-        double temperature,
+        IReadOnlyDictionary<string, string>? options,
         CancellationToken cancellationToken)
     {
         var requestBody = new
@@ -110,8 +51,8 @@ public class ForgeCoreOpenAiBenchmarkRunner : IBenchmarkRunner
             {
                 new { role = "user", content = definition.Prompt }
             },
-            max_tokens = maxTokens,
-            temperature,
+            max_tokens = ResolveMaxTokens(definition, options),
+            temperature = ResolveTemperature(definition, options),
             stream = true,
             stream_options = new { include_usage = true }
         };
@@ -215,7 +156,7 @@ public class ForgeCoreOpenAiBenchmarkRunner : IBenchmarkRunner
             : string.Empty;
     }
 
-    public async Task<List<string>> GetAvailableModelsAsync(CancellationToken cancellationToken)
+    public override async Task<List<string>> GetAvailableModelsAsync(CancellationToken cancellationToken)
     {
         var models = new List<string>();
         try

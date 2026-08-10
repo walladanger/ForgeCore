@@ -640,19 +640,19 @@ public class SensorPanelWindow : Window
             Spacing = 4,
             Children =
             {
-                BuildIconButton("⚙", panel.GearTip, async () =>
+                DialogControls.IconButton("⚙", panel.GearTip, async () =>
                 {
                     var dialog = new DashboardPanelSettingsWindow(panel, DashboardPanelSettingsMode.Settings);
                     await dialog.ShowDialog(this);
                     dashboard.NotifyPanelSettingsChanged(panel, "settings saved.");
                 }),
-                BuildIconButton("ϟ", panel.SensorTip, async () =>
+                DialogControls.IconButton("ϟ", panel.SensorTip, async () =>
                 {
                     var dialog = new DashboardPanelSettingsWindow(panel, DashboardPanelSettingsMode.SensorSource);
                     await dialog.ShowDialog(this);
                     dashboard.NotifyPanelSettingsChanged(panel, "sensor source saved.");
                 }),
-                BuildIconButton("◒", panel.ViewTip, async () =>
+                DialogControls.IconButton("◒", panel.ViewTip, async () =>
                 {
                     var dialog = new DashboardPanelSettingsWindow(panel, DashboardPanelSettingsMode.View);
                     await dialog.ShowDialog(this);
@@ -729,26 +729,6 @@ public class SensorPanelWindow : Window
         Grid.SetRow(close, 2);
         root.Children.Add(close);
         Content = root;
-    }
-
-    private static Button BuildIconButton(string content, string tip, Func<Task> action)
-    {
-        var button = new Button
-        {
-            Content = content,
-            Padding = new Avalonia.Thickness(8, 5),
-            CornerRadius = new Avalonia.CornerRadius(7),
-            Background = Brushes.Transparent,
-            Foreground = new SolidColorBrush(Color.Parse("#A0AEC0")),
-            BorderThickness = new Avalonia.Thickness(0)
-        };
-        ToolTip.SetTip(button, tip);
-        button.Click += async (_, e) =>
-        {
-            e.Handled = true;
-            await action();
-        };
-        return button;
     }
 
     private static TextBlock BuildBoundText(string label, string propertyName, int row, string color)
@@ -872,21 +852,21 @@ public class DashboardChartWindow : Window
             VerticalAlignment = VerticalAlignment.Top,
             Children =
             {
-                BuildChartIconButton("⚙", panel.GearTip, async () =>
+                DialogControls.IconButton("⚙", panel.GearTip, async () =>
                 {
                     var dialog = new DashboardChartSettingsWindow(panel, DashboardChartSettingsMode.Settings);
                     await dialog.ShowDialog(this);
                     RefreshExpandedChart(panel, chart);
                     dashboard.NotifyChartSettingsViewed(panel);
                 }),
-                BuildChartIconButton("ϟ", panel.SensorTip, async () =>
+                DialogControls.IconButton("ϟ", panel.SensorTip, async () =>
                 {
                     var dialog = new DashboardChartSettingsWindow(panel, DashboardChartSettingsMode.SensorSource);
                     await dialog.ShowDialog(this);
                     RefreshExpandedChart(panel, chart);
                     dashboard.NotifyChartSettingsViewed(panel);
                 }),
-                BuildChartIconButton("◒", panel.ViewTip, async () =>
+                DialogControls.IconButton("◒", panel.ViewTip, async () =>
                 {
                     var dialog = new DashboardChartSettingsWindow(panel, DashboardChartSettingsMode.View);
                     await dialog.ShowDialog(this);
@@ -930,26 +910,6 @@ public class DashboardChartWindow : Window
         root.Children.Add(footer);
 
         Content = root;
-    }
-
-    private static Button BuildChartIconButton(string content, string tip, Func<Task> action)
-    {
-        var button = new Button
-        {
-            Content = content,
-            Padding = new Avalonia.Thickness(8, 5),
-            CornerRadius = new Avalonia.CornerRadius(7),
-            Background = Brushes.Transparent,
-            Foreground = new SolidColorBrush(Color.Parse("#A0AEC0")),
-            BorderThickness = new Avalonia.Thickness(0)
-        };
-        ToolTip.SetTip(button, tip);
-        button.Click += async (_, e) =>
-        {
-            e.Handled = true;
-            await action();
-        };
-        return button;
     }
 
     private static void RefreshExpandedChart(DashboardChartPanel panel, TimeSeriesChart chart)
@@ -1048,9 +1008,9 @@ public class DashboardPanelSettingsWindow : Window
                     Foreground = new SolidColorBrush(Color.Parse("#CBD5E1")),
                     TextWrapping = TextWrapping.Wrap
                 },
-                BuildDialogLabel("Sensor/source label"),
+                DialogControls.Label("Sensor/source label"),
                 sourceBox,
-                BuildDialogLabel("View mode"),
+                DialogControls.Label("View mode"),
                 viewMode
             }
         };
@@ -1061,23 +1021,8 @@ public class DashboardPanelSettingsWindow : Window
             HorizontalAlignment = HorizontalAlignment.Right,
             Spacing = 8
         };
-        var save = new Button
-        {
-            Content = "Save",
-            Padding = new Avalonia.Thickness(16, 8),
-            CornerRadius = new Avalonia.CornerRadius(8),
-            Background = new SolidColorBrush(Color.Parse("#6E8BFF")),
-            Foreground = Brushes.White,
-            FontWeight = FontWeight.SemiBold
-        };
-        var cancel = new Button
-        {
-            Content = "Cancel",
-            Padding = new Avalonia.Thickness(16, 8),
-            CornerRadius = new Avalonia.CornerRadius(8),
-            Background = new SolidColorBrush(Color.Parse("#232A36")),
-            Foreground = Brushes.White
-        };
+        var save = DialogControls.PrimaryButton("Save");
+        var cancel = DialogControls.SecondaryButton("Cancel");
         save.Click += (_, _) =>
         {
             panel.SensorSourceOverride = sourceBox.Text ?? "";
@@ -1096,13 +1041,6 @@ public class DashboardPanelSettingsWindow : Window
         Content = body;
     }
 
-    private static TextBlock BuildDialogLabel(string text) => new()
-    {
-        Text = text.ToUpperInvariant(),
-        FontSize = 10,
-        FontWeight = FontWeight.Bold,
-        Foreground = new SolidColorBrush(Color.Parse("#718096"))
-    };
 }
 
 public class DashboardChartSettingsWindow : Window
@@ -1229,11 +1167,11 @@ public class DashboardChartSettingsWindow : Window
                 Spacing = 14,
                 Children =
                 {
-                    BuildDialogLabel("Time scale"),
+                    DialogControls.Label("Time scale"),
                     showClock,
-                    BuildDialogLabel("View mode"),
+                    DialogControls.Label("View mode"),
                     viewMode,
-                    BuildDialogLabel("Displayed data lanes"),
+                    DialogControls.Label("Displayed data lanes"),
                     laneChecks
                 }
             }
@@ -1247,23 +1185,8 @@ public class DashboardChartSettingsWindow : Window
             HorizontalAlignment = HorizontalAlignment.Right,
             Spacing = 8
         };
-        var save = new Button
-        {
-            Content = "Save",
-            Padding = new Avalonia.Thickness(16, 8),
-            CornerRadius = new Avalonia.CornerRadius(8),
-            Background = new SolidColorBrush(Color.Parse("#6E8BFF")),
-            Foreground = Brushes.White,
-            FontWeight = FontWeight.SemiBold
-        };
-        var cancel = new Button
-        {
-            Content = "Cancel",
-            Padding = new Avalonia.Thickness(16, 8),
-            CornerRadius = new Avalonia.CornerRadius(8),
-            Background = new SolidColorBrush(Color.Parse("#232A36")),
-            Foreground = Brushes.White
-        };
+        var save = DialogControls.PrimaryButton("Save");
+        var cancel = DialogControls.SecondaryButton("Cancel");
         save.Click += (_, _) =>
         {
             panel.ShowChronologicalTime = showClock.IsChecked ?? true;
@@ -1289,13 +1212,6 @@ public class DashboardChartSettingsWindow : Window
         Content = root;
     }
 
-    private static TextBlock BuildDialogLabel(string text) => new()
-    {
-        Text = text.ToUpperInvariant(),
-        FontSize = 10,
-        FontWeight = FontWeight.Bold,
-        Foreground = new SolidColorBrush(Color.Parse("#718096"))
-    };
 }
 
 public class ForgeCoreReportWindow : Window
@@ -1560,26 +1476,11 @@ public class TextInputDialog : Window
             HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right
         };
 
-        var okBtn = new Button
-        {
-            Content = "OK",
-            Padding = new Avalonia.Thickness(16, 8),
-            CornerRadius = new Avalonia.CornerRadius(6),
-            Background = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#6E8BFF")),
-            Foreground = Avalonia.Media.Brushes.White,
-            FontWeight = Avalonia.Media.FontWeight.SemiBold
-        };
+        var okBtn = DialogControls.PrimaryButton("OK", cornerRadius: 6);
         okBtn.Click += (s, e) => { Result = _textBox.Text; Close(); };
         buttonPanel.Children.Add(okBtn);
 
-        var cancelBtn = new Button
-        {
-            Content = "Cancel",
-            Padding = new Avalonia.Thickness(16, 8),
-            CornerRadius = new Avalonia.CornerRadius(6),
-            Background = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse("#232A36")),
-            Foreground = Avalonia.Media.Brushes.White
-        };
+        var cancelBtn = DialogControls.SecondaryButton("Cancel", cornerRadius: 6);
         cancelBtn.Click += (s, e) => Close();
         buttonPanel.Children.Add(cancelBtn);
 

@@ -12,6 +12,7 @@ using Lcc.Agent.Codex;
 using Lcc.Agent.OpenCode;
 using Lcc.Contracts;
 using Lcc.Configuration;
+using Lcc.Core.Serialization;
 
 namespace Lcc.App.ViewModels;
 
@@ -177,11 +178,6 @@ public partial class ServerRuntimeEditorViewModel : ObservableObject
 
 public partial class ConfigurationViewModel : ViewModelBase
 {
-    private static readonly JsonSerializerOptions RuntimeJsonOptions = new(JsonSerializerDefaults.Web)
-    {
-        WriteIndented = true
-    };
-
     private readonly ForgeCoreServerConfigurationHandler _handler;
     private readonly ConfigurationTransactionService _transactionService;
     private readonly AuditLogService _auditLog;
@@ -376,7 +372,7 @@ public partial class ConfigurationViewModel : ViewModelBase
             using var response = await _httpClient.GetAsync($"{ControlPlaneUrl}/api/runtimes");
             response.EnsureSuccessStatusCode();
             var payload = await response.Content.ReadAsStringAsync();
-            var statuses = JsonSerializer.Deserialize<ServerRuntimeStatus[]>(payload, RuntimeJsonOptions) ?? [];
+            var statuses = JsonSerializer.Deserialize<ServerRuntimeStatus[]>(payload, JsonDefaults.WebIndented) ?? [];
             var previousId = SelectedServerRuntime?.Id;
 
             ServerRuntimeStatuses.Clear();
@@ -467,7 +463,7 @@ public partial class ConfigurationViewModel : ViewModelBase
         IsBusy = true;
         try
         {
-            using var content = new StringContent(JsonSerializer.Serialize(runtime, RuntimeJsonOptions), Encoding.UTF8, "application/json");
+            using var content = new StringContent(JsonSerializer.Serialize(runtime, JsonDefaults.WebIndented), Encoding.UTF8, "application/json");
             using var response = await _httpClient.PutAsync($"{ControlPlaneUrl}/api/runtimes/{Uri.EscapeDataString(runtime.Id)}", content);
             response.EnsureSuccessStatusCode();
             ServerStatusText = $"{runtime.DisplayName} saved. Use Start, Select, or Refresh to verify the live state.";

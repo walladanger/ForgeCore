@@ -17,6 +17,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Lcc.App;
 using Lcc.Contracts;
+using Lcc.Core.Text;
 using Lcc.Benchmarks;
 using Lcc.Configuration;
 
@@ -1116,13 +1117,13 @@ public partial class BenchmarksViewModel : ViewModelBase
         foreach (var row in ForgeCoreResults)
         {
             lines.Add(string.Join(",",
-                Csv(row.Name),
-                Csv(row.Status),
-                Csv(row.Duration),
-                Csv(row.Metrics),
-                Csv(row.Message),
-                Csv(LastForgeCoreRunJsonPath),
-                Csv(LastForgeCoreReportPath)));
+                CsvText.Quote(row.Name),
+                CsvText.Quote(row.Status),
+                CsvText.Quote(row.Duration),
+                CsvText.Quote(row.Metrics),
+                CsvText.Quote(row.Message),
+                CsvText.Quote(LastForgeCoreRunJsonPath),
+                CsvText.Quote(LastForgeCoreReportPath)));
         }
 
         await File.WriteAllTextAsync(filePath, string.Join(Environment.NewLine, lines), Encoding.UTF8);
@@ -1133,12 +1134,6 @@ public partial class BenchmarksViewModel : ViewModelBase
         EnsureForgeCoreReportLoaded();
         var text = BuildForgeCoreReportText();
         await File.WriteAllBytesAsync(filePath, BuildSimplePdf("ForgeCore Bench Report", text));
-    }
-
-    private static string Csv(string value)
-    {
-        value ??= "";
-        return "\"" + value.Replace("\"", "\"\"") + "\"";
     }
 
     private static byte[] BuildSimplePdf(string title, string text)

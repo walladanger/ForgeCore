@@ -123,18 +123,8 @@ public class OllamaConfigurationHandler : IConfigurationTransactionHandler
     {
         var report = new ConfigurationChangeReport(settingKey, requestedValue);
 
-        var descriptor = SupportedSettings.FirstOrDefault(s => s.Key == settingKey);
-        if (descriptor == null)
+        if (!ConfigurationHandlerSupport.TryValidate(SupportedSettings, settingKey, requestedValue, report, UnsupportedMessage(settingKey), out _))
         {
-            report.State = ConfigurationChangeState.Unsupported;
-            report.Message = $"Setting '{settingKey}' is not supported by this handler.";
-            return report;
-        }
-
-        if (!descriptor.IsValidValue(requestedValue, out var error))
-        {
-            report.State = ConfigurationChangeState.Failed;
-            report.Message = error ?? "Invalid value.";
             return report;
         }
 
@@ -164,33 +154,17 @@ public class OllamaConfigurationHandler : IConfigurationTransactionHandler
         _previousValues[settingKey] = GetCurrentEffectiveValue(settingKey);
         report.PreviousValue = _previousValues[settingKey];
 
-        switch (settingKey)
+        // selected_model and context_length carry no environment variable; they
+        // are app preferences verified via the API and smoke inference.
+        if (GetEnvironmentVariableName(settingKey) is { } envName)
         {
-            case SettingNumParallel:
-                ApplyEnvironmentVariable("OLLAMA_NUM_PARALLEL", requestedValue);
-                break;
-            case SettingKeepAlive:
-                ApplyEnvironmentVariable("OLLAMA_KEEP_ALIVE", requestedValue);
-                break;
-            case SettingModelsPath:
-                ApplyEnvironmentVariable("OLLAMA_MODELS", requestedValue);
-                break;
-            case SettingHost:
-                ApplyEnvironmentVariable("OLLAMA_HOST", requestedValue);
-                break;
-            case SettingVisibleGpus:
-                ApplyEnvironmentVariable("CUDA_VISIBLE_DEVICES", requestedValue);
-                break;
-            case SettingSelectedModel:
-                // Stored as app preference; verified via API.
-                break;
-            case SettingContextLength:
-                // Request-level option; verified via smoke inference.
-                break;
-            default:
-                report.State = ConfigurationChangeState.Unsupported;
-                report.Message = $"Setting '{settingKey}' is not supported by this handler.";
-                return Task.FromResult(report);
+            ApplyEnvironmentVariable(envName, requestedValue);
+        }
+        else if (settingKey is not (SettingSelectedModel or SettingContextLength))
+        {
+            report.State = ConfigurationChangeState.Unsupported;
+            report.Message = UnsupportedMessage(settingKey);
+            return Task.FromResult(report);
         }
 
         report.SavedValue = requestedValue;
@@ -202,7 +176,7 @@ public class OllamaConfigurationHandler : IConfigurationTransactionHandler
     public Task<ConfigurationChangeReport> RestartAsync(string settingKey, CancellationToken cancellationToken)
     {
         var report = new ConfigurationChangeReport(settingKey, GetCurrentEffectiveValue(settingKey));
-        var descriptor = SupportedSettings.FirstOrDefault(s => s.Key == settingKey);
+        var descriptor = ConfigurationHandlerSupport.FindDescriptor(SupportedSettings, settingKey);
 
         if (descriptor == null || !descriptor.RequiresRestart)
         {
@@ -220,31 +194,23 @@ public class OllamaConfigurationHandler : IConfigurationTransactionHandler
     public async Task<ConfigurationChangeReport> ReadbackAsync(string settingKey, string requestedValue, CancellationToken cancellationToken)
     {
         var report = new ConfigurationChangeReport(settingKey, requestedValue);
-        var descriptor = SupportedSettings.FirstOrDefault(s => s.Key == settingKey);
+        var descriptor = ConfigurationHandlerSupport.FindDescriptor(SupportedSettings, settingKey);
         if (descriptor == null)
         {
             report.State = ConfigurationChangeState.Unsupported;
-            report.Message = $"Setting '{settingKey}' is not supported by this handler.";
+            report.Message = UnsupportedMessage(settingKey);
             return report;
         }
 
         switch (descriptor.VerificationMethod)
         {
             case SettingVerificationMethod.ProcessEnvironment:
-                var effective = GetCurrentEffectiveValue(settingKey);
-                report.SavedValue = requestedValue;
-                report.EffectiveValue = effective;
-                if (string.Equals(effective, requestedValue, StringComparison.OrdinalIgnoreCase))
-                {
-                    report.VerifiedValue = effective;
-                    report.State = ConfigurationChangeState.Verified;
-                    report.Message = "Verified against the running process environment.";
-                }
-                else
-                {
-                    report.State = ConfigurationChangeState.Saved;
-                    report.Message = $"Saved ({requestedValue}); effective process value is '{effective}'. Restart Ollama to verify.";
-                }
+                ConfigurationHandlerSupport.ReportEnvironmentReadback(
+                    report,
+                    requestedValue,
+                    GetCurrentEffectiveValue(settingKey),
+                    "Verified against the running process environment.",
+                    (requested, effective) => $"Saved ({requested}); effective process value is '{effective}'. Restart Ollama to verify.");
                 break;
 
             case SettingVerificationMethod.RuntimeApiReadback:
@@ -286,23 +252,9 @@ public class OllamaConfigurationHandler : IConfigurationTransactionHandler
 
         if (_previousValues.TryGetValue(settingKey, out var previous))
         {
-            switch (settingKey)
+            if (GetEnvironmentVariableName(settingKey) is { } envName)
             {
-                case SettingNumParallel:
-                    ApplyEnvironmentVariable("OLLAMA_NUM_PARALLEL", previous);
-                    break;
-                case SettingKeepAlive:
-                    ApplyEnvironmentVariable("OLLAMA_KEEP_ALIVE", previous);
-                    break;
-                case SettingModelsPath:
-                    ApplyEnvironmentVariable("OLLAMA_MODELS", previous);
-                    break;
-                case SettingHost:
-                    ApplyEnvironmentVariable("OLLAMA_HOST", previous);
-                    break;
-                case SettingVisibleGpus:
-                    ApplyEnvironmentVariable("CUDA_VISIBLE_DEVICES", previous);
-                    break;
+                ApplyEnvironmentVariable(envName, previous);
             }
 
             _previousValues.Remove(settingKey);
@@ -355,31 +307,35 @@ public class OllamaConfigurationHandler : IConfigurationTransactionHandler
     }
 
     public static void ApplyEnvironmentVariable(string name, string value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            Environment.SetEnvironmentVariable(name, null, EnvironmentVariableTarget.User);
-        }
-        else
-        {
-            Environment.SetEnvironmentVariable(name, value, EnvironmentVariableTarget.User);
-        }
-    }
+        => ConfigurationHandlerSupport.ApplyEnvironmentVariable(name, value);
 
     public static string GetCurrentEffectiveValue(string settingKey)
     {
-        return settingKey switch
+        var envName = GetEnvironmentVariableName(settingKey) ?? settingKey switch
         {
-            SettingNumParallel => Environment.GetEnvironmentVariable("OLLAMA_NUM_PARALLEL", EnvironmentVariableTarget.User) ?? "",
-            SettingKeepAlive => Environment.GetEnvironmentVariable("OLLAMA_KEEP_ALIVE", EnvironmentVariableTarget.User) ?? "",
-            SettingModelsPath => Environment.GetEnvironmentVariable("OLLAMA_MODELS", EnvironmentVariableTarget.User) ?? "",
-            SettingHost => Environment.GetEnvironmentVariable("OLLAMA_HOST", EnvironmentVariableTarget.User) ?? "",
-            SettingVisibleGpus => Environment.GetEnvironmentVariable("CUDA_VISIBLE_DEVICES", EnvironmentVariableTarget.User) ?? "",
-            SettingSelectedModel => Environment.GetEnvironmentVariable("LCC_DEFAULT_MODEL", EnvironmentVariableTarget.User) ?? "",
-            SettingContextLength => Environment.GetEnvironmentVariable("LCC_CONTEXT_LENGTH", EnvironmentVariableTarget.User) ?? "",
-            _ => ""
+            SettingSelectedModel => "LCC_DEFAULT_MODEL",
+            SettingContextLength => "LCC_CONTEXT_LENGTH",
+            _ => null
         };
+
+        return envName == null
+            ? ""
+            : Environment.GetEnvironmentVariable(envName, EnvironmentVariableTarget.User) ?? "";
     }
+
+    /// <summary>Environment variable backing a restart-scoped Ollama setting, if any.</summary>
+    private static string? GetEnvironmentVariableName(string settingKey) => settingKey switch
+    {
+        SettingNumParallel => "OLLAMA_NUM_PARALLEL",
+        SettingKeepAlive => "OLLAMA_KEEP_ALIVE",
+        SettingModelsPath => "OLLAMA_MODELS",
+        SettingHost => "OLLAMA_HOST",
+        SettingVisibleGpus => "CUDA_VISIBLE_DEVICES",
+        _ => null
+    };
+
+    private static string UnsupportedMessage(string settingKey)
+        => $"Setting '{settingKey}' is not supported by this handler.";
 
     /// <summary>Returns true if the given model name is present in the Ollama catalog.</summary>
     public async Task<bool> ModelExistsAsync(string model, CancellationToken cancellationToken)
@@ -443,15 +399,7 @@ public class OllamaConfigurationHandler : IConfigurationTransactionHandler
     /// </summary>
     public string GetRunningProcessValue(string settingKey)
     {
-        var envName = settingKey switch
-        {
-            SettingNumParallel => "OLLAMA_NUM_PARALLEL",
-            SettingKeepAlive => "OLLAMA_KEEP_ALIVE",
-            SettingModelsPath => "OLLAMA_MODELS",
-            SettingHost => "OLLAMA_HOST",
-            SettingVisibleGpus => "CUDA_VISIBLE_DEVICES",
-            _ => null
-        };
+        var envName = GetEnvironmentVariableName(settingKey);
 
         if (envName == null || !_processEnvironmentReader.IsSupported)
         {

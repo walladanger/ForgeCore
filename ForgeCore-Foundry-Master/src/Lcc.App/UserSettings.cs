@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text.Json;
+using Lcc.Core.Serialization;
 
 namespace Lcc.App
 {
@@ -20,7 +21,7 @@ namespace Lcc.App
         {
             var dir = Path.GetDirectoryName(SettingsFilePath) ?? "";
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-            var json = JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true });
+            var json = JsonSerializer.Serialize(this, JsonDefaults.Indented);
             File.WriteAllText(SettingsFilePath, json);
         }
 
