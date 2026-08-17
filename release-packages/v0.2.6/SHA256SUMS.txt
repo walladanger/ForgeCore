@@ -1,0 +1,6 @@
+
+Algorithm Hash                                                             Path
+--------- ----                                                             ----
+SHA256    8A78CA891F109F97D499D379D070AD8F8BCC822AAA3BF50C1E0FCD52F62A9284 D:\a\ForgeCore\ForgeCore\artifacts\ForgeCore…
+SHA256    DE1EC553E5EFB035A25803EE2C66C795D4664BE4B0649F044FF4F652B29A0829 D:\a\ForgeCore\ForgeCore\artifacts\ForgeCore…
+
