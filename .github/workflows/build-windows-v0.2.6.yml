@@ -1,0 +1,86 @@
+name: Build and package ForgeCore Windows v0.2.6
+
+on:
+  push:
+    branches:
+      - agent/windows-exe-packaging-0.2.6
+      - opencode/phase-2-to-3
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-package:
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        run: dotnet restore ForgeCore-Foundry-Master/src/Lcc.sln
+
+      - name: Run tests
+        run: dotnet test ForgeCore-Foundry-Master/src/Lcc.sln --configuration Release --no-restore --logger "trx;LogFileName=ForgeCore-v0.2.6-tests.trx"
+
+      - name: Publish desktop app
+        run: dotnet publish ForgeCore-Foundry-Master/src/Lcc.App/Lcc.App.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false --output artifacts/ForgeCore-Foundry-v0.2.6-Windows-x64
+
+      - name: Publish server
+        run: dotnet publish ForgeCore-Foundry-Master/src/Lcc.ForgeCore.Server/Lcc.ForgeCore.Server.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false --output artifacts/ForgeCore-Server-v0.2.6-Windows-x64
+
+      - name: Verify executables
+        shell: pwsh
+        run: |
+          $desktop = Get-ChildItem artifacts/ForgeCore-Foundry-v0.2.6-Windows-x64 -Filter *.exe
+          $server = Get-ChildItem artifacts/ForgeCore-Server-v0.2.6-Windows-x64 -Filter *.exe
+          if (-not $desktop) { throw "Desktop executable was not produced." }
+          if (-not $server) { throw "Server executable was not produced." }
+          Get-FileHash $desktop.FullName, $server.FullName -Algorithm SHA256 |
+            Format-Table -AutoSize |
+            Out-File artifacts/SHA256SUMS.txt -Encoding utf8
+
+      - name: Create versioned ZIP files
+        shell: pwsh
+        run: |
+          Compress-Archive -Path artifacts/ForgeCore-Foundry-v0.2.6-Windows-x64/* -DestinationPath artifacts/ForgeCore-Foundry-v0.2.6-Windows-x64.zip
+          Compress-Archive -Path artifacts/ForgeCore-Server-v0.2.6-Windows-x64/* -DestinationPath artifacts/ForgeCore-Server-v0.2.6-Windows-x64.zip
+          Compress-Archive -Path artifacts/ForgeCore-Foundry-v0.2.6-Windows-x64,artifacts/ForgeCore-Server-v0.2.6-Windows-x64,artifacts/SHA256SUMS.txt -DestinationPath artifacts/ForgeCore-Foundry-v0.2.6-Complete-Windows-x64.zip
+
+      - name: Upload desktop package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ForgeCore-Foundry-v0.2.6-Windows-x64
+          path: artifacts/ForgeCore-Foundry-v0.2.6-Windows-x64.zip
+          if-no-files-found: error
+
+      - name: Upload server package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ForgeCore-Server-v0.2.6-Windows-x64
+          path: artifacts/ForgeCore-Server-v0.2.6-Windows-x64.zip
+          if-no-files-found: error
+
+      - name: Upload complete package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ForgeCore-Foundry-v0.2.6-Complete-Windows-x64
+          path: |
+            artifacts/ForgeCore-Foundry-v0.2.6-Complete-Windows-x64.zip
+            artifacts/SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ForgeCore-v0.2.6-Test-Results
+          path: '**/TestResults/*.trx'
+          if-no-files-found: warn
