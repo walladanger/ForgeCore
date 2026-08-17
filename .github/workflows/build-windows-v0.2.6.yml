@@ -1,10 +1,6 @@
 name: Build and package ForgeCore Windows v0.2.6
 
 on:
-  push:
-    branches:
-      - agent/windows-exe-packaging-0.2.6
-      - opencode/phase-2-to-3
   workflow_dispatch:
 
 permissions:
@@ -12,7 +8,6 @@ permissions:
 
 jobs:
   validate-and-package:
-    if: ${{ !contains(github.event.head_commit.message, '[skip ci]') }}
     runs-on: windows-latest
     timeout-minutes: 30
 
@@ -45,9 +40,11 @@ jobs:
           if (-not $desktop) { throw "Desktop executable was not produced." }
           if (-not $server) { throw "Server executable was not produced." }
           New-Item -ItemType Directory -Force release-packages/v0.2.6 | Out-Null
-          Get-FileHash $desktop.FullName, $server.FullName -Algorithm SHA256 |
-            Format-Table -AutoSize |
-            Out-File release-packages/v0.2.6/SHA256SUMS.txt -Encoding utf8
+          Remove-Item release-packages/v0.2.6/*.zip -Force -ErrorAction SilentlyContinue
+          @(
+            "$(Split-Path $desktop.FullName -Leaf)  $(Get-FileHash $desktop.FullName -Algorithm SHA256 | Select-Object -ExpandProperty Hash)"
+            "$(Split-Path $server.FullName -Leaf)  $(Get-FileHash $server.FullName -Algorithm SHA256 | Select-Object -ExpandProperty Hash)"
+          ) | Set-Content release-packages/v0.2.6/SHA256SUMS.txt -Encoding utf8
           Compress-Archive -Path artifacts/ForgeCore-Foundry-v0.2.6-Windows-x64/* -DestinationPath release-packages/v0.2.6/ForgeCore-Foundry-v0.2.6-Windows-x64.zip
           Compress-Archive -Path artifacts/ForgeCore-Server-v0.2.6-Windows-x64/* -DestinationPath release-packages/v0.2.6/ForgeCore-Server-v0.2.6-Windows-x64.zip
           Get-ChildItem release-packages/v0.2.6 | Format-Table Name,Length
@@ -58,5 +55,9 @@ jobs:
           git config user.name "ForgeCore Build Bot"
           git config user.email "actions@users.noreply.github.com"
           git add release-packages/v0.2.6
-          git commit -m "Add verified ForgeCore v0.2.6 Windows packages [skip ci]"
+          if (git diff --cached --quiet) {
+            Write-Host "Packages are already current."
+            exit 0
+          }
+          git commit -m "Refresh verified ForgeCore v0.2.6 Windows packages [skip ci]"
           git push
